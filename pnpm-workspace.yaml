@@ -16,7 +16,7 @@ allowBuilds:
 
 permissions:
   "@cloudflare/oxlint-config":
-    skills: true
+    skills: false
   "@solidjs/web":
     skills: true
   "@tanstack/solid-router":
