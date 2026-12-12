@@ -17,7 +17,7 @@ code runs.
   module TanStack Start rewrites (`*.functions.ts`).
 - `src/libraries/` holds code shared by every feature, with the same suffixes.
   `src/routes/` holds route definitions only.
-- Tests in `tests/` cover pure logic only: no D1, no E2E.
+- Tests in `tests/` cover pure logic and config only: no D1, no E2E.
 
 ## Styling
 
@@ -34,8 +34,6 @@ code runs.
   folder per migration (`db/migrations/<name>/migration.sql`), and
   `cf d1 migrations apply` reads it through `--dir`/`--pattern` (the
   `db:migrate` scripts).
-- The history table `d1_migrations` records each migration by its path, so
-  renaming or moving a migration folder makes cf apply it again.
 - Local: `pnpm db:migrate:local` once, then `pnpm dev`. State lives in
   `.cloudflare/state/`.
 
@@ -43,13 +41,7 @@ code runs.
 
 - The owner's pnpm config enforces `minimumReleaseAge` (7 days) and
   `trustPolicy: no-downgrade`, so a newly published version may be skipped or
-  rejected. `pnpm-workspace.yaml` holds the narrow `trustPolicyExclude`
-  entries.
-- Secrets are caught by Betterleaks before anything leaves the machine. With
-  plain git, `.vite-hooks/pre-commit` runs it on the staged diff, then
-  `vp staged`. jj runs no Git hooks, so the owner's `jj push` alias (in their
-  jj repo config, not in the repo) runs it over unpushed commits, then
-  `pnpm check`, then `jj git push`.
+  rejected.
 
 ## Deploy
 

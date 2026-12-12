@@ -17,4 +17,4 @@ Read the relevant doc in `docs/agents/` before touching the code.
 
 - Cloudflare CLI is `cf` (`pnpm exec cf`), not wrangler.
 - Schema changes: edit `db/schema.ts`, then `pnpm db:generate`. Never hand-write, rename or reorder anything in `db/migrations/`: D1 records each migration by its path, so a renamed one is applied again.
-- jj runs no Git hooks, so `.vite-hooks/pre-commit` does not fire. Push with `jj push`, an alias that runs Betterleaks and `pnpm check` first.
+- jj runs no Git hooks, so `.vite-hooks/pre-commit` does not fire. Push with `jj push`, an alias in the repo's jj config (not checked in) that runs Betterleaks over unpushed commits and `pnpm check` before `jj git push`.
