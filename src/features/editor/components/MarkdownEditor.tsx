@@ -4,9 +4,11 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { Annotation } from "@codemirror/state";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
+import { createHotkey } from "@tanstack/solid-hotkeys";
 import { createEffect, onSettled } from "solid-js";
 import { attrs, create } from "@stylexjs/stylex";
 import { colors } from "../../../styles/tokens.stylex";
+import { formatMarkdown, minimalChange } from "../format";
 
 interface Props {
   value: string;
@@ -17,6 +19,18 @@ interface Props {
 
 // Marks a change that came in through `value`, so it is not echoed back as an edit.
 const fromValue = Annotation.define<true>();
+
+async function format(view: EditorView) {
+  const before = view.state.doc.toString();
+  try {
+    const change = minimalChange(before, await formatMarkdown(before));
+    if (change && view.state.doc.toString() === before) {
+      view.dispatch({ changes: change, userEvent: "input.format" });
+    }
+  } catch (error) {
+    reportError(error);
+  }
+}
 
 const highlight = HighlightStyle.define([
   { tag: tags.heading, fontWeight: "700" },
@@ -45,6 +59,14 @@ const theme = EditorView.theme({
 export function MarkdownEditor(props: Props) {
   let host!: HTMLDivElement;
   let view: EditorView | undefined;
+
+  // Page-wide rather than a CodeMirror keymap, so Mod-s outside the editor formats too instead of
+  // opening the browser's save-page dialog. Saving is automatic, so the shortcut is free.
+  createHotkey("Mod+S", () => {
+    if (view) {
+      void format(view);
+    }
+  });
 
   onSettled(() => {
     view = new EditorView({
