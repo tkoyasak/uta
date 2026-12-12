@@ -4,8 +4,6 @@ uuu is a personal diary web app. It has exactly one user, the repo owner, who
 writes from a Mac browser and from an iPhone (home-screen web app). It is a
 learning/hobby project: choosing and exploring the stack is part of the point.
 
-Status: the first version is implemented; it has not been deployed yet.
-
 ## First version (in scope)
 
 - Write and save the entry for a day ([content-model.md](content-model.md)).
