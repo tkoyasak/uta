@@ -4,7 +4,7 @@
 - **Entry date**: the calendar day (`YYYY-MM-DD`, `Asia/Tokyo`) an entry
   belongs to. Chosen by the user; not derived from when it was written.
 - **Today**: the current date in `Asia/Tokyo`, computed on the server.
-- **Body**: an entry's text, Markdown by convention, stored and shown raw.
+- **Body**: an entry's text, Markdown by convention.
 - **Draft**: unsaved text for an entry date kept in the device's
   `localStorage`; cleared on successful save.
 - **Calendar popup**: the date picker opened from the entry page's top bar.
