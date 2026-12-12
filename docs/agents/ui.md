@@ -17,6 +17,9 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   highlighting only: headings and strong bold, emphasis italic; syntax marks,
   URLs and quotes muted. No rendering, preview, lint or completion. The
   keyboard's autocorrect, autocapitalize and spellcheck stay on.
+- Mod-s (Cmd-S on Mac), anywhere on the page, formats the body with dprint's Markdown plugin, whose
+  wasm is fetched on first use. It is an ordinary edit: undoable, and saved by
+  autosave.
 - No save button and no saving indicator. Saving is automatic: about 1 s after
   the last keystroke, and at once when the page is hidden or another date is
   picked. One save runs at a time; edits made meanwhile go in a follow-up
