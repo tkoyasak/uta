@@ -28,7 +28,8 @@ export async function listEntryDates(range: { from: string; to: string }): Promi
   return rows.map((row) => row.date);
 }
 
-const SNIPPET_RADIUS = 20;
+// Shown on one line cut at the right edge: a long lead-in would push the match off a phone screen.
+const SNIPPET_CONTEXT = { before: 4, after: 40 };
 
 /**
  * Entries whose body contains `query`, newest first. `instr` rather than FTS5 or LIKE: see
@@ -38,6 +39,6 @@ export async function searchEntries(query: string): Promise<Array<EntryHit>> {
   const rows = await searchEntryRows.run(env.DB, { query });
   return rows.map((row) => ({
     date: row.date,
-    snippet: snippetAround(row.body, query, SNIPPET_RADIUS),
+    snippet: snippetAround(row.body, query, SNIPPET_CONTEXT),
   }));
 }

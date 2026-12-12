@@ -221,7 +221,10 @@ const styles = create({
   item: {
     padding: 12,
     borderRadius: radii.control,
+    overflow: "hidden",
     backgroundColor: { "[data-highlighted]": colors.line, default: null },
     cursor: "pointer",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
   },
 });

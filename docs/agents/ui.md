@@ -67,13 +67,15 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   before "Go to today".
 - Body search: a non-empty trimmed query also lists entries whose body contains
   it, newest first, at most 20, after the other rows. Each row reads
-  `YYYY-MM-DD Day  <snippet>`, the snippet being the match with about 20
-  characters either side (`snippetAround`); choosing it opens that date. The
-  rows come from the `search` prop of `CommandPalette` (the entry page passes
-  `searchEntryBodies`), requested 200 ms after the last keystroke; a newer
-  query supersedes an older one, and the previous rows stay until the next
-  ones land. A failed search lists nothing. The match is literal and case
-  sensitive, so `%` and `_` mean themselves.
+  `YYYY-MM-DD Day  <snippet>`, the snippet being the match with 4 characters
+  before it and 40 after (`snippetAround`). A row is one line, cut with … at
+  the right edge, so the short lead-in keeps the match on a phone screen.
+  Choosing a row opens that date. The rows come from the `search` prop of
+  `CommandPalette` (the entry page passes `searchEntryBodies`), requested
+  200 ms after the last keystroke; a newer query supersedes an older one, and
+  the previous rows stay until the next ones land. A failed search lists
+  nothing. The match is literal and case sensitive, so `%` and `_` mean
+  themselves.
 - Choosing a command closes the palette and runs it; closing clears the query.
 - Keys are TanStack Hotkeys only; ui-sdk's `shortcut` props are not used.
   While the palette is open its content sits in an exclusive

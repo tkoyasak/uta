@@ -50,19 +50,23 @@ describe("SearchEntriesInput", () => {
 });
 
 describe("snippetAround", () => {
-  it("keeps the match with the given radius and marks both cuts", () => {
-    expect(snippetAround("0123456789映画0123456789", "映画", 3)).toBe("…789映画012…");
+  it("keeps the given context before and after the match and marks both cuts", () => {
+    expect(snippetAround("0123456789映画0123456789", "映画", { before: 2, after: 4 })).toBe(
+      "…89映画0123…",
+    );
   });
 
   it("leaves a short body whole, without marks", () => {
-    expect(snippetAround("今日は映画を観た", "映画", 20)).toBe("今日は映画を観た");
+    expect(snippetAround("今日は映画を観た", "映画", { before: 20, after: 20 })).toBe(
+      "今日は映画を観た",
+    );
   });
 
   it("collapses newlines into single spaces", () => {
-    expect(snippetAround("朝\n\n映画\n夜", "映画", 5)).toBe("朝 映画 夜");
+    expect(snippetAround("朝\n\n映画\n夜", "映画", { before: 5, after: 5 })).toBe("朝 映画 夜");
   });
 
   it("does not split an emoji at the cut", () => {
-    expect(snippetAround("a😀bcd", "bcd", 1)).toBe("…😀bcd");
+    expect(snippetAround("a😀bcd", "bcd", { before: 1, after: 1 })).toBe("…😀bcd");
   });
 });

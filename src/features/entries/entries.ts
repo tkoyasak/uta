@@ -31,13 +31,18 @@ export function planSave(body: string): SavePlan {
 }
 
 /**
- * The first match of `query` in `body` with `radius` characters either side, newlines collapsed to
- * spaces and `…` where the text was cut. Falls back to the start of the body when there is no match.
+ * The first match of `query` in `body` with `context.before` characters before it and
+ * `context.after` after it, newlines collapsed to spaces and `…` where the text was cut. Falls back
+ * to the start of the body when there is no match.
  */
-export function snippetAround(body: string, query: string, radius: number): string {
+export function snippetAround(
+  body: string,
+  query: string,
+  context: { before: number; after: number },
+): string {
   const at = Math.max(body.indexOf(query), 0);
-  let start = Math.max(at - radius, 0);
-  let end = Math.min(at + query.length + radius, body.length);
+  let start = Math.max(at - context.before, 0);
+  let end = Math.min(at + query.length + context.after, body.length);
   // Do not cut a surrogate pair in half.
   if (start > 0 && isLowSurrogate(body.charCodeAt(start))) {
     start -= 1;
