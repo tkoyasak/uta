@@ -30,12 +30,24 @@ code runs.
 
 ## Database
 
-- Drizzle 1.0 RC on D1. `drizzle-kit generate` writes the v1 layout, one
-  folder per migration (`db/migrations/<name>/migration.sql`), and
-  `cf d1 migrations apply` reads it through `--dir`/`--pattern` (the
-  `db:migrate` scripts).
-- Local: `pnpm db:migrate:local` once, then `pnpm dev`. State lives in
-  `.cloudflare/state/`.
+- D1 queries are `.sql` files next to the feature's `.server.ts`
+  (`src/features/<name>/queries/`), run on `env.DB` by Reylo. `reylo/vite`
+  loads them; Reylo's TypeScript content mapper types them from the dev
+  database `db/dev.sqlite` (ignored; `pnpm db:dev` creates and migrates it),
+  so the type check fails until it exists.
+  - `tsconfig.json` spells out the mapper's `extensions`, which the
+    TypeScript 7.1 beta bundled in `vp check` requires.
+  - `vite.config.ts` sets `TSRS_LINT_RUN_EXTERNAL_CODE=1`, that build's
+    stand-in for `tsc --runExternalCode`; oxlint gives it no flag.
+  - `vp check` drops errors inside a `.sql` file (the query types as
+    `unknown`), so `pnpm check` also runs `reylo analyze src`.
+- Reylo Migrate (`.reylo.yaml`, `dir: db`) owns the schema: `db/schema.sql`,
+  `db/migrations/*.sql` and their order in `db/reylo.lock`.
+  `cf d1 migrations apply --dir db/migrations` (the `db:migrate` scripts) runs
+  them on D1, which records each by file name in `d1_migrations`. `init.sql`
+  is the table Drizzle Kit created, recorded as applied rather than run.
+- Local: `pnpm db:dev` and `pnpm db:migrate:local` once, then `pnpm dev`. D1
+  state lives in `.cloudflare/state/`, apart from `db/dev.sqlite`.
 
 ## Tooling
 

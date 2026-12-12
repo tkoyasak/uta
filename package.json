@@ -8,10 +8,11 @@
     "build": "vp build",
     "preview": "vp preview",
     "test": "vp test run",
-    "check": "vp check",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate:local": "cf d1 migrations apply 3dee64e6-1158-459c-ab9a-c9b899cd8a8d --dir db/migrations --pattern 'db/migrations/*/migration.sql' --local",
-    "db:migrate": "cf d1 migrations apply 3dee64e6-1158-459c-ab9a-c9b899cd8a8d --dir db/migrations --pattern 'db/migrations/*/migration.sql'",
+    "check": "vp check && reylo analyze src > /dev/null",
+    "db:new": "reylo migrate new",
+    "db:dev": "reylo migrate dev",
+    "db:migrate:local": "cf d1 migrations apply 3dee64e6-1158-459c-ab9a-c9b899cd8a8d --dir db/migrations --local",
+    "db:migrate": "cf d1 migrations apply 3dee64e6-1158-459c-ab9a-c9b899cd8a8d --dir db/migrations",
     "deploy": "pnpm db:migrate && cf deploy",
     "postinstall": "cf workers types",
     "prepare": "vp config"
@@ -30,7 +31,7 @@
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/solid": "0.1.0-beta.24",
     "arktype": "3.0.4",
-    "drizzle-orm": "1.0.0-rc.6",
+    "reylo": "0.10.0",
     "solid-js": "2.0.4"
   },
   "devDependencies": {
@@ -43,7 +44,6 @@
     "@types/node": "26.6.11",
     "betterleaks": "aqua:betterleaks/betterleaks@1.10.1",
     "cf": "1.0.0-rc.7",
-    "drizzle-kit": "1.0.0-rc.6",
     "typescript": "7.1.1-rc",
     "vite": "catalog:",
     "vite-plus": "catalog:"

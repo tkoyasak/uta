@@ -27,7 +27,5 @@ permissions:
     skills: true
   arktype:
     skills: true
-  drizzle-kit:
-    skills: true
   solid-js:
     skills: true

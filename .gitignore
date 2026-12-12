@@ -9,3 +9,5 @@ dist
 .vitest/
 .playwright-mcp/
 /.claude/skills
+/db/dev.sqlite*
+/db/.cache

@@ -4,7 +4,11 @@ import cloudflareLint from "@cloudflare/oxlint-config/vite-plus";
 import stylex from "@stylexjs/unplugin/vite";
 import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
 import solid from "@solidjs/vite-plugin";
+import reylo from "reylo/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
+
+// tsrs runs content mappers (reylo's .sql imports) only with this; oxlint gives it no flag.
+process.env.TSRS_LINT_RUN_EXTERNAL_CODE = "1";
 
 export default defineConfig({
   staged: {
@@ -60,6 +64,7 @@ export default defineConfig({
   },
   // oxlint-disable-next-line typescript/no-unsafe-return -- @stylexjs/unplugin types every plugin as any.
   plugins: lazyPlugins(() => [
+    reylo(),
     cloudflare({ viteEnvironment: { name: "ssr" } }),
     tanstackStart(),
     stylex(),

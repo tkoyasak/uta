@@ -1,5 +1,6 @@
 {
-  "include": ["src", "db", "tests", "*.ts", ".cloudflare/types/index.d.ts"],
+  "contentMappers": [{ "package": "reylo", "extensions": [".sql"] }],
+  "include": ["src", "tests", "*.ts", ".cloudflare/types/index.d.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "preserve",
