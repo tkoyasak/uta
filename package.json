@@ -42,7 +42,6 @@
     "@stylexjs/eslint-plugin": "0.19.2",
     "@stylexjs/unplugin": "0.19.2",
     "@types/node": "26.6.11",
-    "betterleaks": "aqua:betterleaks/betterleaks@1.10.1",
     "cf": "1.0.0-rc.7",
     "typescript": "7.1.1-rc",
     "vite": "catalog:",

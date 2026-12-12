@@ -18,4 +18,3 @@ Read the relevant doc in `docs/agents/` before touching the code.
 - Cloudflare CLI is `cf` (`pnpm exec cf`), not wrangler.
 - Schema changes: edit `db/schema.sql`, then `pnpm db:new <name>` and `pnpm db:dev`. Never rename, reorder or edit a migration that `db/reylo.lock` lists: D1 records each migration by its file name, so a renamed one is applied again.
 - Queries are `.sql` files imported through Reylo; read https://reylo.dev/docs/sqlite before writing one.
-- jj runs no Git hooks, so `.vite-hooks/pre-commit` does not fire. Push with `jj push`, an alias in the repo's jj config (not checked in) that runs Betterleaks over unpushed commits and `pnpm check` before `jj git push`.
