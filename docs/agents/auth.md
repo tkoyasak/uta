@@ -1,30 +1,31 @@
 # Authentication
 
 There are no in-app accounts and no auth code in the Worker. Cloudflare
-Access in front of the hostname is the only protection, so the Worker must not be reachable any other way.
+Access is the only protection, so every URL that reaches the Worker must be
+behind it.
 
 ## Cloudflare Access
 
 - A Cloudflare Access self-hosted application covers the whole hostname
   `uuu.tkoyasak.dev` (no path restriction).
+- Access also protects the Worker's `*.workers.dev` URL.
 - Login: One-time PIN to the owner's email. Session duration: 1 month (the
   iPhone home-screen app keeps cookies separate from Safari, so short sessions
   mean frequent logins).
 - The Worker trusts every request it receives and does not check the
   `Cf-Access-Jwt-Assertion` header.
 
-## No other way in
+## No way around Access
 
-`worker` in `cloudflare.config.ts` keeps Access the only entrance:
+`worker` in `cloudflare.config.ts` leaves `workersDev` and `previewUrls` at
+their defaults (`true` and `false`), so the Worker answers on the Custom Domain
+and on `*.workers.dev`, both behind Access. `domains` holds exactly one Custom
+Domain, `uuu.tkoyasak.dev`, and there are no routes.
 
-- `workersDev: false` — no `*.workers.dev` URL.
-- `previewUrls: false` — no per-version preview URLs.
-- `domains` holds exactly one Custom Domain, `uuu.tkoyasak.dev`.
-
-Adding a route or domain, turning either URL back on, or narrowing the Access
-application's path exposes the diary without login. `tests/entrance.test.ts`
-pins the config side; the Access application itself lives in the Cloudflare
-dashboard and is not checked by any test.
+Adding a route or domain, turning on preview URLs, or removing either Access
+protection exposes the diary without login. `tests/entrance.test.ts` pins the
+config side; Access itself lives in the Cloudflare dashboard and is not checked
+by any test.
 
 ## Local
 
