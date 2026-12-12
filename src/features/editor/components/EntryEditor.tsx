@@ -47,7 +47,7 @@ export function EntryEditor(props: EntryEditorProps) {
     {
       value: "format",
       label: "Format entry",
-      keywords: ["format", "せいけい", "dprint"],
+      keywords: ["prettify", "dprint"],
       run: () => void editor?.format(),
     },
   ];
@@ -129,12 +129,12 @@ export function EntryEditor(props: EntryEditorProps) {
       </header>
       <Show when={saveError() !== null}>
         <p {...attrs(styles.error)} role="alert">
-          保存できませんでした: {saveError()}
+          Couldn't save: {saveError()}
         </p>
       </Show>
       <MarkdownEditor
-        label="本文"
-        placeholder="今日のこと"
+        label="Entry"
+        placeholder="What happened today?"
         value={body()}
         onValueChange={edit}
         onReady={(handle) => (editor = handle)}
@@ -143,16 +143,16 @@ export function EntryEditor(props: EntryEditorProps) {
       <AlertDialog controller={restoreDialog} dismissible={false}>
         <AlertDialogBackdrop {...attrs(styles.backdrop)} />
         <AlertDialogContent {...attrs(styles.dialog)}>
-          <AlertDialogTitle {...attrs(styles.dialogTitle)}>書きかけがあります</AlertDialogTitle>
+          <AlertDialogTitle {...attrs(styles.dialogTitle)}>Unsaved draft</AlertDialogTitle>
           <AlertDialogDescription {...attrs(styles.dialogDescription)}>
-            保存していない書きかけを復元しますか？
+            Restore the draft you haven't saved?
           </AlertDialogDescription>
           <div {...attrs(styles.dialogActions)}>
             <AlertDialogClose {...attrs(buttons.text)} value="discard">
-              破棄
+              Discard
             </AlertDialogClose>
             <AlertDialogClose {...attrs(buttons.base, buttons.save)} value="restore">
-              復元
+              Restore
             </AlertDialogClose>
           </div>
         </AlertDialogContent>

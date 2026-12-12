@@ -24,7 +24,7 @@ export const saveEntryBody = createServerFn({ method: "POST" })
   .validator(SaveEntryInput)
   .handler(async ({ data }) => {
     if (!isOpenableDate(data.date, todayIn())) {
-      throw new Error("この日付には保存できません");
+      throw new Error("This date cannot be saved");
     }
     await saveEntry(data.date, data.body, new Date());
   });

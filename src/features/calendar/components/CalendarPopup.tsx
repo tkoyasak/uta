@@ -53,7 +53,7 @@ export function CalendarPopup(props: Props) {
         setOpen(next);
       }}
     >
-      <PopoverTrigger {...attrs(buttons.base, buttons.icon)} aria-label="カレンダー">
+      <PopoverTrigger {...attrs(buttons.base, buttons.icon)} aria-label="Calendar">
         <svg
           aria-hidden="true"
           width="20"
@@ -74,7 +74,7 @@ export function CalendarPopup(props: Props) {
         side="bottom"
         align="end"
         sideOffset={8}
-        aria-label="カレンダー"
+        aria-label="Calendar"
       >
         <Calendar
           value={props.date}
@@ -96,11 +96,11 @@ export function CalendarPopup(props: Props) {
           showOutsideDays={false}
         >
           <div {...attrs(styles.nav)}>
-            <CalendarPrevious {...attrs(buttons.base, buttons.icon)} aria-label="前の月">
+            <CalendarPrevious {...attrs(buttons.base, buttons.icon)} aria-label="Previous month">
               ‹
             </CalendarPrevious>
             <CalendarHeading {...attrs(styles.title)} />
-            <CalendarNext {...attrs(buttons.base, buttons.icon)} aria-label="次の月">
+            <CalendarNext {...attrs(buttons.base, buttons.icon)} aria-label="Next month">
               ›
             </CalendarNext>
           </div>

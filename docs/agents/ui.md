@@ -34,7 +34,7 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
 - While typing, the current text is kept in `localStorage` per date. A
   successful save clears it, unless more was typed meanwhile.
 - On opening a date whose draft is newer than the server's `updated_at`, a
-  dialog asks 復元 or 破棄. Only those two answers close it, and only 破棄
+  dialog asks Restore or Discard. Only those two answers close it, and only Discard
   clears the draft. Restoring counts as an edit, so autosave saves it.
 - Drafts are per device and never synced.
 
@@ -62,7 +62,7 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   `20261203`, `12/3`, `12-3`; see `parseDateQuery`) adds a first command that
   opens that day. A day without a year is this year's, or last year's when
   this year's is still ahead. Future and impossible days add nothing.
-- "Format entry" (also matches `せいけい`) formats the entry body exactly like
+- "Format entry" (also matches `prettify`, `dprint`) formats the entry body exactly like
   Mod-s. The entry page contributes it; it is listed after a typed date and
   before "Go to today".
 - Body search: a non-empty trimmed query also lists entries whose body contains

@@ -78,13 +78,13 @@ export function CommandPalette(props: Props) {
       {
         value: "today",
         label: "Go to today",
-        keywords: ["today", "きょう"],
+        keywords: ["now"],
         run: () => openEntry(props.today),
       },
       {
         value: "yesterday",
         label: "Go to yesterday",
-        keywords: ["yesterday", "きのう"],
+        keywords: ["previous day"],
         run: () => openEntry(previousDay(props.today)),
       },
       ...found(),
