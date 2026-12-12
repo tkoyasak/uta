@@ -14,6 +14,7 @@ import { formatEntryDate } from "../../../libraries/date";
 import { buttons } from "../../../styles/buttons";
 import { colors, radii, shadows } from "../../../styles/tokens.stylex";
 import { CalendarPopup } from "../../calendar/components/CalendarPopup";
+import { CommandPalette } from "../../palette/components/CommandPalette";
 import { saveEntryBody } from "../../entries/entries.functions";
 import type { SavedEntry } from "../../entries/entries";
 import type { Autosave } from "../autosave";
@@ -96,6 +97,7 @@ export function EntryEditor(props: EntryEditorProps) {
           </span>
           {formatEntryDate(props.date)}
         </h1>
+        <CommandPalette today={props.today} />
         <CalendarPopup date={props.date} today={props.today} />
       </header>
       <Show when={saveError() !== null}>

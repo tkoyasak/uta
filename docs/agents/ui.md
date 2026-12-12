@@ -11,8 +11,8 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
 ## Entry page
 
 - At the top, the date as a display-only `###### YYYY-MM-DD Day` heading (not
-  part of the stored body), with the calendar button at the right of the same
-  row.
+  part of the stored body), with the search button and the calendar button at the
+  right of the same row.
 - Below it, a full-height editor showing the raw body with Markdown syntax
   highlighting only: headings and strong bold, emphasis italic; syntax marks,
   URLs and quotes muted. No rendering, preview, lint or completion. The
@@ -45,6 +45,27 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   is open.
 - Future days and months after today's are disabled.
 - Tapping a day navigates to `/$date`.
+
+## Search palette
+
+- Opened by Mod-k (Cmd-K on Mac) or the search button left of the calendar
+  button; a dialog pinned to the top of the screen, so the iPhone keyboard
+  does not cover it. The input is 16px or larger so Safari does not zoom.
+- A list of commands, one row per command in the table in
+  `src/features/palette/components/CommandPalette.tsx` (`value`, `label`,
+  `keywords`, `run`). New commands are new rows. ui-sdk's default fuzzy filter
+  narrows them as the user types; nothing matching shows "No results".
+- "Go to today" and "Go to yesterday". A typed date (`2026-12-03`, `2026/12/3`,
+  `20261203`, `12/3`, `12-3`; see `parseDateQuery`) adds a first command that
+  opens that day. A day without a year is this year's, or last year's when
+  this year's is still ahead. Future and impossible days add nothing.
+- Choosing a command closes the palette and runs it; closing clears the query.
+- Keys are TanStack Hotkeys only; ui-sdk's `shortcut` props are not used.
+  While the palette is open its content sits in an exclusive
+  `HotkeysProvider` scope, so the editor's page-wide Mod-s is suspended. The
+  Mod-k hotkey is registered outside that scope, so it is suspended too and
+  cannot close the palette. Escape does: the first press clears a non-empty
+  query (ui-sdk Command), the next closes.
 
 ## Home-screen install
 
