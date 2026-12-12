@@ -10,47 +10,40 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
 
 ## Entry page
 
-- At the top of the body, the date as a display-only `###### YYYY-MM-DD Day`
-  heading (not part of the stored body), with the calendar icon button at the
-  right of the same row. There is no saving indicator.
-- Below it, a full-height CodeMirror 6 editor (`src/features/editor/components/MarkdownEditor.tsx`)
-  showing the raw body with Markdown syntax highlighting only: headings and
-  strong are bold, emphasis italic; syntax marks, URLs and quotes muted. No
-  rendering, no preview, no lint or completion. It keeps the keyboard's
-  autocorrect, autocapitalize and spellcheck on. There is no save button.
-- Opening a date with no entry shows an empty editor; the first save creates
-  it.
-- Saving is automatic (`src/features/editor/autosave.ts`): about 1 s after the last
-  keystroke the body goes to the `saveEntryBody` server function. One save runs
-  at a time; edits made meanwhile are saved by a follow-up save. A failed save
-  shows an error alert and stops; the next edit retries.
-- The editor saves at once when the page becomes hidden (`visibilitychange`)
-  and when it unmounts (picking another date).
-- The route has `gcTime: 0`: the editor opens from the loader data and a
-  cached copy of a date would be stale after its own saves.
+- At the top, the date as a display-only `###### YYYY-MM-DD Day` heading (not
+  part of the stored body), with the calendar button at the right of the same
+  row.
+- Below it, a full-height editor showing the raw body with Markdown syntax
+  highlighting only: headings and strong bold, emphasis italic; syntax marks,
+  URLs and quotes muted. No rendering, preview, lint or completion. The
+  keyboard's autocorrect, autocapitalize and spellcheck stay on.
+- No save button and no saving indicator. Saving is automatic: about 1 s after
+  the last keystroke, and at once when the page is hidden or another date is
+  picked. One save runs at a time; edits made meanwhile go in a follow-up
+  save. A failed save shows an error alert and stops; the next edit retries.
+- A date with no entry opens an empty editor; the first save creates it.
+- The route keeps no cached loader data (`gcTime: 0`): the editor opens from
+  it, and a cached copy would be stale after the editor's own saves.
 
 ## Draft
 
-- While typing, the current text is kept in `localStorage` per date (a
-  draft). A successful save clears it, unless more was typed meanwhile.
-- On opening a date, if the draft is newer than the server's `updated_at`,
-  ask whether to restore it (ui-sdk `AlertDialog`: 復元 / 破棄). Only those
-  two answers close it (`dismissible={false}`); only 破棄 clears the draft.
-  Restoring goes through autosave, so it is saved like any edit.
-- Drafts are per device; they are never synced.
+- While typing, the current text is kept in `localStorage` per date. A
+  successful save clears it, unless more was typed meanwhile.
+- On opening a date whose draft is newer than the server's `updated_at`, a
+  dialog asks 復元 or 破棄. Only those two answers close it, and only 破棄
+  clears the draft. Restoring counts as an edit, so autosave saves it.
+- Drafts are per device and never synced.
 
 ## Calendar popup
 
-- ui-sdk `Popover` (`presentation="auto"`: a bottom sheet on small touch
-  screens) opened by the calendar icon at the top right, holding a ui-sdk `Calendar`
-  (`en-US`, short weekday and month names, weeks start on Sunday).
-- Days with an entry show a dot, fetched with the `fetchEntryDates` server
-  function for the visible month while the popup is open.
+- Opened by the calendar button; a bottom sheet on small touch screens.
+  `en-US`, short weekday and month names, weeks start on Sunday.
+- Days with an entry show a dot, loaded for the visible month while the popup
+  is open.
 - Future days and months after today's are disabled.
 - Tapping a day navigates to `/$date`.
 
 ## Home-screen install
 
-- `public/app/manifest.webmanifest`, icons and `apple-touch-icon.png`, linked
-  from the root route's `head` (`src/routes/__root.tsx`), so the app opens full-screen from the
-  iPhone home screen. No service worker, no offline support.
+- A web app manifest and icons in `public/app/` let the app open full-screen
+  from the iPhone home screen. No service worker, no offline support.

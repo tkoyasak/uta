@@ -4,12 +4,9 @@ Terms are defined in [glossary.md](glossary.md).
 
 ## Entry
 
-- At most one entry per entry date. The entry date (`YYYY-MM-DD`) is the
-  primary key / unique constraint.
-- Fields: `date` (text, `YYYY-MM-DD`), `body` (text, Markdown by convention,
-  stored verbatim, never rendered in the first version), `created_at`,
-  `updated_at`.
-- Saving overwrites `body`. There is no edit history; D1 Time Travel is the
+- At most one entry per entry date; the date is the primary key.
+- The body is stored verbatim and never rendered in the first version.
+- Saving overwrites the body. There is no edit history; D1 Time Travel is the
   only recovery path.
 - Saving an empty (whitespace-only) body deletes the entry.
 
