@@ -44,8 +44,7 @@ code runs.
 - Reylo Migrate (`.reylo.yaml`, `dir: db`) owns the schema: `db/schema.sql`,
   `db/migrations/*.sql` and their order in `db/reylo.lock`.
   `cf d1 migrations apply --dir db/migrations` (the `db:migrate` scripts) runs
-  them on D1, which records each by file name in `d1_migrations`. `init.sql`
-  is the table Drizzle Kit created, recorded as applied rather than run.
+  them on D1, which records each by file name in `d1_migrations`.
 - Local: `pnpm db:dev` and `pnpm db:migrate:local` once, then `pnpm dev`. D1
   state lives in `.cloudflare/state/`, apart from `db/dev.sqlite`.
 
