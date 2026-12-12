@@ -15,10 +15,6 @@ Read the relevant doc in `docs/agents/` before touching the code.
 
 ## Rules
 
-- Use pnpm; Node and pnpm versions come from `devEngines` in `package.json`.
-- Toolchain is Vite+ (`vp`): format, lint and staged rules live in `vite.config.ts`, not in oxlint/oxfmt config files. Run `pnpm check` before committing. The repo uses jj, which runs no Git hooks, so `.vite-hooks/pre-commit` (Betterleaks + `vp staged`) does not fire; push with `jj push`, an alias that runs Betterleaks and `pnpm check` before `jj git push`.
-- Cloudflare CLI is `cf` (`pnpm exec cf`), not wrangler; config is `cloudflare.config.ts`.
-- Generated, don't edit: `src/routeTree.gen.ts` (committed), `.cloudflare/` (ignored; `cf workers types`, local state, build output).
-- Schema changes: edit `db/schema.ts`, then `pnpm db:generate`; never hand-write or reorder files in `db/migrations/`.
-- Code is split by feature under `src/features/`, with the runtime in the file suffix (`.functions`, `.server`, none); see [architecture](docs/agents/architecture.md). Name server-only modules `*.server.ts`: import protection then fails the build if one reaches the client bundle.
-- Define server function inputs (ArkType) in the feature's `<name>.ts`, never in `*.functions.ts`.
+- Cloudflare CLI is `cf` (`pnpm exec cf`), not wrangler.
+- Schema changes: edit `db/schema.ts`, then `pnpm db:generate`. Never hand-write, rename or reorder anything in `db/migrations/`: D1 records each migration by its path, so a renamed one is applied again.
+- jj runs no Git hooks, so `.vite-hooks/pre-commit` does not fire. Push with `jj push`, an alias that runs Betterleaks and `pnpm check` first.
