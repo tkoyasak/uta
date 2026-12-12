@@ -15,6 +15,12 @@ interface Props {
   onValueChange: (text: string) => void;
   label: string;
   placeholder: string;
+  /** Called once with the handle that formats the body, the same action as Mod-s. */
+  onReady?: (editor: EditorHandle) => void;
+}
+
+export interface EditorHandle {
+  format: () => Promise<void>;
 }
 
 // Marks a change that came in through `value`, so it is not echoed back as an edit.
@@ -62,11 +68,13 @@ export function MarkdownEditor(props: Props) {
 
   // Page-wide rather than a CodeMirror keymap, so Mod-s outside the editor formats too instead of
   // opening the browser's save-page dialog. Saving is automatic, so the shortcut is free.
-  createHotkey("Mod+S", () => {
+  const formatBody = async () => {
     if (view) {
-      void format(view);
+      await format(view);
     }
-  });
+  };
+  createHotkey("Mod+S", () => void formatBody());
+  props.onReady?.({ format: formatBody });
 
   onSettled(() => {
     view = new EditorView({

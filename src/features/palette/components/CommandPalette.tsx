@@ -19,17 +19,12 @@ import { attrs, create } from "@stylexjs/stylex";
 import { formatEntryDate, parseDateQuery, previousDay } from "../../../libraries/date";
 import { buttons } from "../../../styles/buttons";
 import { colors, radii, shadows } from "../../../styles/tokens.stylex";
+import type { PaletteCommand } from "../palette";
 
 interface Props {
   today: string;
-}
-
-/** One row of the palette. Later features add commands by adding a row. */
-interface PaletteCommand {
-  value: string;
-  label: string;
-  keywords?: Array<string>;
-  run: () => void;
+  /** Rows from other features, listed after the date rows and before "Go to today". */
+  commands?: Array<PaletteCommand>;
 }
 
 export function CommandPalette(props: Props) {
@@ -59,6 +54,7 @@ export function CommandPalette(props: Props) {
               run: () => openEntry(date),
             },
           ]),
+      ...(props.commands ?? []),
       {
         value: "today",
         label: "Go to today",

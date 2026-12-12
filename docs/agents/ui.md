@@ -19,7 +19,8 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   keyboard's autocorrect, autocapitalize and spellcheck stay on.
 - Mod-s (Cmd-S on Mac), anywhere on the page, formats the body with dprint's Markdown plugin, whose
   wasm is fetched on first use. It is an ordinary edit: undoable, and saved by
-  autosave.
+  autosave. The palette's "Format entry" command does the same, for iPhone, which
+  has no such shortcut.
 - No save button and no saving indicator. Saving is automatic: about 1 s after
   the last keystroke, and at once when the page is hidden or another date is
   picked. One save runs at a time; edits made meanwhile go in a follow-up
@@ -51,14 +52,19 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
 - Opened by Mod-k (Cmd-K on Mac) or the search button left of the calendar
   button; a dialog pinned to the top of the screen, so the iPhone keyboard
   does not cover it. The input is 16px or larger so Safari does not zoom.
-- A list of commands, one row per command in the table in
-  `src/features/palette/components/CommandPalette.tsx` (`value`, `label`,
-  `keywords`, `run`). New commands are new rows. ui-sdk's default fuzzy filter
-  narrows them as the user types; nothing matching shows "No results".
+- A list of commands (`PaletteCommand` in `src/features/palette/palette.ts`:
+  `value`, `label`, `keywords`, `run`). The date, "Go to today" and "Go to
+  yesterday" rows live in `src/features/palette/components/CommandPalette.tsx`;
+  other features pass rows through its `commands` prop, so the palette imports
+  none of them. ui-sdk's default fuzzy filter narrows them as the user types;
+  nothing matching shows "No results".
 - "Go to today" and "Go to yesterday". A typed date (`2026-12-03`, `2026/12/3`,
   `20261203`, `12/3`, `12-3`; see `parseDateQuery`) adds a first command that
   opens that day. A day without a year is this year's, or last year's when
   this year's is still ahead. Future and impossible days add nothing.
+- "Format entry" (also matches `せいけい`) formats the entry body exactly like
+  Mod-s. The entry page contributes it; it is listed after a typed date and
+  before "Go to today".
 - Choosing a command closes the palette and runs it; closing clears the query.
 - Keys are TanStack Hotkeys only; ui-sdk's `shortcut` props are not used.
   While the palette is open its content sits in an exclusive

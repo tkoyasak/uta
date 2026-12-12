@@ -20,6 +20,8 @@ import type { SavedEntry } from "../../entries/entries";
 import type { Autosave } from "../autosave";
 import { createAutosave } from "../autosave";
 import { clearDraft, readDraft, shouldOfferRestore, writeDraft } from "../draft";
+import type { PaletteCommand } from "../../palette/palette";
+import type { EditorHandle } from "./MarkdownEditor";
 import { MarkdownEditor } from "./MarkdownEditor";
 
 export interface EntryEditorProps {
@@ -35,6 +37,17 @@ export function EntryEditor(props: EntryEditorProps) {
   const saveEntryBodyFn = useServerFn(saveEntryBody);
   // Assigned on mount: saving only happens in the browser, starting from the body as opened.
   let autosave!: Autosave;
+  let editor: EditorHandle | undefined;
+
+  // Formats through the editor's own Mod-s action; setting `body` would replace the whole document.
+  const commands: Array<PaletteCommand> = [
+    {
+      value: "format",
+      label: "Format entry",
+      keywords: ["format", "せいけい", "dprint"],
+      run: () => void editor?.format(),
+    },
+  ];
 
   const edit = (text: string) => {
     setBody(text);
@@ -97,7 +110,7 @@ export function EntryEditor(props: EntryEditorProps) {
           </span>
           {formatEntryDate(props.date)}
         </h1>
-        <CommandPalette today={props.today} />
+        <CommandPalette today={props.today} commands={commands} />
         <CalendarPopup date={props.date} today={props.today} />
       </header>
       <Show when={saveError() !== null}>
@@ -105,7 +118,13 @@ export function EntryEditor(props: EntryEditorProps) {
           保存できませんでした: {saveError()}
         </p>
       </Show>
-      <MarkdownEditor label="本文" placeholder="今日のこと" value={body()} onValueChange={edit} />
+      <MarkdownEditor
+        label="本文"
+        placeholder="今日のこと"
+        value={body()}
+        onValueChange={edit}
+        onReady={(handle) => (editor = handle)}
+      />
       {/* Only the two answers close it, so the draft is cleared only on an explicit discard. */}
       <AlertDialog controller={restoreDialog} dismissible={false}>
         <AlertDialogBackdrop {...attrs(styles.backdrop)} />
