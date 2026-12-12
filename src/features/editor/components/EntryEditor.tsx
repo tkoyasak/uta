@@ -7,6 +7,7 @@ import {
   AlertDialogTitle,
   createAlertDialogController,
 } from "@ui-sdk/solid/alert-dialog";
+import { useNavigate } from "@tanstack/solid-router";
 import { useServerFn } from "@tanstack/solid-start";
 import { Show, createSignal, onSettled } from "solid-js";
 import { attrs, create } from "@stylexjs/stylex";
@@ -15,7 +16,7 @@ import { buttons } from "../../../styles/buttons";
 import { colors, radii, shadows } from "../../../styles/tokens.stylex";
 import { CalendarPopup } from "../../calendar/components/CalendarPopup";
 import { CommandPalette } from "../../palette/components/CommandPalette";
-import { saveEntryBody } from "../../entries/entries.functions";
+import { saveEntryBody, searchEntryBodies } from "../../entries/entries.functions";
 import type { SavedEntry } from "../../entries/entries";
 import type { Autosave } from "../autosave";
 import { createAutosave } from "../autosave";
@@ -35,6 +36,8 @@ export function EntryEditor(props: EntryEditorProps) {
   const [saveError, setSaveError] = createSignal<string | null>(null);
   const restoreDialog = createAlertDialogController();
   const saveEntryBodyFn = useServerFn(saveEntryBody);
+  const searchEntryBodiesFn = useServerFn(searchEntryBodies);
+  const navigate = useNavigate();
   // Assigned on mount: saving only happens in the browser, starting from the body as opened.
   let autosave!: Autosave;
   let editor: EditorHandle | undefined;
@@ -48,6 +51,17 @@ export function EntryEditor(props: EntryEditorProps) {
       run: () => void editor?.format(),
     },
   ];
+
+  const search = async (query: string): Promise<Array<PaletteCommand>> => {
+    const hits = await searchEntryBodiesFn({ data: query });
+    return hits.map((hit) => ({
+      value: `entry:${hit.date}`,
+      label: `${formatEntryDate(hit.date)}  ${hit.snippet}`,
+      // The query is a keyword so the default fuzzy filter keeps every hit.
+      keywords: [query],
+      run: () => void navigate({ to: "/$date", params: { date: hit.date } }),
+    }));
+  };
 
   const edit = (text: string) => {
     setBody(text);
@@ -110,7 +124,7 @@ export function EntryEditor(props: EntryEditorProps) {
           </span>
           {formatEntryDate(props.date)}
         </h1>
-        <CommandPalette today={props.today} commands={commands} />
+        <CommandPalette today={props.today} commands={commands} search={search} />
         <CalendarPopup date={props.date} today={props.today} />
       </header>
       <Show when={saveError() !== null}>

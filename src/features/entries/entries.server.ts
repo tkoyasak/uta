@@ -1,9 +1,10 @@
 import { env } from "cloudflare:workers";
-import { planSave } from "./entries";
-import type { SavedEntry } from "./entries";
+import { planSave, snippetAround } from "./entries";
+import type { EntryHit, SavedEntry } from "./entries";
 import deleteEntry from "./queries/delete-entry.sql";
 import selectEntry from "./queries/get-entry.sql";
 import selectEntryDates from "./queries/list-entry-dates.sql";
+import searchEntryRows from "./queries/search-entries.sql";
 import upsertEntry from "./queries/upsert-entry.sql";
 
 export function getEntry(date: string): Promise<SavedEntry | null> {
@@ -25,4 +26,18 @@ export async function saveEntry(date: string, body: string, now: Date): Promise<
 export async function listEntryDates(range: { from: string; to: string }): Promise<Array<string>> {
   const rows = await selectEntryDates.run(env.DB, range);
   return rows.map((row) => row.date);
+}
+
+const SNIPPET_RADIUS = 20;
+
+/**
+ * Entries whose body contains `query`, newest first. `instr` rather than FTS5 or LIKE: see
+ * docs/agents/content-model.md.
+ */
+export async function searchEntries(query: string): Promise<Array<EntryHit>> {
+  const rows = await searchEntryRows.run(env.DB, { query });
+  return rows.map((row) => ({
+    date: row.date,
+    snippet: snippetAround(row.body, query, SNIPPET_RADIUS),
+  }));
 }

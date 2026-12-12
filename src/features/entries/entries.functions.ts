@@ -1,8 +1,8 @@
 import { redirect } from "@tanstack/solid-router";
 import { createServerFn } from "@tanstack/solid-start";
 import { isOpenableDate, todayIn } from "../../libraries/date";
-import { EntryDatesInput, EntryPageInput, SaveEntryInput } from "./entries";
-import { getEntry, listEntryDates, saveEntry } from "./entries.server";
+import { EntryDatesInput, EntryPageInput, SaveEntryInput, SearchEntriesInput } from "./entries";
+import { getEntry, listEntryDates, saveEntry, searchEntries } from "./entries.server";
 
 /** Redirect to today's entry page; "today" is always the server's ({@link todayIn}). */
 export const redirectToToday = createServerFn().handler(() => {
@@ -33,3 +33,8 @@ export const saveEntryBody = createServerFn({ method: "POST" })
 export const fetchEntryDates = createServerFn()
   .validator(EntryDatesInput)
   .handler(({ data }) => listEntryDates(data));
+
+/** Entries whose body contains the text, newest first, each with a snippet. */
+export const searchEntryBodies = createServerFn()
+  .validator(SearchEntriesInput)
+  .handler(({ data: query }) => searchEntries(query));

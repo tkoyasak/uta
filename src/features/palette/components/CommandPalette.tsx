@@ -14,7 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/solid/dialog";
-import { For, createMemo, createSignal, createUniqueId } from "solid-js";
+import { For, createDeferred, createMemo, createSignal, createUniqueId } from "solid-js";
 import { attrs, create } from "@stylexjs/stylex";
 import { formatEntryDate, parseDateQuery, previousDay } from "../../../libraries/date";
 import { buttons } from "../../../styles/buttons";
@@ -25,7 +25,11 @@ interface Props {
   today: string;
   /** Rows from other features, listed after the date rows and before "Go to today". */
   commands?: Array<PaletteCommand>;
+  /** Rows for a typed query, listed last. Called once typing pauses; a failure lists nothing. */
+  search?: (query: string) => Promise<Array<PaletteCommand>>;
 }
+
+const SEARCH_DELAY_MS = 200;
 
 export function CommandPalette(props: Props) {
   const navigate = useNavigate();
@@ -39,6 +43,22 @@ export function CommandPalette(props: Props) {
   const openEntry = (date: string) => {
     void navigate({ to: "/$date", params: { date } });
   };
+
+  // Each keystroke re-runs this compute, which drops the previous one: the pause is the debounce and
+  // an older response can never replace a newer one. The last rows stay until the next ones land.
+  const found = createDeferred<Array<PaletteCommand>>(() => {
+    const text = query().trim();
+    if (text === "" || props.search === undefined) {
+      return [];
+    }
+    const search = props.search;
+    return (async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, SEARCH_DELAY_MS);
+      });
+      return search(text).catch(() => []);
+    })();
+  });
 
   const commands = createMemo<Array<PaletteCommand>>(() => {
     const date = parseDateQuery(query(), props.today);
@@ -67,6 +87,7 @@ export function CommandPalette(props: Props) {
         keywords: ["yesterday", "きのう"],
         run: () => openEntry(previousDay(props.today)),
       },
+      ...found(),
     ];
   });
 
@@ -112,7 +133,7 @@ export function CommandPalette(props: Props) {
             <CommandInput
               {...attrs(styles.input)}
               aria-label="Search"
-              placeholder="Go to a date (12/3, 2026-12-03)"
+              placeholder="Search dates or entries"
             />
             <CommandEmpty {...attrs(styles.empty)}>No results</CommandEmpty>
             <CommandList {...attrs(styles.list)}>

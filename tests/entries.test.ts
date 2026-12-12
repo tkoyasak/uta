@@ -1,5 +1,12 @@
+import { type } from "arktype";
 import { describe, expect, it } from "vite-plus/test";
-import { EntryDatesInput, planSave, SaveEntryInput } from "../src/features/entries/entries";
+import {
+  EntryDatesInput,
+  planSave,
+  SaveEntryInput,
+  SearchEntriesInput,
+  snippetAround,
+} from "../src/features/entries/entries";
 
 describe("EntryDatesInput", () => {
   it("accepts a range of real days", () => {
@@ -31,5 +38,31 @@ describe("planSave", () => {
 
   it("stores the body verbatim, including surrounding whitespace", () => {
     expect(planSave("  今日は晴れ\n")).toEqual({ kind: "upsert", body: "  今日は晴れ\n" });
+  });
+});
+
+describe("SearchEntriesInput", () => {
+  it("trims the query and rejects a blank or oversized one", () => {
+    expect(SearchEntriesInput("  映画 ")).toBe("映画");
+    expect(SearchEntriesInput("   ")).toBeInstanceOf(type.errors);
+    expect(SearchEntriesInput("a".repeat(201))).toBeInstanceOf(type.errors);
+  });
+});
+
+describe("snippetAround", () => {
+  it("keeps the match with the given radius and marks both cuts", () => {
+    expect(snippetAround("0123456789映画0123456789", "映画", 3)).toBe("…789映画012…");
+  });
+
+  it("leaves a short body whole, without marks", () => {
+    expect(snippetAround("今日は映画を観た", "映画", 20)).toBe("今日は映画を観た");
+  });
+
+  it("collapses newlines into single spaces", () => {
+    expect(snippetAround("朝\n\n映画\n夜", "映画", 5)).toBe("朝 映画 夜");
+  });
+
+  it("does not split an emoji at the cut", () => {
+    expect(snippetAround("a😀bcd", "bcd", 1)).toBe("…😀bcd");
   });
 });

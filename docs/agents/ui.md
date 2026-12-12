@@ -65,6 +65,15 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
 - "Format entry" (also matches `せいけい`) formats the entry body exactly like
   Mod-s. The entry page contributes it; it is listed after a typed date and
   before "Go to today".
+- Body search: a non-empty trimmed query also lists entries whose body contains
+  it, newest first, at most 20, after the other rows. Each row reads
+  `YYYY-MM-DD Day  <snippet>`, the snippet being the match with about 20
+  characters either side (`snippetAround`); choosing it opens that date. The
+  rows come from the `search` prop of `CommandPalette` (the entry page passes
+  `searchEntryBodies`), requested 200 ms after the last keystroke; a newer
+  query supersedes an older one, and the previous rows stay until the next
+  ones land. A failed search lists nothing. The match is literal and case
+  sensitive, so `%` and `_` mean themselves.
 - Choosing a command closes the palette and runs it; closing clears the query.
 - Keys are TanStack Hotkeys only; ui-sdk's `shortcut` props are not used.
   While the palette is open its content sits in an exclusive
