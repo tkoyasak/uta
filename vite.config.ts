@@ -78,10 +78,8 @@ export default defineConfig({
     ignorePatterns: ["src/routeTree.gen.ts", "db/migrations/**"],
   },
   staged: {
-    "*": [
-      "vp check --fix",
-      () => "betterleaks git --pre-commit --staged --redact --verbose --no-banner",
-    ],
+    "*.{ts,tsx,css,json,yaml,md}": "vp check --fix",
     "src/**/*.sql": "reylo analyze",
+    "*": () => "betterleaks git --pre-commit --staged --redact --verbose --no-banner",
   },
 });
