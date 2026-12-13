@@ -11,12 +11,23 @@ import { defineConfig, lazyPlugins } from "vite-plus";
 process.env.TSRS_LINT_RUN_EXTERNAL_CODE = "1";
 
 export default defineConfig({
-  staged: {
-    "*": "vp check --fix",
+  resolve: { tsconfigPaths: true },
+  // @ui-sdk/solid must share the app's copy of the core, or its components throw in dev.
+  optimizeDeps: { exclude: ["@ui-sdk/core"] },
+  environments: {
+    ssr: {
+      optimizeDeps: { include: ["@solidjs/web"] },
+    },
   },
-  fmt: {
-    ignorePatterns: ["src/routeTree.gen.ts", "db/migrations/**"],
-  },
+  // oxlint-disable-next-line typescript/no-unsafe-return -- @stylexjs/unplugin types every plugin as any.
+  plugins: lazyPlugins(() => [
+    reylo(),
+    cloudflare({ viteEnvironment: { name: "ssr" } }),
+    tanstackStart(),
+    stylex(),
+    solid({ ssr: true }),
+    precompile.vite({ prune: false }),
+  ]),
   lint: {
     extends: [cloudflareLint],
     env: cloudflareLint.env,
@@ -52,23 +63,18 @@ export default defineConfig({
         rules: { "typescript/only-throw-error": "off" },
       },
     ],
-    options: { typeAware: true, typeCheck: true },
-  },
-  resolve: { tsconfigPaths: true },
-  // @ui-sdk/solid must share the app's copy of the core, or its components throw in dev.
-  optimizeDeps: { exclude: ["@ui-sdk/core"] },
-  environments: {
-    ssr: {
-      optimizeDeps: { include: ["@solidjs/web"] },
+    options: {
+      typeAware: true,
+      typeCheck: true,
     },
   },
-  // oxlint-disable-next-line typescript/no-unsafe-return -- @stylexjs/unplugin types every plugin as any.
-  plugins: lazyPlugins(() => [
-    reylo(),
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
-    tanstackStart(),
-    stylex(),
-    solid({ ssr: true }),
-    precompile.vite({ prune: false }),
-  ]),
+  fmt: {
+    ignorePatterns: ["src/routeTree.gen.ts", "db/migrations/**"],
+  },
+  staged: {
+    "*": [
+      "vp check --fix",
+      () => "betterleaks git --pre-commit --staged --redact --verbose --no-banner",
+    ],
+  },
 });

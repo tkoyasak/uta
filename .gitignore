@@ -1,13 +1,18 @@
-node_modules
-.DS_Store
-dist
-*.local
-.env
-.tanstack
-*.tsbuildinfo
-.cloudflare
-.vitest/
+node_modules/
+dist/
+
+.tanstack/
+.cloudflare/
+.env*
 .playwright-mcp/
-/.claude/skills
+.vite-hooks/
+
+# local agent skills
+.claude/skills
+
+# reylo
 /db/dev.sqlite*
 /db/.cache
+
+# misc
+.DS_Store
