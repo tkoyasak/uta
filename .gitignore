@@ -3,6 +3,7 @@ dist/
 
 .tanstack/
 .cloudflare/
+.dev.vars
 .env*
 .playwright-mcp/
 .vite-hooks/
