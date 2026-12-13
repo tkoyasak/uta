@@ -31,3 +31,9 @@ permissions:
     skills: true
   solid-js:
     skills: true
+
+registries:
+  https://npm.flatt.tech/:
+    scopes: ["@"]
+
+minimumReleaseAge: 10080
