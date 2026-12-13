@@ -19,15 +19,21 @@ export default defineConfig({
       optimizeDeps: { include: ["@solidjs/web"] },
     },
   },
-  // oxlint-disable-next-line typescript/no-unsafe-return -- @stylexjs/unplugin types every plugin as any.
-  plugins: lazyPlugins(() => [
-    reylo(),
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
-    tanstackStart(),
-    stylex(),
-    solid({ ssr: true }),
-    precompile.vite({ prune: false }),
-  ]),
+  plugins: lazyPlugins(() =>
+    // The tests cover pure logic and must not boot the Workers runtime.
+    // oxlint-disable-next-line typescript/no-unsafe-return -- @stylexjs/unplugin types every plugin as any.
+    process.env.VITEST
+      ? [precompile.vite()]
+      : [
+          reylo(),
+          cloudflare({ viteEnvironment: { name: "ssr" } }),
+          tanstackStart(),
+          stylex(),
+          solid({ ssr: true }),
+          precompile.vite({ prune: false }),
+        ],
+  ),
+  test: { include: ["tests/**/*.test.ts"] },
   lint: {
     extends: [cloudflareLint],
     env: cloudflareLint.env,
