@@ -82,5 +82,6 @@ export default defineConfig({
       "vp check --fix",
       () => "betterleaks git --pre-commit --staged --redact --verbose --no-banner",
     ],
+    "src/**/*.sql": "reylo analyze",
   },
 });

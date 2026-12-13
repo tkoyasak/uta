@@ -40,7 +40,8 @@ code runs.
   - `vite.config.ts` sets `TSRS_LINT_RUN_EXTERNAL_CODE=1`, that build's
     stand-in for `tsc --runExternalCode`; oxlint gives it no flag.
   - `vp check` drops errors inside a `.sql` file (the query types as
-    `unknown`), so `pnpm check` also runs `reylo analyze src`.
+    `unknown`), so `vpr db:analyze` runs `reylo analyze src`, and the
+    pre-commit hook runs `reylo analyze` on the staged queries.
 - Reylo Migrate (`.reylo.yaml`, `dir: db`) owns the schema: `db/schema.sql`,
   `db/migrations/*.sql` and their order in `db/reylo.lock`.
   `cf d1 migrations apply --dir db/migrations` (the `db:migrate` scripts) runs
