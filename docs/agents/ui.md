@@ -55,8 +55,8 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
 - A list of commands (`PaletteCommand` in `src/features/palette/palette.ts`:
   `value`, `label`, `keywords`, `run`). The date, "Go to today" and "Go to
   yesterday" rows live in `src/features/palette/components/CommandPalette.tsx`;
-  other features pass rows through its `commands` prop, so the palette imports
-  none of them. ui-sdk's default fuzzy filter narrows them as the user types;
+  the entry page passes other rows through its `commands` prop, so the palette
+  imports no other feature. ui-sdk's default fuzzy filter narrows them as the user types;
   nothing matching shows "No results".
 - "Go to today" and "Go to yesterday". A typed date (`2026-12-03`, `2026/12/3`,
   `20261203`, `12/3`, `12-3`; see `parseDateQuery`) adds a first command that
