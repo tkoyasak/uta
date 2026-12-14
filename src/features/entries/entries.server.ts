@@ -1,11 +1,11 @@
 import { env } from "cloudflare:workers";
 import { planSave, snippetAround } from "./entries";
 import type { EntryHit, SavedEntry } from "./entries";
-import deleteEntry from "./queries/delete-entry.sql";
-import selectEntry from "./queries/get-entry.sql";
-import selectEntryDates from "./queries/list-entry-dates.sql";
-import searchEntryRows from "./queries/search-entries.sql";
-import upsertEntry from "./queries/upsert-entry.sql";
+import deleteEntry from "./queries/delete_entry.sql";
+import selectEntry from "./queries/get_entry.sql";
+import selectEntryDates from "./queries/list_entry_dates.sql";
+import searchEntryRows from "./queries/search_entries.sql";
+import upsertEntry from "./queries/upsert_entry.sql";
 
 export function getEntry(date: string): Promise<SavedEntry | null> {
   return selectEntry.run(env.DB, { date });
