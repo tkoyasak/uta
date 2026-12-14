@@ -16,7 +16,7 @@ export const Route = createFileRoute("/$date")({
   // Never reuse a visited date's data: the editor opens from it, and the entry changes without the router knowing.
   gcTime: 0,
   head: ({ loaderData }) => ({
-    meta: [{ title: loaderData ? `${formatEntryDate(loaderData.date)} | uta` : "uta" }],
+    meta: [{ title: loaderData ? `Uta — ${loaderData.date}` : "Uta" }],
   }),
   component: EntryPage,
 });

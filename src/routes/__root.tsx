@@ -14,7 +14,7 @@ export const Route = createRootRoute({
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "uta" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { title: "uta" },
+      { title: "Uta" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
