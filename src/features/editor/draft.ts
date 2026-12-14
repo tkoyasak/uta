@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import type { SavedEntry } from "../entries/entries";
+import type { SavedEntry } from "../../entities/entries/entries";
 
 const draftKey = (date: string) => `uuu:draft:${date}`;
 

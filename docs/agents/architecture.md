@@ -31,7 +31,7 @@ code runs.
 ## Database
 
 - D1 queries are `.sql` files next to the feature's `.server.ts`
-  (`src/features/<name>/queries/`), run on `env.DB` by Reylo. `reylo/vite`
+  (`src/entities/<name>/queries/`), run on `env.DB` by Reylo. `reylo/vite`
   loads them; Reylo's TypeScript content mapper types them from the dev
   database `db/dev.sqlite` (ignored; `pnpm db:dev` creates and migrates it),
   so the type check fails until it exists.
