@@ -9,9 +9,18 @@ export function configure(formatter: Formatter): Formatter {
   return formatter;
 }
 
-// The wasm is ~800KB and most visits never format, so it is fetched on the
-// first call instead of being bundled into the page's start-up path.
+// The wasm is ~800KB, so it is fetched after the editor mounts instead of being
+// bundled into the page's start-up path.
 let formatter: Promise<Formatter> | undefined;
+
+/**
+ * Starts fetching the wasm so the first format does not wait on the network.
+ * A failure is dropped here: the cache is cleared, so formatting retries the
+ * fetch and reports the error where the user asked for it.
+ */
+export function preloadFormatter(): void {
+  load().catch(() => {});
+}
 
 function load(): Promise<Formatter> {
   formatter ??= createStreaming(fetch(wasmUrl))

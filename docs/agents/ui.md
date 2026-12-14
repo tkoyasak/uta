@@ -18,7 +18,7 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   URLs and quotes muted. No rendering, preview, lint or completion. The
   keyboard's autocorrect, autocapitalize and spellcheck stay on.
 - Mod-s (Cmd-S on Mac), anywhere on the page, formats the body with dprint's Markdown plugin, whose
-  wasm is fetched on first use. It is an ordinary edit: undoable, and saved by
+  wasm is fetched when the editor mounts. It is an ordinary edit: undoable, and saved by
   autosave. The palette's "Format entry" command does the same, for iPhone, which
   has no such shortcut.
 - No save button and no saving indicator. Saving is automatic: about 1 s after

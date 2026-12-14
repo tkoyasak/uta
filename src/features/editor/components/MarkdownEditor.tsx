@@ -8,7 +8,7 @@ import { createHotkey } from "@tanstack/solid-hotkeys";
 import { createEffect, onSettled } from "solid-js";
 import { attrs, create } from "@stylexjs/stylex";
 import { colors } from "../../../styles/tokens.stylex";
-import { formatMarkdown, minimalChange } from "../format";
+import { formatMarkdown, minimalChange, preloadFormatter } from "../format";
 
 interface Props {
   value: string;
@@ -77,6 +77,7 @@ export function MarkdownEditor(props: Props) {
   props.onReady?.({ format: formatBody });
 
   onSettled(() => {
+    preloadFormatter();
     view = new EditorView({
       parent: host,
       doc: props.value,
