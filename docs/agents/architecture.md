@@ -5,8 +5,31 @@ its versions. This doc records what they don't explain.
 
 ## Code layout
 
-One folder per feature under `src/features/`; the file suffix says where the
-code runs.
+`src/` has four layers. A module imports from its own slice or from a lower
+layer, never from a sibling slice or a higher layer. The `uuu/layers` lint rule
+(`lint/layers.ts`) enforces this.
+
+1. `src/routes/` and the files at the top of `src/`: route definitions and the
+   pages that compose features. The entry page in `src/routes/$date.tsx` puts
+   the editor, the palette and the calendar together.
+2. `src/features/<name>/`: one slice per user-facing feature (`editor`,
+   `calendar`, `palette`).
+3. `src/entities/<name>/`: one slice per kind of stored data that several
+   features use. `entries` holds the entry types, input schemas, save rules,
+   queries and server functions.
+4. `src/libraries/`, `src/styles/` and `src/components/`: code shared by every
+   layer.
+
+Code that one feature uses stays in that feature. Move it down a layer when a
+second feature needs it.
+
+Inside a slice, decisions are pure functions that take what they read as
+arguments, such as `today` or `now`. Side effects stay in `.server.ts` and
+`.functions.ts` files, in components, and in small functions next to the pure
+ones (`readDraft` beside `shouldOfferRestore`). Tests in `tests/` cover pure
+logic, config and the lint rule only: no D1, no E2E.
+
+The file suffix says where the code runs.
 
 - `<name>.functions.ts`: server functions (`createServerFn`), the only way UI
   code reaches the server. There are no HTTP API routes.
@@ -15,9 +38,6 @@ code runs.
 - `<name>.ts`: runs anywhere: types, ArkType input schemas, pure logic. Input
   schemas live here because `@ark/aot` can't precompile a definition inside a
   module TanStack Start rewrites (`*.functions.ts`).
-- `src/libraries/` holds code shared by every feature, with the same suffixes.
-  `src/routes/` holds route definitions only.
-- Tests in `tests/` cover pure logic and config only: no D1, no E2E.
 
 ## Styling
 
