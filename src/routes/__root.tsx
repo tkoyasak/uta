@@ -19,7 +19,6 @@ export const Route = createRootRoute({
     links: [
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/app/manifest.webmanifest" },
-      { rel: "apple-touch-icon", href: "/app/apple-touch-icon.png" },
     ],
   }),
   shellComponent: RootDocument,

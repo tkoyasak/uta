@@ -86,5 +86,5 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
 
 ## Home-screen install
 
-- A web app manifest and icons in `public/app/` let the app open full-screen
+- A web app manifest in `public/app/` lets the app open full-screen
   from the iPhone home screen. No service worker, no offline support.

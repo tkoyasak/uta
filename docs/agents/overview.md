@@ -9,7 +9,7 @@ learning/hobby project: choosing and exploring the stack is part of the point.
 - Write and save the entry for a day ([content-model.md](content-model.md)).
 - Open and edit past entries.
 - Pick a day from a calendar popup that marks days with entries ([ui.md](ui.md)).
-- Home-screen install on iPhone (web app manifest + icons).
+- Home-screen install on iPhone (web app manifest).
 
 ## Out of scope for the first version
 
