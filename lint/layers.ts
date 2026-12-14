@@ -68,6 +68,6 @@ const layers = defineRule({
 });
 
 export default definePlugin({
-  meta: { name: "uuu" },
+  meta: { name: "uta" },
   rules: { layers },
 });

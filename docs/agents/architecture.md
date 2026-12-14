@@ -6,7 +6,7 @@ its versions. This doc records what they don't explain.
 ## Code layout
 
 `src/` has four layers. A module imports from its own slice or from a lower
-layer, never from a sibling slice or a higher layer. The `uuu/layers` lint rule
+layer, never from a sibling slice or a higher layer. The `uta/layers` lint rule
 (`lint/layers.ts`) enforces this.
 
 1. `src/routes/` and the files at the top of `src/`: route definitions and the

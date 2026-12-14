@@ -1,4 +1,4 @@
-# uuu
+# uta
 
 Personal, single-user diary web app (TanStack Start + Solid 2 + ui-sdk + Cloudflare D1).
 
