@@ -12,9 +12,9 @@ export const Route = createRootRoute({
       { name: "theme-color", content: "#24222b" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "uuu" },
+      { name: "apple-mobile-web-app-title", content: "uta" },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { title: "uuu" },
+      { title: "uta" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },

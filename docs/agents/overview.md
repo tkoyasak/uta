@@ -1,6 +1,6 @@
 # Overview
 
-uuu is a personal diary web app. It has exactly one user, the repo owner, who
+uta is a personal diary web app. It has exactly one user, the repo owner, who
 writes from a Mac browser and from an iPhone (home-screen web app). It is a
 learning/hobby project: choosing and exploring the stack is part of the point.
 
