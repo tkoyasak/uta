@@ -12,8 +12,8 @@
     "db:new": "reylo migrate new",
     "db:dev": "reylo migrate dev",
     "db:analyze": "reylo analyze src > /dev/null",
-    "db:migrate:local": "cf d1 migrations apply 3dee64e6-1158-459c-ab9a-c9b899cd8a8d --dir db/migrations --local",
-    "db:migrate": "cf d1 migrations apply 3dee64e6-1158-459c-ab9a-c9b899cd8a8d --dir db/migrations",
+    "db:migrate:local": "cf d1 migrations apply d8dd601e-d8f9-4f64-9c2a-4a5af9f51434 --dir db/migrations --local",
+    "db:migrate": "cf d1 migrations apply d8dd601e-d8f9-4f64-9c2a-4a5af9f51434 --dir db/migrations",
     "deploy": "vpr db:migrate && cf deploy",
     "postinstall": "cf workers types",
     "prepare": "vp config"

@@ -9,7 +9,7 @@ export default defineConfig({
     entrypoint: "@tanstack/solid-start/server-entry",
     domains: ["uta.tkoyasak.dev"],
     env: {
-      DB: bindings.d1({ name: "uuu-db", id: "3dee64e6-1158-459c-ab9a-c9b899cd8a8d" }),
+      DB: bindings.d1({ name: "uta", id: "d8dd601e-d8f9-4f64-9c2a-4a5af9f51434" }),
     },
   },
 });
