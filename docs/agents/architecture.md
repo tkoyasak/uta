@@ -79,4 +79,4 @@ The file suffix says where the code runs.
 
 - Manual from the owner's machine: `pnpm run deploy` applies remote D1
   migrations, then runs `cf deploy`. There is no CI.
-- Served only at `uuu.tkoyasak.dev`; see [auth.md](auth.md).
+- Served only at `uta.tkoyasak.dev`; see [auth.md](auth.md).

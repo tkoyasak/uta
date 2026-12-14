@@ -7,7 +7,7 @@ behind it.
 ## Cloudflare Access
 
 - A Cloudflare Access self-hosted application covers the whole hostname
-  `uuu.tkoyasak.dev` (no path restriction).
+  `uta.tkoyasak.dev` (no path restriction).
 - Access also protects the Worker's `*.workers.dev` URL.
 - Login: One-time PIN to the owner's email. Session duration: 1 month (the
   iPhone home-screen app keeps cookies separate from Safari, so short sessions
@@ -20,7 +20,7 @@ behind it.
 `worker` in `cloudflare.config.ts` leaves `workersDev` and `previewUrls` at
 their defaults (`true` and `false`), so the Worker answers on the Custom Domain
 and on `*.workers.dev`, both behind Access. `domains` holds exactly one Custom
-Domain, `uuu.tkoyasak.dev`, and there are no routes.
+Domain, `uta.tkoyasak.dev`, and there are no routes.
 
 Adding a route or domain, turning on preview URLs, or removing either Access
 protection exposes the diary without login. `tests/entrance.test.ts` pins the
@@ -39,5 +39,5 @@ skips login. To reach the deployed app from a script, use the owner's own
 Access login (cf manages `cloudflared` itself):
 
 ```sh
-pnpm exec cf access curl https://uuu.tkoyasak.dev/
+pnpm exec cf access curl https://uta.tkoyasak.dev/
 ```
