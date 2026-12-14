@@ -1,7 +1,7 @@
 import { type } from "arktype";
 import type { SavedEntry } from "../../entities/entries/entries";
 
-const draftKey = (date: string) => `uuu:draft:${date}`;
+const draftKey = (date: string) => `uta:draft:${date}`;
 
 const storedDraft = type("string.json.parse").to({
   body: "string",
