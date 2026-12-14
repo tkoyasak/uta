@@ -7,28 +7,23 @@ import {
   AlertDialogTitle,
   createAlertDialogController,
 } from "@ui-sdk/solid/alert-dialog";
-import { useNavigate } from "@tanstack/solid-router";
 import { useServerFn } from "@tanstack/solid-start";
 import { Show, createSignal, onSettled } from "solid-js";
 import { attrs, create } from "@stylexjs/stylex";
-import { formatEntryDate } from "../../../libraries/date";
 import { buttons } from "../../../styles/buttons";
 import { colors, radii, shadows } from "../../../styles/tokens.stylex";
-import { CalendarPopup } from "../../calendar/components/CalendarPopup";
-import { CommandPalette } from "../../palette/components/CommandPalette";
-import { saveEntryBody, searchEntryBodies } from "../../../entities/entries/entries.functions";
+import { saveEntryBody } from "../../../entities/entries/entries.functions";
 import type { SavedEntry } from "../../../entities/entries/entries";
 import type { Autosave } from "../autosave";
 import { createAutosave } from "../autosave";
 import { clearDraft, readDraft, shouldOfferRestore, writeDraft } from "../draft";
-import type { PaletteCommand } from "../../palette/palette";
 import type { EditorHandle } from "./MarkdownEditor";
 import { MarkdownEditor } from "./MarkdownEditor";
 
 export interface EntryEditorProps {
   date: string;
-  today: string;
   opened: SavedEntry | null;
+  onReady: (editor: EditorHandle) => void;
 }
 
 export function EntryEditor(props: EntryEditorProps) {
@@ -36,32 +31,8 @@ export function EntryEditor(props: EntryEditorProps) {
   const [saveError, setSaveError] = createSignal<string | null>(null);
   const restoreDialog = createAlertDialogController();
   const saveEntryBodyFn = useServerFn(saveEntryBody);
-  const searchEntryBodiesFn = useServerFn(searchEntryBodies);
-  const navigate = useNavigate();
   // Assigned on mount: saving only happens in the browser, starting from the body as opened.
   let autosave!: Autosave;
-  let editor: EditorHandle | undefined;
-
-  // Formats through the editor's own Mod-s action; setting `body` would replace the whole document.
-  const commands: Array<PaletteCommand> = [
-    {
-      value: "format",
-      label: "Format entry",
-      keywords: ["prettify", "dprint"],
-      run: () => void editor?.format(),
-    },
-  ];
-
-  const search = async (query: string): Promise<Array<PaletteCommand>> => {
-    const hits = await searchEntryBodiesFn({ data: query });
-    return hits.map((hit) => ({
-      value: `entry:${hit.date}`,
-      label: `${formatEntryDate(hit.date)}  ${hit.snippet}`,
-      // The query is a keyword so the default fuzzy filter keeps every hit.
-      keywords: [query],
-      run: () => void navigate({ to: "/$date", params: { date: hit.date } }),
-    }));
-  };
 
   const edit = (text: string) => {
     setBody(text);
@@ -116,17 +87,7 @@ export function EntryEditor(props: EntryEditorProps) {
   });
 
   return (
-    <div {...attrs(styles.entry)}>
-      <header {...attrs(styles.header)}>
-        <h1 {...attrs(styles.heading)}>
-          <span {...attrs(styles.muted)} aria-hidden="true">
-            ######{" "}
-          </span>
-          {formatEntryDate(props.date)}
-        </h1>
-        <CommandPalette today={props.today} commands={commands} search={search} />
-        <CalendarPopup date={props.date} today={props.today} />
-      </header>
+    <>
       <Show when={saveError() !== null}>
         <p {...attrs(styles.error)} role="alert">
           Couldn't save: {saveError()}
@@ -137,7 +98,7 @@ export function EntryEditor(props: EntryEditorProps) {
         placeholder="What happened today?"
         value={body()}
         onValueChange={edit}
-        onReady={(handle) => (editor = handle)}
+        onReady={props.onReady}
       />
       {/* Only the two answers close it, so the draft is cleared only on an explicit discard. */}
       <AlertDialog controller={restoreDialog} dismissible={false}>
@@ -157,33 +118,11 @@ export function EntryEditor(props: EntryEditorProps) {
           </div>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 }
 
 const styles = create({
-  entry: {
-    display: "flex",
-    flexDirection: "column",
-    height: "100dvh",
-  },
-  header: {
-    alignItems: "center",
-    display: "flex",
-    paddingLeft: "calc(env(safe-area-inset-left) + 16px)",
-    paddingRight: "calc(env(safe-area-inset-right) + 8px)",
-    paddingTop: "calc(env(safe-area-inset-top) + 8px)",
-  },
-  heading: {
-    margin: 0,
-    flex: "1",
-    fontFamily: "inherit",
-    fontSize: "max(16px, 1rem)",
-    fontWeight: "inherit",
-  },
-  muted: {
-    color: colors.muted,
-  },
   error: {
     margin: 0,
     paddingBlock: 8,
