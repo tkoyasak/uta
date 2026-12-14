@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/solid-router";
 import { Show, untrack } from "solid-js";
 import { EntryEditor } from "../features/editor/components/EntryEditor";
-import { loadEntryPage } from "../features/entries/entries.functions";
+import { loadEntryPage } from "../entities/entries/entries.functions";
 import { formatEntryDate } from "../libraries/date";
 
 export const Route = createFileRoute("/$date")({

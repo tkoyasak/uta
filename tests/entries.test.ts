@@ -6,7 +6,7 @@ import {
   SaveEntryInput,
   SearchEntriesInput,
   snippetAround,
-} from "../src/features/entries/entries";
+} from "../src/entities/entries/entries";
 
 describe("EntryDatesInput", () => {
   it("accepts a range of real days", () => {

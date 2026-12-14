@@ -15,7 +15,7 @@ import { useNavigate } from "@tanstack/solid-router";
 import { useServerFn } from "@tanstack/solid-start";
 import { createDeferred, createSignal, onFlush } from "solid-js";
 import { attrs, create } from "@stylexjs/stylex";
-import { fetchEntryDates } from "../../entries/entries.functions";
+import { fetchEntryDates } from "../../../entities/entries/entries.functions";
 import { colors, radii, shadows } from "../../../styles/tokens.stylex";
 import { buttons } from "../../../styles/buttons";
 
