@@ -15,6 +15,7 @@ import {
   DialogTrigger,
 } from "@ui-sdk/solid/dialog";
 import { For, createDeferred, createMemo, createSignal, createUniqueId } from "solid-js";
+import type { Accessor } from "solid-js";
 import { attrs, create } from "@stylexjs/stylex";
 import { formatEntryDate, parseDateQuery, previousDay } from "../../../libraries/date";
 import { buttons } from "../../../styles/buttons";
@@ -138,7 +139,7 @@ export function CommandPalette(props: Props) {
             <CommandEmpty {...attrs(styles.empty)}>No results</CommandEmpty>
             <CommandList {...attrs(styles.list)}>
               <For each={commands()} keyed={(command) => command.value}>
-                {(command) => (
+                {(command: Accessor<PaletteCommand>) => (
                   <CommandItem
                     {...attrs(styles.item)}
                     value={command().value}
