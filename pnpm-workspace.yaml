@@ -39,3 +39,6 @@ registries:
     scopes: ["@"]
 
 minimumReleaseAge: 10080
+
+runtimeOnFail: ignore
+pmOnFail: ignore

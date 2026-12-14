@@ -53,15 +53,10 @@
     "vite-plus": "catalog:"
   },
   "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12.27.0",
-      "onFail": "error"
-    },
     "runtime": {
       "name": "node",
-      "version": "26.14.0",
-      "onFail": "error"
+      "version": "26.15.0"
     }
-  }
+  },
+  "packageManager": "pnpm@12.27.0"
 }
