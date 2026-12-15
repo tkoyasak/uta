@@ -53,14 +53,9 @@ export function createAutosave(options: AutosaveOptions): Autosave {
   };
 
   const start = (): Promise<void> => {
-    if (saving) {
-      return running;
+    if (!saving) {
+      running = drain();
     }
-    if (latest === saved) {
-      onStatus("saved");
-      return Promise.resolve();
-    }
-    running = drain();
     return running;
   };
 
