@@ -1,24 +1,23 @@
 import { type } from "arktype";
 import { EntryDate } from "../../libraries/date";
 
-// Kept apart from entries.functions.ts: @ark/aot can't precompile definitions in modules TanStack Start rewrites.
-
 /** What the server has for an entry date, or `null` when there is no entry. */
 export interface SavedEntry {
   body: string;
   updatedAt: string;
 }
 
-export const EntryPageInput = type("string");
+// Kept apart from entries.functions.ts: @ark/aot can't precompile definitions in modules TanStack Start rewrites.
+export const DateParam = type("string");
 
 export const SaveEntryInput = type({ date: EntryDate, body: "string <= 200000" });
 
-export const EntryDatesInput = type({ from: EntryDate, to: EntryDate });
+export const EntryDateRange = type({ from: EntryDate, to: EntryDate });
 
-export const SearchEntriesInput = type("string.trim").to("1 <= string <= 200");
+export const SearchQuery = type("string.trim").to("1 <= string <= 200");
 
 /** One search hit: the entry date and the text around the match. */
-export interface EntryHit {
+export interface SearchHit {
   date: string;
   snippet: string;
 }

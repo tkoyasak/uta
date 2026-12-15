@@ -1,21 +1,21 @@
 import { type } from "arktype";
 import { describe, expect, it } from "vite-plus/test";
 import {
-  EntryDatesInput,
+  EntryDateRange,
   planSave,
   SaveEntryInput,
-  SearchEntriesInput,
+  SearchQuery,
   snippetAround,
 } from "../src/entities/entries/entries";
 
-describe("EntryDatesInput", () => {
+describe("EntryDateRange", () => {
   it("accepts a range of real days", () => {
-    expect(EntryDatesInput.allows({ from: "2026-12-01", to: "2026-12-31" })).toBe(true);
+    expect(EntryDateRange.allows({ from: "2026-12-01", to: "2026-12-31" })).toBe(true);
   });
 
   it("rejects impossible days, so the calendar query never reaches D1 with them", () => {
-    expect(EntryDatesInput.allows({ from: "2026-02-30", to: "2026-12-31" })).toBe(false);
-    expect(EntryDatesInput.allows({ from: "2026-12-01" })).toBe(false);
+    expect(EntryDateRange.allows({ from: "2026-02-30", to: "2026-12-31" })).toBe(false);
+    expect(EntryDateRange.allows({ from: "2026-12-01" })).toBe(false);
   });
 });
 
@@ -41,11 +41,11 @@ describe("planSave", () => {
   });
 });
 
-describe("SearchEntriesInput", () => {
+describe("SearchQuery", () => {
   it("trims the query and rejects a blank or oversized one", () => {
-    expect(SearchEntriesInput("  映画 ")).toBe("映画");
-    expect(SearchEntriesInput("   ")).toBeInstanceOf(type.errors);
-    expect(SearchEntriesInput("a".repeat(201))).toBeInstanceOf(type.errors);
+    expect(SearchQuery("  映画 ")).toBe("映画");
+    expect(SearchQuery("   ")).toBeInstanceOf(type.errors);
+    expect(SearchQuery("a".repeat(201))).toBeInstanceOf(type.errors);
   });
 });
 

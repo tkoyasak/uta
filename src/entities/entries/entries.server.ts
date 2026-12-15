@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { planSave, snippetAround } from "./entries";
-import type { EntryHit, SavedEntry } from "./entries";
+import type { SavedEntry, SearchHit } from "./entries";
 import deleteEntry from "./queries/delete_entry.sql";
 import selectEntry from "./queries/get_entry.sql";
 import selectEntryDates from "./queries/list_entry_dates.sql";
@@ -35,7 +35,7 @@ const SNIPPET_CONTEXT = { before: 4, after: 40 };
  * Entries whose body contains `query`, newest first. `instr` rather than FTS5 or LIKE: see
  * docs/agents/content-model.md.
  */
-export async function searchEntries(query: string): Promise<Array<EntryHit>> {
+export async function searchEntries(query: string): Promise<Array<SearchHit>> {
   const rows = await searchEntryRows.run(env.DB, { query });
   return rows.map((row) => ({
     date: row.date,
