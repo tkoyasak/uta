@@ -27,35 +27,40 @@ export function createAutosave(options: AutosaveOptions): Autosave {
   let saved = options.initial;
   let latest = options.initial;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  let running: Promise<void> | null = null;
+  // Cleared in the same synchronous step as the drain loop's exit check, so an edit made as a save
+  // succeeds is either seen by the loop or starts the debounce. A `.finally` that clears it runs
+  // microtasks after the loop has stopped looking, and an edit in between would be dropped.
+  let saving = false;
+  let running: Promise<void> = Promise.resolve();
 
   const drain = async () => {
+    saving = true;
     while (latest !== saved) {
       const body = latest;
       onStatus("saving");
       try {
         await save(body);
       } catch (error) {
+        saving = false;
         onStatus("error", error);
         return;
       }
       saved = body;
       onSaved?.(body);
     }
+    saving = false;
     onStatus("saved");
   };
 
   const start = (): Promise<void> => {
-    if (running !== null) {
+    if (saving) {
       return running;
     }
     if (latest === saved) {
       onStatus("saved");
       return Promise.resolve();
     }
-    running = drain().finally(() => {
-      running = null;
-    });
+    running = drain();
     return running;
   };
 
@@ -64,7 +69,7 @@ export function createAutosave(options: AutosaveOptions): Autosave {
       latest = body;
       clearTimeout(timer);
       timer = undefined;
-      if (running !== null) {
+      if (saving) {
         return;
       }
       if (latest === saved) {
