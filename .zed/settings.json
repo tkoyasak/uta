@@ -1,0 +1,51 @@
+{
+  "enable_language_server": true,
+  "language_servers": [
+    "oxlint",
+    "oxfmt",
+    "typescript-ls",
+    "!typescript-language-server",
+    "!vtsls",
+    "!tailwindcss-language-server",
+    "..."
+  ],
+  "lsp": {
+    "oxlint": {
+      "initialization_options": {
+        "settings": {
+          "run": "onType",
+          "fixKind": "safe_fix"
+        }
+      }
+    },
+    "oxfmt": {
+      "initialization_options": {
+        "settings": {
+          "fmt.configPath": "./vite.config.ts",
+          "run": "onSave"
+        }
+      }
+    },
+    "typescript-ls": {
+      "binary": {
+        "path": "node_modules/typescript/bin/tsc",
+        "arguments": ["--lsp", "--stdio"]
+      },
+      "initialization_options": {
+        "runExternalCode": true
+      }
+    }
+  },
+  "format_on_save": "on",
+  "prettier": {
+    "allowed": false
+  },
+  "languages": {
+    "JavaScript": {
+      "formatter": [
+        { "language_server": { "name": "oxfmt" } },
+        { "code_action": "source.fixAll.oxc" }
+      ]
+    }
+  }
+}
