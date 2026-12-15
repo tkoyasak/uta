@@ -7,7 +7,7 @@ import { tags } from "@lezer/highlight";
 import { createHotkey } from "@tanstack/solid-hotkeys";
 import { createEffect, onSettled } from "solid-js";
 import "./MarkdownEditor.css";
-import { formatMarkdown, minimalChange, preloadFormatter } from "../format";
+import { formatMarkdown, minimalChange, preloadFormatter } from "./format";
 
 interface Props {
   value: string;

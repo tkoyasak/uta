@@ -54,7 +54,7 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   does not cover it. The input is 16px or larger so Safari does not zoom.
 - A list of commands (`PaletteCommand` in `src/features/palette/palette.ts`:
   `value`, `label`, `keywords`, `run`). The date, "Go to today" and "Go to
-  yesterday" rows live in `src/features/palette/components/CommandPalette.tsx`;
+  yesterday" rows live in `src/features/palette/CommandPalette.tsx`;
   the entry page passes other rows through its `commands` prop, so the palette
   imports no other feature. ui-sdk's default fuzzy filter narrows them as the user types;
   nothing matching shows "No results".

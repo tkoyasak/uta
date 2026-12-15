@@ -12,9 +12,9 @@ new RuleTester().run("layers", plugin.rules.layers, {
   valid: [
     {
       filename: file("routes/$date.tsx"),
-      code: 'import "../features/editor/components/EntryEditor";',
+      code: 'import "../features/editor/EntryEditor";',
     },
-    { filename: file("features/editor/components/EntryEditor.tsx"), code: 'import "../draft";' },
+    { filename: file("features/editor/EntryEditor.tsx"), code: 'import "./draft";' },
     {
       filename: file("features/editor/draft.ts"),
       code: 'import "../../entities/entries/entries";',
@@ -29,8 +29,8 @@ new RuleTester().run("layers", plugin.rules.layers, {
   invalid: [
     {
       name: "a feature importing another feature",
-      filename: file("features/editor/components/EntryEditor.tsx"),
-      code: 'import { CalendarPopup } from "../../calendar/components/CalendarPopup";',
+      filename: file("features/editor/EntryEditor.tsx"),
+      code: 'import { CalendarPopup } from "../calendar/CalendarPopup";',
       errors: [
         { messageId: "sibling", data: { from: "features/editor", to: "features/calendar" } },
       ],

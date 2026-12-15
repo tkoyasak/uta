@@ -14,7 +14,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { useNavigate } from "@tanstack/solid-router";
 import { useServerFn } from "@tanstack/solid-start";
 import { createDeferred, createSignal, onFlush } from "solid-js";
-import { fetchEntryDates } from "../../../entities/entries/entries.functions";
+import { fetchEntryDates } from "../../entities/entries/entries.functions";
 import "./CalendarPopup.css";
 
 interface Props {

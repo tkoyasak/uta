@@ -9,11 +9,11 @@ import {
 } from "@ui-sdk/solid/alert-dialog";
 import { useServerFn } from "@tanstack/solid-start";
 import { Show, createSignal, onSettled } from "solid-js";
-import { saveEntryBody } from "../../../entities/entries/entries.functions";
-import type { SavedEntry } from "../../../entities/entries/entries";
-import type { Autosave } from "../autosave";
-import { createAutosave } from "../autosave";
-import { clearDraft, readDraft, shouldOfferRestore, writeDraft } from "../draft";
+import { saveEntryBody } from "../../entities/entries/entries.functions";
+import type { SavedEntry } from "../../entities/entries/entries";
+import type { Autosave } from "./autosave";
+import { createAutosave } from "./autosave";
+import { clearDraft, readDraft, shouldOfferRestore, writeDraft } from "./draft";
 import type { EditorHandle } from "./MarkdownEditor";
 import { MarkdownEditor } from "./MarkdownEditor";
 import "./EntryEditor.css";

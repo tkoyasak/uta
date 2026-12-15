@@ -16,8 +16,8 @@ import {
 } from "@ui-sdk/solid/dialog";
 import { For, createDeferred, createMemo, createSignal, createUniqueId } from "solid-js";
 import type { Accessor } from "solid-js";
-import { formatEntryDate, parseDateQuery, previousDay } from "../../../libraries/date";
-import type { PaletteCommand } from "../palette";
+import { formatEntryDate, parseDateQuery, previousDay } from "../../libraries/date";
+import type { PaletteCommand } from "./palette";
 import "./CommandPalette.css";
 
 interface Props {
