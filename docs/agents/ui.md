@@ -59,7 +59,7 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   imports no other feature. ui-sdk's default fuzzy filter narrows them as the user types;
   nothing matching shows "No results".
 - "Go to today" and "Go to yesterday". A typed date (`2026-12-03`, `2026/12/3`,
-  `20261203`, `12/3`, `12-3`; see `parseDateQuery`) adds a first command that
+  `20261203`, `12/3`, `12-3`, `1203`; see `parseDateQuery`) adds a first command that
   opens that day. A day without a year is this year's, or last year's when
   this year's is still ahead. Future and impossible days add nothing.
 - "Format entry" (also matches `prettify`, `dprint`) formats the entry body exactly like

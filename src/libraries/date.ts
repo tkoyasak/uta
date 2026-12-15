@@ -42,11 +42,12 @@ const DATE_QUERIES = [
   /^(?<year>\d{4})[-/](?<month>\d{1,2})[-/](?<day>\d{1,2})$/,
   /^(?<year>\d{4})(?<month>\d{2})(?<day>\d{2})$/,
   /^(?<month>\d{1,2})[-/](?<day>\d{1,2})$/,
+  /^(?<month>\d{2})(?<day>\d{2})$/,
 ];
 
 /**
- * Reads a typed date as an openable entry date: `2026-12-03`, `2026/12/3`, `20261203`, or
- * `12/3` / `12-3`. A year-less date means this year, or last year when this year's is after `today`.
+ * Reads a typed date as an openable entry date: `2026-12-03`, `2026/12/3`, `20261203`,
+ * `12/3` / `12-3`, or `1203`. A year-less date means this year, or last year when this year's is after `today`.
  * Returns `null` for anything else, an impossible day, or a future day.
  */
 export function parseDateQuery(query: string, today: string): string | null {

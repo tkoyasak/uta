@@ -74,6 +74,12 @@ describe("parseDateQuery", () => {
     expect(parseDateQuery("12/13", today)).toBe("2026-12-13");
   });
 
+  it("reads a compact four-digit month and day as this year", () => {
+    expect(parseDateQuery("1203", today)).toBe("2026-12-03");
+    expect(parseDateQuery("0105", today)).toBe("2026-01-05");
+    expect(parseDateQuery("1214", today)).toBe("2025-12-14");
+  });
+
   it("falls back to last year when this year's day is still ahead", () => {
     expect(parseDateQuery("12/14", today)).toBe("2025-12-14");
     expect(parseDateQuery("12/14", "2026-01-02")).toBe("2025-12-14");
