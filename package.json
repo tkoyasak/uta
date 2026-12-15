@@ -43,11 +43,14 @@
     "@cloudflare/vite-plugin": "2.0.0-rc.9",
     "@solidjs/vite-plugin": "3.0.1",
     "@tanstack/eslint-plugin-router": "1.163.0",
+    "@tanstack/oracles": "0.0.7",
     "@types/node": "26.6.11",
     "cf": "1.0.0-rc.7",
+    "fast-check": "4.11.0",
     "typescript": "7.1.1-rc",
     "vite": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "vitest": "catalog:"
   },
   "devEngines": {
     "runtime": {
