@@ -20,8 +20,8 @@
   width: min(480px, calc(100vw - 24px));
 }
 
-/* Present for the dialog's accessible name, not shown. */
-.palette-title {
+/* Read by screen readers, not shown: the dialog's name and the idle result count. */
+.palette-hidden {
   margin: -1px;
   padding: 0;
   border-width: 0;
@@ -52,7 +52,15 @@
   color: var(--muted);
 }
 
-.palette-empty:not([data-empty]) {
+.palette-status-text {
+  display: block;
+  padding: 8px 16px 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+.palette-empty:not([data-empty]),
+[data-slot="command"]:has(.palette-status-text) .palette-empty {
   display: none;
 }
 

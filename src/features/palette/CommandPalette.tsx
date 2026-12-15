@@ -1,11 +1,13 @@
 import { useNavigate } from "@tanstack/solid-router";
 import { HotkeysProvider, createHotkey } from "@tanstack/solid-hotkeys";
+import { useAsyncOptions } from "@ui-sdk/solid/async-options";
 import {
   Command,
   CommandEmpty,
   CommandInput,
   CommandItem,
   CommandList,
+  CommandStatus,
 } from "@ui-sdk/solid/command";
 import {
   Dialog,
@@ -14,7 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@ui-sdk/solid/dialog";
-import { For, createDeferred, createMemo, createSignal, createUniqueId } from "solid-js";
+import { For, createMemo, createSignal, createUniqueId } from "solid-js";
 import type { Accessor } from "solid-js";
 import { formatEntryDate, parseDateQuery, previousDay } from "../../libraries/date";
 import type { PaletteCommand } from "./palette";
@@ -24,11 +26,9 @@ interface Props {
   today: string;
   /** Rows from other features, listed after the date rows and before "Go to today". */
   commands?: Array<PaletteCommand>;
-  /** Rows for a typed query, listed last. Called once typing pauses; a failure lists nothing. */
-  search?: (query: string) => Promise<Array<PaletteCommand>>;
+  /** Rows for a typed query, listed last. Called once typing pauses; `signal` aborts a superseded call. */
+  search?: (query: string, context: { signal: AbortSignal }) => Promise<Array<PaletteCommand>>;
 }
-
-const SEARCH_DELAY_MS = 200;
 
 export function CommandPalette(props: Props) {
   const navigate = useNavigate();
@@ -43,21 +43,21 @@ export function CommandPalette(props: Props) {
     void navigate({ to: "/$date", params: { date } });
   };
 
-  // Each keystroke re-runs this compute, which drops the previous one: the pause is the debounce and
-  // an older response can never replace a newer one. The last rows stay until the next ones land.
-  const found = createDeferred<Array<PaletteCommand>>(() => {
-    const text = query().trim();
-    if (text === "" || props.search === undefined) {
-      return [];
-    }
-    const search = props.search;
-    return (async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, SEARCH_DELAY_MS);
-      });
-      return search(text).catch(() => []);
-    })();
-  });
+  const found = useAsyncOptions<PaletteCommand>(
+    async (text, { signal }) => {
+      const trimmed = text.trim();
+      if (trimmed === "" || props.search === undefined) {
+        return [];
+      }
+      return props.search(trimmed, { signal });
+    },
+    { minLength: 1 },
+  );
+
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    found.setQuery(next);
+  };
 
   const commands = createMemo<Array<PaletteCommand>>(() => {
     const date = parseDateQuery(query(), props.today);
@@ -86,14 +86,15 @@ export function CommandPalette(props: Props) {
         keywords: ["previous day"],
         run: () => openEntry(previousDay(props.today)),
       },
-      ...found(),
+      // Rows from an earlier query would pose as matches for this one.
+      ...(found.status === "error" ? [] : found.items),
     ];
   });
 
   const changeOpen = (next: boolean) => {
     setOpen(next);
     if (!next) {
-      setQuery("");
+      changeQuery("");
     }
   };
 
@@ -119,10 +120,11 @@ export function CommandPalette(props: Props) {
       <DialogContent class="palette" initialFocus="[data-slot='command-input']">
         {/* Exclusive: the editor's page-wide Mod+S must not fire behind the palette. */}
         <HotkeysProvider scope={scope} exclusive>
-          <DialogTitle class="palette-title">Search</DialogTitle>
+          <DialogTitle class="palette-hidden">Search</DialogTitle>
           <Command
             query={query()}
-            onQueryChange={setQuery}
+            status={found.status}
+            onQueryChange={changeQuery}
             onAction={(value) => {
               const command = commands().find((item) => item.value === value);
               changeOpen(false);
@@ -134,6 +136,19 @@ export function CommandPalette(props: Props) {
               aria-label="Search"
               placeholder="Search dates or entries"
             />
+            <CommandStatus class="palette-status">
+              {(state) =>
+                state.status === "error" ? (
+                  <span class="palette-status-text">Search failed</span>
+                ) : state.loading ? (
+                  <span class="palette-status-text">Searching…</span>
+                ) : (
+                  <span class="palette-hidden">
+                    {state.count} {state.count === 1 ? "result" : "results"}
+                  </span>
+                )
+              }
+            </CommandStatus>
             <CommandEmpty class="palette-empty">No results</CommandEmpty>
             <CommandList class="palette-list">
               <For each={commands()} keyed={(command) => command.value}>

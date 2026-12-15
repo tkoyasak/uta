@@ -71,11 +71,14 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   before it and 40 after (`snippetAround`). A row is one line, cut with … at
   the right edge, so the short lead-in keeps the match on a phone screen.
   Choosing a row opens that date. The rows come from the `search` prop of
-  `CommandPalette` (the entry page passes `searchEntryBodies`), requested
-  200 ms after the last keystroke; a newer query supersedes an older one, and
-  the previous rows stay until the next ones land. A failed search lists
-  nothing. The match is literal and case sensitive, so `%` and `_` mean
-  themselves.
+  `CommandPalette` (the entry page passes `searchEntryBodies`), loaded through
+  ui-sdk's `useAsyncOptions`: requested 200 ms after the last keystroke, a
+  newer query aborts the older request, and the previous rows stay until the
+  next ones land. Meanwhile a muted "Searching…" line shows under the input
+  and "No results" stays hidden. A failed search lists no body rows and shows
+  "Search failed" instead. When idle, that line is visually hidden and tells
+  screen readers the result count. The match is literal and case sensitive, so
+  `%` and `_` mean themselves.
 - Choosing a command closes the palette and runs it; closing clears the query.
 - Keys are TanStack Hotkeys only; ui-sdk's `shortcut` props are not used.
   While the palette is open its content sits in an exclusive
