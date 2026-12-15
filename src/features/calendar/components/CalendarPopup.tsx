@@ -14,10 +14,8 @@ import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { useNavigate } from "@tanstack/solid-router";
 import { useServerFn } from "@tanstack/solid-start";
 import { createDeferred, createSignal, onFlush } from "solid-js";
-import { attrs, create } from "@stylexjs/stylex";
 import { fetchEntryDates } from "../../../entities/entries/entries.functions";
-import { colors, radii, shadows } from "../../../styles/tokens.stylex";
-import { buttons } from "../../../styles/buttons";
+import "./CalendarPopup.css";
 
 interface Props {
   date: string;
@@ -53,7 +51,7 @@ export function CalendarPopup(props: Props) {
         setOpen(next);
       }}
     >
-      <PopoverTrigger {...attrs(buttons.base, buttons.icon)} aria-label="Calendar">
+      <PopoverTrigger class="button button-icon" aria-label="Calendar">
         <svg
           aria-hidden="true"
           width="20"
@@ -70,7 +68,7 @@ export function CalendarPopup(props: Props) {
         </svg>
       </PopoverTrigger>
       <PopoverContent
-        {...attrs(styles.popup)}
+        class="calendar-popup"
         side="bottom"
         align="end"
         sideOffset={8}
@@ -95,28 +93,24 @@ export function CalendarPopup(props: Props) {
           monthFormat="short"
           showOutsideDays={false}
         >
-          <div {...attrs(styles.nav)}>
-            <CalendarPrevious {...attrs(buttons.base, buttons.icon)} aria-label="Previous month">
+          <div class="calendar-nav">
+            <CalendarPrevious class="button button-icon" aria-label="Previous month">
               ‹
             </CalendarPrevious>
-            <CalendarHeading {...attrs(styles.title)} />
-            <CalendarNext {...attrs(buttons.base, buttons.icon)} aria-label="Next month">
+            <CalendarHeading class="calendar-title" />
+            <CalendarNext class="button button-icon" aria-label="Next month">
               ›
             </CalendarNext>
           </div>
-          <CalendarGrid {...attrs(styles.grid)}>
+          <CalendarGrid class="calendar-grid">
             <CalendarWeekdays>
-              {(index) => <CalendarWeekday index={index} {...attrs(styles.weekday)} />}
+              {(index) => <CalendarWeekday index={index} class="calendar-weekday" />}
             </CalendarWeekdays>
             <CalendarWeeks>
               {(cell) => (
                 <CalendarDay
                   value={cell.date}
-                  {...attrs(
-                    styles.day,
-                    marked().has(cell.date) && styles.marked,
-                    marked().has(cell.date) && cell.date === props.date && styles.markedSelected,
-                  )}
+                  class={["calendar-day", { "calendar-day-marked": marked().has(cell.date) }]}
                 >
                   {Number(cell.date.slice(8))}
                 </CalendarDay>
@@ -128,82 +122,3 @@ export function CalendarPopup(props: Props) {
     </Popover>
   );
 }
-
-const styles = create({
-  popup: {
-    padding: 12,
-    borderColor: colors.line,
-    borderRadius: {
-      "[data-presentation='sheet']": `${radii.card} ${radii.card} 0 0`,
-      default: radii.card,
-    },
-    borderStyle: "solid",
-    borderWidth: 1,
-    backgroundColor: colors.surface,
-    boxShadow: shadows.popup,
-    color: colors.fg,
-    paddingBottom: {
-      "[data-presentation='sheet']": "calc(env(safe-area-inset-bottom) + 12px)",
-      default: 12,
-    },
-  },
-  nav: {
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "space-between",
-    marginBottom: 4,
-  },
-  title: {
-    margin: 0,
-    fontSize: 17,
-    fontWeight: 600,
-  },
-  grid: {
-    marginInline: "auto",
-    borderCollapse: "separate",
-    borderSpacing: 2,
-  },
-  weekday: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: 500,
-  },
-  day: {
-    padding: 0,
-    borderRadius: "50%",
-    outline: { default: null, ":focus-visible": `2px solid ${colors.fg}` },
-    backgroundColor: {
-      "[data-selected]": colors.fg,
-      default: null,
-      ":hover:not([data-disabled])": colors.line,
-    },
-    color: { "[data-disabled]": colors.muted, "[data-selected]": colors.bg, default: null },
-    cursor: { "[data-disabled]": "default", default: "pointer" },
-    fontVariantNumeric: "tabular-nums",
-    fontWeight: { "[data-today]": 700, default: null },
-    opacity: { "[data-disabled]": 0.4, default: null },
-    outlineOffset: { default: null, ":focus-visible": -2 },
-    position: "relative",
-    textAlign: "center",
-    height: 40,
-    width: 40,
-  },
-  marked: {
-    "::after": {
-      borderRadius: "50%",
-      backgroundColor: colors.accent,
-      content: '""',
-      position: "absolute",
-      translate: "-50%",
-      bottom: 5,
-      height: 5,
-      left: "50%",
-      width: 5,
-    },
-  },
-  markedSelected: {
-    "::after": {
-      backgroundColor: colors.bg,
-    },
-  },
-});

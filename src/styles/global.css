@@ -1,6 +1,16 @@
 @import "@ui-sdk/core/layer.css";
 
 :root {
+  --bg: light-dark(#faf8f4, #1b1a20);
+  --fg: light-dark(#24222b, #ece8df);
+  --muted: light-dark(#8a8580, #8d8893);
+  --line: light-dark(#e4dfd6, #34313b);
+  --accent: light-dark(#b5543a, #e08a6e);
+  --surface: light-dark(#ffffff, #24222b);
+  --radius-control: 10px;
+  --radius-card: 14px;
+  --shadow-popup: 0 12px 32px rgb(0 0 0 / 18%);
+
   color-scheme: light dark;
   font:
     17px/1.7 system-ui,
@@ -18,4 +28,51 @@ html,
 body {
   margin: 0;
   height: 100%;
+}
+
+html {
+  background-color: var(--bg);
+  color: var(--fg);
+}
+
+.button {
+  -webkit-tap-highlight-color: transparent;
+  font: inherit;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  align-items: center;
+  background-color: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  min-height: 40px;
+  min-width: 40px;
+}
+
+.button-icon:hover:not([data-disabled]) {
+  background-color: var(--line);
+}
+
+.button-icon[data-disabled] {
+  cursor: default;
+  opacity: 0.3;
+}
+
+.button-save {
+  padding: 0 16px;
+  background-color: var(--fg);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+.button-text {
+  font: inherit;
+  border-radius: var(--radius-control);
+  border-width: 0;
+  padding: 0 16px;
+  background-color: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  min-height: 40px;
 }

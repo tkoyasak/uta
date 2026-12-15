@@ -41,12 +41,19 @@ The file suffix says where the code runs.
 
 ## Styling
 
-- ui-sdk is unstyled. StyleX styles it, keyed on ui-sdk's `data-*` state
-  attributes; tokens and dark mode are in `src/styles/tokens.stylex.ts`.
+- ui-sdk is unstyled. Plain CSS styles it, keyed on ui-sdk's `data-*` state
+  attributes. Each component imports its own `.css` file next to it;
+  TanStack Start puts a route's CSS in the server-rendered page, so there is
+  no flash of unstyled content.
+- `src/styles/global.css` holds what every layer shares: the tokens as custom
+  properties (dark mode through `light-dark()`), the page defaults and the
+  `button` classes. The root route links it with `?url`.
+- Class names are global, so each one starts with its component's name
+  (`calendar-day`, `palette-item`).
 - The editor is CodeMirror 6 with `markdownLanguage` only, not `markdown()`,
-  which bundles the HTML, CSS and JS languages. StyleX can't reach
-  CodeMirror's DOM, so the editor uses `EditorView.theme` and a
-  `HighlightStyle` built from the StyleX tokens.
+  which bundles the HTML, CSS and JS languages. Its DOM is CodeMirror's, so
+  the editor styles it with `EditorView.theme` and a `HighlightStyle` that
+  read the same custom properties.
 
 ## Database
 

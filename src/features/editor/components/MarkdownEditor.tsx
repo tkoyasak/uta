@@ -6,8 +6,7 @@ import { EditorView, keymap, placeholder } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { createHotkey } from "@tanstack/solid-hotkeys";
 import { createEffect, onSettled } from "solid-js";
-import { attrs, create } from "@stylexjs/stylex";
-import { colors } from "../../../styles/tokens.stylex";
+import "./MarkdownEditor.css";
 import { formatMarkdown, minimalChange, preloadFormatter } from "../format";
 
 interface Props {
@@ -43,7 +42,7 @@ const highlight = HighlightStyle.define([
   { tag: tags.strong, fontWeight: "700" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.monospace, fontFamily: "ui-monospace, monospace" },
-  { tag: [tags.processingInstruction, tags.url, tags.quote], color: colors.muted },
+  { tag: [tags.processingInstruction, tags.url, tags.quote], color: "var(--muted)" },
 ]);
 
 const theme = EditorView.theme({
@@ -58,7 +57,7 @@ const theme = EditorView.theme({
     paddingTop: "8px",
   },
   ".cm-line": { padding: 0 },
-  ".cm-placeholder": { color: colors.muted },
+  ".cm-placeholder": { color: "var(--muted)" },
 });
 
 /** The entry body: plain text with Markdown syntax highlighting, no rendering. */
@@ -119,12 +118,5 @@ export function MarkdownEditor(props: Props) {
     },
   );
 
-  return <div ref={(el) => (host = el)} {...attrs(styles.host)} />;
+  return <div ref={(el) => (host = el)} class="markdown-editor" />;
 }
-
-const styles = create({
-  host: {
-    flex: "1",
-    minHeight: 0,
-  },
-});

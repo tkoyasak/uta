@@ -1,0 +1,76 @@
+.palette-backdrop {
+  inset: 0;
+  background-color: rgb(0 0 0 / 30%);
+  position: fixed;
+}
+
+.palette {
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background-color: var(--surface);
+  box-shadow: var(--shadow-popup);
+  color: var(--fg);
+  position: fixed;
+  translate: -50% 0;
+  left: 50%;
+  top: calc(env(safe-area-inset-top) + 12px);
+  width: min(480px, calc(100vw - 24px));
+}
+
+/* Present for the dialog's accessible name, not shown. */
+.palette-title {
+  margin: -1px;
+  padding: 0;
+  border-width: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  position: absolute;
+  white-space: nowrap;
+  height: 1px;
+  width: 1px;
+}
+
+.palette-input {
+  font: inherit;
+  margin: 0;
+  padding: 16px;
+  border: 0 solid var(--line);
+  border-bottom-width: 1px;
+  outline: none;
+  background-color: transparent;
+  color: inherit;
+  /* 16px or larger, or iOS Safari zooms the page when the field takes focus. */
+  font-size: max(16px, 1rem);
+  width: 100%;
+}
+
+.palette-empty {
+  padding: 16px;
+  color: var(--muted);
+}
+
+.palette-empty:not([data-empty]) {
+  display: none;
+}
+
+.palette-list {
+  padding: 8px;
+  max-height: min(50dvh, 320px);
+  overflow-y: auto;
+}
+
+.palette-item {
+  padding: 12px;
+  border-radius: var(--radius-control);
+  overflow: hidden;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.palette-item[data-highlighted] {
+  background-color: var(--line);
+}

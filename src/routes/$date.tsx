@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate } from "@tanstack/solid-router";
 import { useServerFn } from "@tanstack/solid-start";
 import { Show, untrack } from "solid-js";
-import { attrs, create } from "@stylexjs/stylex";
 import { loadEntryPage, searchEntryBodies } from "../entities/entries/entries.functions";
 import { CalendarPopup } from "../features/calendar/components/CalendarPopup";
 import { EntryEditor } from "../features/editor/components/EntryEditor";
@@ -9,7 +8,7 @@ import type { EditorHandle } from "../features/editor/components/MarkdownEditor"
 import { CommandPalette } from "../features/palette/components/CommandPalette";
 import type { PaletteCommand } from "../features/palette/palette";
 import { formatEntryDate } from "../libraries/date";
-import { colors } from "../styles/tokens.stylex";
+import "./$date.css";
 
 export const Route = createFileRoute("/$date")({
   loader: ({ params }) => loadEntryPage({ data: params.date }),
@@ -54,10 +53,10 @@ function EntryPage() {
           },
         ];
         return (
-          <div {...attrs(styles.entry)}>
-            <header {...attrs(styles.header)}>
-              <h1 {...attrs(styles.heading)}>
-                <span {...attrs(styles.muted)} aria-hidden="true">
+          <div class="entry">
+            <header class="entry-header">
+              <h1 class="entry-heading">
+                <span class="entry-heading-mark" aria-hidden="true">
                   ######{" "}
                 </span>
                 {formatEntryDate(date)}
@@ -72,28 +71,3 @@ function EntryPage() {
     </Show>
   );
 }
-
-const styles = create({
-  entry: {
-    display: "flex",
-    flexDirection: "column",
-    height: "100dvh",
-  },
-  header: {
-    alignItems: "center",
-    display: "flex",
-    paddingLeft: "calc(env(safe-area-inset-left) + 16px)",
-    paddingRight: "calc(env(safe-area-inset-right) + 8px)",
-    paddingTop: "calc(env(safe-area-inset-top) + 8px)",
-  },
-  heading: {
-    margin: 0,
-    flex: "1",
-    fontFamily: "inherit",
-    fontSize: "max(16px, 1rem)",
-    fontWeight: "inherit",
-  },
-  muted: {
-    color: colors.muted,
-  },
-});

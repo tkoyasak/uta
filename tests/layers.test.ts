@@ -20,8 +20,7 @@ new RuleTester().run("layers", plugin.rules.layers, {
       code: 'import "../../entities/entries/entries";',
     },
     { filename: file("entities/entries/entries.ts"), code: 'import "../../libraries/date";' },
-    { filename: file("styles/buttons.ts"), code: 'import "./tokens.stylex";' },
-    { filename: file("libraries/date.ts"), code: 'import "../styles/tokens.stylex";' },
+    { filename: file("libraries/date.ts"), code: 'import "../styles/global.css";' },
     {
       filename: path.resolve(import.meta.dirname, "x.test.ts"),
       code: 'import "../src/routes/$date";',

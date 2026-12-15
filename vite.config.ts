@@ -1,7 +1,6 @@
 import { precompile } from "@ark/aot/unplugin";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import cloudflareLint from "@cloudflare/oxlint-config/vite-plus";
-import stylex from "@stylexjs/unplugin/vite";
 import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
 import solid from "@solidjs/vite-plugin";
 import reylo from "reylo/vite";
@@ -21,14 +20,12 @@ export default defineConfig({
   },
   plugins: lazyPlugins(() =>
     // The tests cover pure logic and must not boot the Workers runtime.
-    // oxlint-disable-next-line typescript/no-unsafe-return -- @stylexjs/unplugin types every plugin as any.
     process.env.VITEST
       ? [precompile.vite()]
       : [
           reylo(),
           cloudflare({ viteEnvironment: { name: "ssr" } }),
           tanstackStart(),
-          stylex(),
           solid({ ssr: true }),
           precompile.vite({ prune: false }),
         ],
@@ -40,7 +37,6 @@ export default defineConfig({
     ignorePatterns: [...cloudflareLint.ignorePatterns, "src/routeTree.gen.ts", ".cloudflare/**"],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-      { name: "@stylexjs", specifier: "@stylexjs/eslint-plugin" },
       // Not @tanstack/eslint-plugin-start: its rules need typescript-eslint parser services, which oxlint never passes, and they target React Server Components.
       { name: "@tanstack/router", specifier: "@tanstack/eslint-plugin-router" },
       { name: "uta", specifier: "./lint/layers.ts" },
@@ -59,16 +55,6 @@ export default defineConfig({
 
       "@tanstack/router/create-route-property-order": "error",
       "@tanstack/router/route-param-names": "error",
-
-      "@stylexjs/valid-styles": "error",
-      "@stylexjs/sort-keys": "error",
-      "@stylexjs/valid-shorthands": "error",
-      "@stylexjs/enforce-extension": "error",
-      "@stylexjs/no-unused": "error",
-      "@stylexjs/no-legacy-contextual-styles": "error",
-      "@stylexjs/no-lookahead-selectors": "error",
-      "@stylexjs/no-nonstandard-styles": "error",
-      "@stylexjs/no-conflicting-props": "error",
     },
     overrides: [
       {
