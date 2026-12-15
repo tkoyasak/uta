@@ -25,8 +25,11 @@ function EntryPage() {
   const searchEntryBodiesFn = useServerFn(searchEntryBodies);
   const navigate = useNavigate();
 
-  const search = async (query: string): Promise<Array<PaletteCommand>> => {
-    const hits = await searchEntryBodiesFn({ data: query });
+  const search = async (
+    query: string,
+    { signal }: { signal: AbortSignal },
+  ): Promise<Array<PaletteCommand>> => {
+    const hits = await searchEntryBodiesFn({ data: query, signal });
     return hits.map((hit) => ({
       value: `entry:${hit.date}`,
       label: `${formatEntryDate(hit.date)}  ${hit.snippet}`,
