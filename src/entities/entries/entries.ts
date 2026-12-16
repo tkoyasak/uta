@@ -1,7 +1,6 @@
 import { type } from "arktype";
 import { EntryDate } from "../../libraries/date";
 
-/** What the server has for an entry date, or `null` when there is no entry. */
 export interface SavedEntry {
   body: string;
   updatedAt: string;
@@ -16,7 +15,6 @@ export const EntryDateRange = type({ from: EntryDate, to: EntryDate });
 
 export const SearchQuery = type("string.trim").to("1 <= string <= 200");
 
-/** One search hit: the entry date and the text around the match. */
 export interface SearchHit {
   date: string;
   snippet: string;
@@ -24,16 +22,10 @@ export interface SearchHit {
 
 export type SavePlan = { kind: "delete" } | { kind: "upsert"; body: string };
 
-/** Saving a blank body deletes the entry; anything else is stored verbatim. */
 export function planSave(body: string): SavePlan {
   return body.trim() === "" ? { kind: "delete" } : { kind: "upsert", body };
 }
 
-/**
- * The first match of `query` in `body` with `context.before` characters before it and
- * `context.after` after it, newlines collapsed to spaces and `…` where the text was cut. Falls back
- * to the start of the body when there is no match.
- */
 export function snippetAround(
   body: string,
   query: string,
@@ -42,7 +34,6 @@ export function snippetAround(
   const at = Math.max(body.indexOf(query), 0);
   let start = Math.max(at - context.before, 0);
   let end = Math.min(at + query.length + context.after, body.length);
-  // Do not cut a surrogate pair in half.
   if (start > 0 && isLowSurrogate(body.charCodeAt(start))) {
     start -= 1;
   }

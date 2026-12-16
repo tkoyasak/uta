@@ -14,7 +14,6 @@ interface Props {
   onValueChange: (text: string) => void;
   label: string;
   placeholder: string;
-  /** Called once with the handle that formats the body, the same action as Mod-s. */
   onReady?: (editor: EditorHandle) => void;
 }
 
@@ -22,7 +21,6 @@ export interface EditorHandle {
   format: () => Promise<void>;
 }
 
-// Marks a change that came in through `value`, so it is not echoed back as an edit.
 const fromValue = Annotation.define<true>();
 
 async function format(view: EditorView) {
@@ -60,7 +58,6 @@ const theme = EditorView.theme({
   ".cm-placeholder": { color: "var(--muted)" },
 });
 
-/** The entry body: plain text with Markdown syntax highlighting, no rendering. */
 export function MarkdownEditor(props: Props) {
   let host!: HTMLDivElement;
   let view: EditorView | undefined;

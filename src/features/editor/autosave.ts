@@ -8,13 +8,11 @@ export interface Autosave {
 }
 
 export interface AutosaveOptions {
-  /** The body as opened; the server already has it. */
   initial: string;
   save: (body: string) => Promise<void>;
   onStatus: (status: AutosaveStatus, error?: unknown) => void;
   /** Called after each successful save with the body that was saved. */
   onSaved?: (body: string) => void;
-  /** Quiet time after the last change before saving. */
   delayMs?: number;
 }
 

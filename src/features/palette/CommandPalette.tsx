@@ -24,9 +24,7 @@ import "./CommandPalette.css";
 
 interface Props {
   today: string;
-  /** Rows from other features, listed after the date rows and before "Go to today". */
   commands?: Array<PaletteCommand>;
-  /** Rows for a typed query, listed last. Called once typing pauses; `signal` aborts a superseded call. */
   search?: (query: string, context: { signal: AbortSignal }) => Promise<Array<PaletteCommand>>;
 }
 

@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { createAutosave } from "../src/features/editor/autosave";
 import type { AutosaveStatus } from "../src/features/editor/autosave";
 
-/** A save whose completion the test controls, recording concurrency. */
 function setup(initial = "a") {
   const calls: Array<string> = [];
   const pending: Array<{ resolve: () => void }> = [];

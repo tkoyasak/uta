@@ -4,11 +4,6 @@ import type { Context, ESTree } from "vite-plus/lint/plugins";
 
 const SRC = path.resolve(import.meta.dirname, "../src");
 
-/**
- * Where a file under `src/` sits, lowest layer first: shared code (`libraries`, `styles`,
- * `components`), then `entities`, `features`, and the app (`routes` and the top-level files). A
- * `slice` is one entity's or one feature's folder.
- */
 interface Place {
   layer: "shared" | "entities" | "features" | "app";
   slice?: string;
@@ -42,7 +37,6 @@ const layers = defineRule({
   },
   create(context: Context) {
     const check = (node: ESTree.Node, source: unknown) => {
-      // Every import inside src/ is relative; bare specifiers are packages and virtual modules.
       if (typeof source !== "string" || !source.startsWith(".")) {
         return;
       }
