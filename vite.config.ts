@@ -1,5 +1,6 @@
 import { precompile } from "@ark/aot/unplugin";
 import { cloudflare } from "@cloudflare/vite-plugin";
+import { devtools } from "@tanstack/devtools-vite";
 import cloudflareLint from "@cloudflare/oxlint-config/vite-plus";
 import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
 import solid from "@solidjs/vite-plugin";
@@ -23,6 +24,7 @@ export default defineConfig({
     process.env.VITEST
       ? [precompile.vite()]
       : [
+          devtools(),
           reylo(),
           cloudflare({ viteEnvironment: { name: "ssr" } }),
           tanstackStart(),
