@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/solid-router";
 import { useServerFn } from "@tanstack/solid-start";
 import { Show, untrack } from "solid-js";
 import { loadEntryPage, searchEntryBodies } from "../entities/entries/entries.functions";
+import type { SavedEntry } from "../entities/entries/entries";
 import { CalendarPopup } from "../features/calendar/CalendarPopup";
 import { EntryEditor } from "../features/editor/EntryEditor";
 import type { EditorHandle } from "../features/editor/MarkdownEditor";
@@ -44,32 +45,47 @@ function EntryPage() {
       {(date) => {
         // The entry as opened: later loader refreshes (after a save) must not re-offer the draft.
         const opened = untrack(() => page().entry);
-        let editor: EditorHandle | undefined;
-        // Formats through the editor's own Mod-s action; setting the body would replace the whole document.
-        const commands: Array<PaletteCommand> = [
-          {
-            value: "format",
-            label: "Format entry",
-            keywords: ["prettify", "dprint"],
-            run: () => void editor?.format(),
-          },
-        ];
-        return (
-          <div class="entry">
-            <header class="entry-header">
-              <h1 class="entry-heading">
-                <span class="entry-heading-mark" aria-hidden="true">
-                  ######{" "}
-                </span>
-                {formatEntryDate(date)}
-              </h1>
-              <CommandPalette today={page().today} commands={commands} search={search} />
-              <CalendarPopup date={date} today={page().today} />
-            </header>
-            <EntryEditor date={date} opened={opened} onReady={(handle) => (editor = handle)} />
-          </div>
-        );
+        return <EntryForDate date={date} today={page().today} opened={opened} search={search} />;
       }}
     </Show>
+  );
+}
+
+interface EntryForDateProps {
+  date: string;
+  today: string;
+  opened: SavedEntry | null;
+  search: (query: string, context: { signal: AbortSignal }) => Promise<Array<PaletteCommand>>;
+}
+
+function EntryForDate(props: EntryForDateProps) {
+  let editor: EditorHandle | undefined;
+  // Formats through the editor's own Mod-s action; setting the body would replace the whole document.
+  const commands: Array<PaletteCommand> = [
+    {
+      value: "format",
+      label: "Format entry",
+      keywords: ["prettify", "dprint"],
+      run: () => void editor?.format(),
+    },
+  ];
+  return (
+    <div class="entry">
+      <header class="entry-header">
+        <h1 class="entry-heading">
+          <span class="entry-heading-mark" aria-hidden="true">
+            ######{" "}
+          </span>
+          {formatEntryDate(props.date)}
+        </h1>
+        <CommandPalette today={props.today} commands={commands} search={props.search} />
+        <CalendarPopup date={props.date} today={props.today} />
+      </header>
+      <EntryEditor
+        date={props.date}
+        opened={props.opened}
+        onReady={(handle) => (editor = handle)}
+      />
+    </div>
   );
 }

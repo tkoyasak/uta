@@ -118,7 +118,7 @@ export function CommandPalette(props: Props) {
       <DialogContent class="palette" initialFocus="[data-slot='command-input']">
         {/* Exclusive: the editor's page-wide Mod+S must not fire behind the palette. */}
         <HotkeysProvider scope={scope} exclusive>
-          <DialogTitle class="palette-hidden">Search</DialogTitle>
+          <DialogTitle class="palette-sr-only">Search</DialogTitle>
           <Command
             query={query()}
             status={found.status}
@@ -141,7 +141,7 @@ export function CommandPalette(props: Props) {
                 ) : state.loading ? (
                   <span class="palette-status-text">Searching…</span>
                 ) : (
-                  <span class="palette-hidden">
+                  <span class="palette-sr-only">
                     {state.count} {state.count === 1 ? "result" : "results"}
                   </span>
                 )

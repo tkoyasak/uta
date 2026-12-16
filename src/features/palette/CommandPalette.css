@@ -20,7 +20,7 @@
   width: min(480px, calc(100vw - 24px));
 }
 
-.palette-hidden {
+.palette-sr-only {
   margin: -1px;
   padding: 0;
   border-width: 0;
