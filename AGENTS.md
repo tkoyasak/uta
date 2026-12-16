@@ -19,3 +19,4 @@ Read the relevant doc in `docs/agents/` before touching the code.
 - Schema changes: edit `db/schema.sql`, then `vpr db:new <name>` and `vpr db:dev`. Never rename, reorder or edit a migration that `db/reylo.lock` lists: D1 records each migration by its file name, so a renamed one is applied again.
 - Queries are `.sql` files imported through Reylo; read https://reylo.dev/docs/sqlite before writing one.
 - After changing any `.sql` file, run `vpr db:analyze`: `vp check` reports nothing for a broken query, and jj commits skip the pre-commit hook that would.
+- After changing `src/features/editor/autosave.ts`, run `vpx oracle-gaps --package . --source src/features/editor/autosave.ts` and account for every gap it reports: `vp test run` stays green on mutants that no law catches.
