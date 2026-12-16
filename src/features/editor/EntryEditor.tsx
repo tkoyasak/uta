@@ -11,7 +11,6 @@ import { useServerFn } from "@tanstack/solid-start";
 import { Show, createSignal, onSettled } from "solid-js";
 import { saveEntryBody } from "../../entities/entries/entries.functions";
 import type { SavedEntry } from "../../entities/entries/entries";
-import type { Autosave } from "./autosave";
 import { createAutosave } from "./autosave";
 import { clearDraft, readDraft, shouldOfferRestore, writeDraft } from "./draft";
 import type { EditorHandle } from "./MarkdownEditor";
@@ -29,7 +28,21 @@ export function EntryEditor(props: EntryEditorProps) {
   const [saveError, setSaveError] = createSignal<string | null>(null);
   const restoreDialog = createAlertDialogController();
   const saveEntryBodyFn = useServerFn(saveEntryBody);
-  let autosave!: Autosave;
+
+  const autosave = createAutosave({
+    initial: props.opened?.body ?? "",
+    save: (text) => saveEntryBodyFn({ data: { date: props.date, body: text } }),
+    onStatus: (next, error) => {
+      setSaveError(
+        next === "error" ? (error instanceof Error ? error.message : String(error)) : null,
+      );
+    },
+    onSaved: (saved) => {
+      if (body() === saved) {
+        clearDraft(props.date);
+      }
+    },
+  });
 
   const edit = (text: string) => {
     setBody(text);
@@ -37,26 +50,13 @@ export function EntryEditor(props: EntryEditorProps) {
     autosave.change(text);
   };
 
+  const flushWhenHidden = () => {
+    if (document.visibilityState === "hidden") {
+      void autosave.flush();
+    }
+  };
+
   onSettled(() => {
-    autosave = createAutosave({
-      initial: props.opened?.body ?? "",
-      save: (text) => saveEntryBodyFn({ data: { date: props.date, body: text } }),
-      onStatus: (next, error) => {
-        setSaveError(
-          next === "error" ? (error instanceof Error ? error.message : String(error)) : null,
-        );
-      },
-      onSaved: (saved) => {
-        if (body() === saved) {
-          clearDraft(props.date);
-        }
-      },
-    });
-    const flushWhenHidden = () => {
-      if (document.visibilityState === "hidden") {
-        void autosave.flush();
-      }
-    };
     document.addEventListener("visibilitychange", flushWhenHidden);
     return () => {
       document.removeEventListener("visibilitychange", flushWhenHidden);
