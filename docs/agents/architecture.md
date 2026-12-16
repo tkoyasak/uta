@@ -63,7 +63,7 @@ The file suffix says where the code runs.
 - D1 queries are `.sql` files next to the feature's `.server.ts`
   (`src/entities/<name>/queries/`), run on `env.DB` by Reylo. `reylo/vite`
   loads them; Reylo's TypeScript content mapper types them from the dev
-  database `db/dev.sqlite` (ignored; `pnpm db:dev` creates and migrates it),
+  database `db/dev.sqlite` (ignored; `vpr db:dev` creates and migrates it),
   so the type check fails until it exists.
   - `tsconfig.json` spells out the mapper's `extensions`, which the
     TypeScript 7.1 beta bundled in `vp check` requires.
@@ -76,7 +76,7 @@ The file suffix says where the code runs.
   `db/migrations/*.sql` and their order in `db/reylo.lock`.
   `cf d1 migrations apply --dir db/migrations` (the `db:migrate` scripts) runs
   them on D1, which records each by file name in `d1_migrations`.
-- Local: `pnpm db:dev` and `pnpm db:migrate:local` once, then `pnpm dev`. D1
+- Local: `vpr db:dev` and `vpr db:migrate:local` once, then `vpr dev`. D1
   state lives in `.cloudflare/state/`, apart from `db/dev.sqlite`.
 
 ## Tooling
@@ -88,6 +88,6 @@ The file suffix says where the code runs.
 
 ## Deploy
 
-- Manual from the owner's machine: `pnpm run deploy` applies remote D1
+- Manual from the owner's machine: `vpr deploy` applies remote D1
   migrations, then runs `cf deploy`. There is no CI.
 - Served only at `uta.tkoyasak.dev`; see [auth.md](auth.md).
