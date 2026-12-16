@@ -6,7 +6,7 @@
 - **Today**: the current date in `Asia/Tokyo`, computed on the server.
 - **Body**: an entry's text, Markdown by convention.
 - **Draft**: unsaved text for an entry date kept in the device's
-  `localStorage`; cleared on successful save.
+  `localStorage`; cleared on successful save, unless more was typed meanwhile.
 - **Calendar popup**: the date picker opened from the entry page's top bar.
 - **Marked day**: a day shown with a dot in the calendar because it has an
   entry.
