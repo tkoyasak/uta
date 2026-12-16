@@ -61,7 +61,7 @@ export default defineConfig({
     overrides: [
       {
         // TanStack Router redirects by throwing `redirect()`, which is not an Error.
-        files: ["src/entities/*/*.functions.ts", "src/routes/**"],
+        files: ["src/entities/*/*.functions.ts"],
         rules: { "typescript/only-throw-error": "off" },
       },
     ],
