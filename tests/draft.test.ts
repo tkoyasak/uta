@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vite-plus/test";
-import { parseDraft, shouldOfferRestore } from "../src/features/editor/draft";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  clearDraft,
+  parseDraft,
+  readDraft,
+  shouldOfferRestore,
+  writeDraft,
+} from "../src/features/editor/draft";
 
 describe("parseDraft", () => {
   it("reads a stored draft", () => {
@@ -63,5 +69,56 @@ describe("shouldOfferRestore", () => {
 
   it("does nothing without a draft", () => {
     expect(shouldOfferRestore(null, saved)).toBe(false);
+  });
+});
+
+describe("draft storage", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps going when localStorage is full", () => {
+    const quotaExceeded = new DOMException("full", "QuotaExceededError");
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {
+        throw quotaExceeded;
+      },
+      removeItem: () => {},
+    });
+    expect(() => writeDraft("2026-12-08", "body")).not.toThrow();
+  });
+
+  it("acts as if there were no draft when localStorage is blocked", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+      setItem: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+      removeItem: () => {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    expect(readDraft("2026-12-08")).toBeNull();
+    expect(() => writeDraft("2026-12-08", "body")).not.toThrow();
+    expect(() => clearDraft("2026-12-08")).not.toThrow();
+  });
+
+  it("stores, reads back and clears a draft", () => {
+    const items = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => items.set(key, value),
+      removeItem: (key: string) => items.delete(key),
+    });
+    writeDraft("2026-12-08", "body", new Date("2026-12-08T11:00:00.000Z"));
+    expect(readDraft("2026-12-08")).toEqual({
+      body: "body",
+      typedAt: Date.parse("2026-12-08T11:00:00.000Z"),
+    });
+    clearDraft("2026-12-08");
+    expect(readDraft("2026-12-08")).toBeNull();
   });
 });

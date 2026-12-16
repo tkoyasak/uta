@@ -29,15 +29,25 @@ export function shouldOfferRestore(draft: Draft | null, saved: SavedEntry | null
   return saved === null || draft.typedAt > Date.parse(saved.updatedAt);
 }
 
+// The draft only backs up what autosave sends, so a full or blocked localStorage must not stop
+// editing or saving, nor throw from autosave's onSaved.
+function withStorage<T>(use: (storage: Storage) => T, fallback: T): T {
+  try {
+    return use(localStorage);
+  } catch {
+    return fallback;
+  }
+}
+
 export function readDraft(date: string): Draft | null {
-  return parseDraft(localStorage.getItem(draftKey(date)));
+  return withStorage((storage) => parseDraft(storage.getItem(draftKey(date))), null);
 }
 
 export function writeDraft(date: string, body: string, now: Date = new Date()): void {
   const draft: Draft = { body, typedAt: now.getTime() };
-  localStorage.setItem(draftKey(date), JSON.stringify(draft));
+  withStorage((storage) => storage.setItem(draftKey(date), JSON.stringify(draft)), undefined);
 }
 
 export function clearDraft(date: string): void {
-  localStorage.removeItem(draftKey(date));
+  withStorage((storage) => storage.removeItem(draftKey(date)), undefined);
 }
