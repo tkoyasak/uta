@@ -21,6 +21,9 @@ export interface AutosaveOptions {
 /**
  * Debounced saving of one body. At most one save is in flight; edits made meanwhile are saved by a
  * follow-up save. A failed save stops (no retry loop); the next change retries.
+ *
+ * `onStatus` and `onSaved` must return without throwing and without calling `change` or `flush`:
+ * they run while a save is being settled, and autosave does not guard against re-entry.
  */
 export function createAutosave(options: AutosaveOptions): Autosave {
   const { save, onStatus, onSaved, delayMs = 1000 } = options;
@@ -31,7 +34,7 @@ export function createAutosave(options: AutosaveOptions): Autosave {
   // succeeds is either seen by the loop or starts the debounce. A `.finally` that clears it runs
   // microtasks after the loop has stopped looking, and an edit in between would be dropped.
   let saving = false;
-  let running: Promise<void> = Promise.resolve();
+  let running: Promise<void>;
 
   const drain = async () => {
     saving = true;
