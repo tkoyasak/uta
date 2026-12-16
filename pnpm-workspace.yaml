@@ -21,6 +21,8 @@ permissions:
     skills: false
   "@solidjs/web":
     skills: true
+  "@tanstack/devtools-vite":
+    skills: true
   "@tanstack/solid-hotkeys":
     skills: true
   "@tanstack/solid-router":
