@@ -29,7 +29,7 @@ by any test.
 
 ## Local
 
-`pnpm dev` and `pnpm preview` run without Access and serve everything.
+`vpr dev` and `vpr preview` run without Access and serve everything.
 
 ## Deploying behind Access
 
