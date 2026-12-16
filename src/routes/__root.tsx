@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { TanStackDevtools } from "@tanstack/solid-devtools";
+import { hotkeysDevtoolsPlugin } from "@tanstack/solid-hotkeys-devtools";
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/solid-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/solid-router-devtools";
 import appCss from "../styles/global.css?url";
@@ -35,7 +36,10 @@ function RootDocument(props: { children: JSX.Element }) {
         {props.children}
         {/* A function, not an element: an element is created while hydrating and misses its key. */}
         <TanStackDevtools
-          plugins={[{ name: "TanStack Router", render: () => <TanStackRouterDevtoolsPanel /> }]}
+          plugins={[
+            { name: "TanStack Router", render: () => <TanStackRouterDevtoolsPanel /> },
+            hotkeysDevtoolsPlugin(),
+          ]}
         />
         <Scripts />
       </body>
