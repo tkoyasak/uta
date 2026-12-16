@@ -5,12 +5,9 @@ const draftKey = (date: string) => `uta:draft:${date}`;
 
 const storedDraft = type("string.json.parse").to({
   body: "string",
-  // ISO timestamp of the last keystroke. Compared with updatedAt as text,
-  // which only orders ISO timestamps correctly.
   savedAt: "string.date.iso",
 });
 
-/** Unsaved text for one entry date, kept in this device's localStorage. */
 export type Draft = typeof storedDraft.infer;
 
 export function parseDraft(raw: string | null): Draft | null {
@@ -18,12 +15,10 @@ export function parseDraft(raw: string | null): Draft | null {
     return null;
   }
   const draft = storedDraft(raw);
-  // Corrupt drafts (bad JSON or the wrong shape) are dropped.
   // oxlint-disable-next-line @nkzw/no-instanceof -- ArkType's only way to tell errors from data.
   return draft instanceof type.errors ? null : draft;
 }
 
-/** Offer a restore only when the draft is newer than the last save and actually differs from it. */
 export function shouldOfferRestore(draft: Draft | null, saved: SavedEntry | null): draft is Draft {
   if (draft === null) {
     return false;

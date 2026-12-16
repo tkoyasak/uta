@@ -20,7 +20,6 @@
   width: min(480px, calc(100vw - 24px));
 }
 
-/* Read by screen readers, not shown: the dialog's name and the idle result count. */
 .palette-hidden {
   margin: -1px;
   padding: 0;

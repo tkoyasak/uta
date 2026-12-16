@@ -29,7 +29,6 @@ export function EntryEditor(props: EntryEditorProps) {
   const [saveError, setSaveError] = createSignal<string | null>(null);
   const restoreDialog = createAlertDialogController();
   const saveEntryBodyFn = useServerFn(saveEntryBody);
-  // Assigned on mount: saving only happens in the browser, starting from the body as opened.
   let autosave!: Autosave;
 
   const edit = (text: string) => {
@@ -38,7 +37,6 @@ export function EntryEditor(props: EntryEditorProps) {
     autosave.change(text);
   };
 
-  // Leaving the date (the keyed editor unmounts) or hiding the page (iPhone backgrounding) saves at once.
   onSettled(() => {
     autosave = createAutosave({
       initial: props.opened?.body ?? "",
@@ -48,7 +46,6 @@ export function EntryEditor(props: EntryEditorProps) {
           next === "error" ? (error instanceof Error ? error.message : String(error)) : null,
         );
       },
-      // Keep the draft if more was typed while this save was in flight.
       onSaved: (saved) => {
         if (body() === saved) {
           clearDraft(props.date);

@@ -39,7 +39,6 @@ function EntryPage() {
     }));
   };
 
-  // Recreate per date so the text, error and draft belong to exactly one entry date.
   return (
     <Show when={page().date} keyed>
       {(date) => {
