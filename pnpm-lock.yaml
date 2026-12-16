@@ -217,8 +217,8 @@ importers:
         specifier: 0.6.0
         version: 0.6.0
       '@dprint/markdown':
-        specifier: 0.30.2
-        version: 0.30.2
+        specifier: 0.31.1
+        version: 0.31.1
       '@lezer/highlight':
         specifier: 1.2.5
         version: 1.2.5
@@ -226,8 +226,8 @@ importers:
         specifier: 2.0.5
         version: 2.0.5(solid-js@2.0.5)
       '@tanstack/solid-hotkeys':
-        specifier: 0.32.0
-        version: 0.32.0(solid-js@2.0.5)
+        specifier: 0.34.0
+        version: 0.34.0(solid-js@2.0.5)
       '@tanstack/solid-router':
         specifier: 2.0.0-rc.12
         version: 2.0.0-rc.12(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
@@ -241,18 +241,18 @@ importers:
         specifier: 0.1.0-beta.24
         version: 0.1.0-beta.24(@solidjs/web@2.0.5(solid-js@2.0.5))(@ui-sdk/core@0.1.0-beta.24)(solid-js@2.0.5)
       arktype:
-        specifier: 3.0.4
-        version: 3.0.4
+        specifier: 3.0.6
+        version: 3.0.6
       reylo:
-        specifier: 0.10.0
-        version: 0.10.0
+        specifier: 0.11.0
+        version: 0.11.0
       solid-js:
         specifier: 2.0.5
         version: 2.0.5
     devDependencies:
       '@ark/aot':
-        specifier: 3.0.4
-        version: 3.0.4(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.1.1-rc))(arktype@3.0.4)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(typescript@7.1.1-rc)
+        specifier: 3.0.6
+        version: 3.0.6(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.1.1-rc))(arktype@3.0.6)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(typescript@7.1.1-rc)
       '@cloudflare/oxlint-config':
         specifier: 0.2.0
         version: 0.2.0(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(oxlint@1.97.0(vite-plus@1.10.0(@types/node@26.6.11)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.1.1-rc)))(vite-plus@1.10.0(@types/node@26.6.11)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.1.1-rc))
@@ -296,11 +296,11 @@ packages:
     resolution: {integrity: sha512-30iZtAPgz+LTIYoeivqYo853f02jBYSd5uGnGpkFV0M3xOt9aN73erkgYAmZU43x4VfqcnLxW9Kpg3R5LC4YYw==}
     engines: {node: '>=6.0.0'}
 
-  '@ark/aot@3.0.4':
-    resolution: {integrity: sha512-mZUepvn6E+mUSHvzjeWLOEX93hcn+eNi17OHIkxjjikSkzcghSXm0brPsPBvXSnzDE0R5g/q8Rja+mz30hNWdA==}
+  '@ark/aot@3.0.6':
+    resolution: {integrity: sha512-xFzExNPjGYzLSQBWp1exQ/6elx1Ja4eZ1OSA47F982QA5vpm2Uw0JL9Ll7x84bb+KG8Xp/e4l4Wza+tx9/MVIA==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
-      arktype: 3.0.4
+      arktype: 3.0.6
       eslint: '>=9'
       tsrs: '*'
       typescript: '>=5.5'
@@ -507,8 +507,8 @@ packages:
   '@dprint/formatter@0.6.0':
     resolution: {integrity: sha512-otnYh2jmGWbekYkAd4xiF416lpdZwNCbhkDrLQcAanvvutp0PhTNSJrwJ4DKBEu6xtP36NUX70t9YQw3oC/ONg==}
 
-  '@dprint/markdown@0.30.2':
-    resolution: {integrity: sha512-ywNuW4jHfPujO2Al6aBtizAi10zJ6Aw7iUBJaMlbUgkxhAURJXayIZ6LT3EekJcJ8uSaBiuPusJaqPSm/c3Xcw==}
+  '@dprint/markdown@0.31.1':
+    resolution: {integrity: sha512-jaQTbt27O6OOnlf3q7aHF8syfmyzFwdwFB0Etch/WK7JlUn9lWGyxKwUgsJa0xiYeDF3qtGOjgB1du+m0PLGuA==}
 
   '@emnapi/core@1.11.2':
     resolution: {integrity: sha512-TC8MkTuZUtcTSiFeuC0ksCh9QIJ5+F21MvZ4Wn4ORfYaFJ/0dsiudv5tVkejgwZlwQ39jL9WWDe2lz8x0WglOA==}
@@ -1344,47 +1344,47 @@ packages:
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
 
-  '@reylosql/engine-darwin-arm64@0.10.0':
-    resolution: {integrity: sha512-4FXURNIFWlGuTZ9+tnY3sKqmGmMtrXu5LVAtQgtkiBwtU+l+Ryv+xQPolbPki97kktNWGx25vSIRd/CtwDbByQ==}
+  '@reylosql/engine-darwin-arm64@0.11.0':
+    resolution: {integrity: sha512-WXw20ir736ogp19FLnMuFqf21McOYq4KDhyMGanBLIwyJi2ccmWQQ3v7OGtUICqA49MRngj3jSBHH8ROGmoNuA==}
     cpu: [arm64]
     os: [darwin]
 
-  '@reylosql/engine-darwin-x64@0.10.0':
-    resolution: {integrity: sha512-EvXsBicso2TyNvnB9xjlshw/W6I43emCUGkF08xLHjQ0c/uZHw8jyX34zMVYeZuaf8KS/iFtxBa3YJg5QuZotQ==}
+  '@reylosql/engine-darwin-x64@0.11.0':
+    resolution: {integrity: sha512-vIJV0vNOJVkQoK/Y5w/gN1xXBk4QPoxIa/ry4Ip0dYmVZB9O2d5ZIWO0rRkOT+KiZgmnbrDa9xwrtxG6wIe5aA==}
     cpu: [x64]
     os: [darwin]
 
-  '@reylosql/engine-linux-arm64-musl@0.10.0':
-    resolution: {integrity: sha512-OL2MLLjeCy8eM3iAqxN9ik7ypkk8heRQSSXpH45sbulG9vsqDytIMA3LdDeMZqBGjEYlVfZZPm1qODbRrNOehw==}
+  '@reylosql/engine-linux-arm64-musl@0.11.0':
+    resolution: {integrity: sha512-eWDg5qeukh/vGXq2HUOlaPlp1/DG7+m7PkhN68djIsSgAqEUSXGL7tNWttPcCkr06XyaRz5BtYEk7R0Zzf0FgQ==}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@reylosql/engine-linux-arm64@0.10.0':
-    resolution: {integrity: sha512-HfPdFquZepnzr3SJGGEdjJjNR7g0EVec0HzB9ZCf+fST9enG2XM8QAAfwgIzHza+pAD7s4t8J/j/MLfA2crEzg==}
+  '@reylosql/engine-linux-arm64@0.11.0':
+    resolution: {integrity: sha512-6pv0d5654AMYoCOz/WQd0GNNaI0FrO+Gq2AQoRz+Lv+6DxvoqQJ+mQAfyJJ7JtT5DYuZa+ePY7Z5VKhLC/mHMA==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@reylosql/engine-linux-x64-musl@0.10.0':
-    resolution: {integrity: sha512-C56ApHJ4SDWhK4Ao3sGFyQ/yrfFLiF1alY66IquUi/O92tVBGrQHqGTfWT1sYak3nSQT/zWfxR3doGNy9NtpAg==}
+  '@reylosql/engine-linux-x64-musl@0.11.0':
+    resolution: {integrity: sha512-GISjObnULZtX9d6fWNdWY2SbbGsEVM0+d6apxJNInTNvn3++Y7AfVSuC3Y2NwUPqPTvjXZ1d8qktnU0bkZ5TFA==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@reylosql/engine-linux-x64@0.10.0':
-    resolution: {integrity: sha512-P5srstMNTYfl+fLWS8K5FoRnbT27Ac4y3uAtnaFxOhPtle/I2FOS2r5IArjIWAJqjUkjOEH+XVyoNg0mjmFW6g==}
+  '@reylosql/engine-linux-x64@0.11.0':
+    resolution: {integrity: sha512-FhaXkultozUPtl/xHQVJqb2a/H4FNj3KOwojCk+i7hY+1URAA7d0KG5OxgavYGGkpP7RdV9PTSxg8CW9BG+8dw==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@reylosql/engine-win32-arm64@0.10.0':
-    resolution: {integrity: sha512-K8Ts3oOCckSzv7t48Ctsp+4O3o+xuJ2rmRmSKLZqjplUPstD1K9HLLMWl8QTNT5BZqyq7td0OWVokQ0moa8Z9Q==}
+  '@reylosql/engine-win32-arm64@0.11.0':
+    resolution: {integrity: sha512-HknEKuHb0bPrRN8qZunl5XH/4TE+6dZSRizz2RN5Zy4OoCQzGPjI2UfX1GqB45OdqPDxNf88I5aeXM8DbPNoyA==}
     cpu: [arm64]
     os: [win32]
 
-  '@reylosql/engine-win32-x64@0.10.0':
-    resolution: {integrity: sha512-QXpfQsLyb4dKxaMaTaGesoA6gCDyAMFKew4M5EQ8x3igjsnoF/NzBB2tYHF45bp3fHxE8qbc+Cxj/ws2wzgPeA==}
+  '@reylosql/engine-win32-x64@0.11.0':
+    resolution: {integrity: sha512-S1oxTv9DCv8rA7Q8OHX10qF0Olc5McWGWmbnD0HqedeETWFppPYTvwy8kAspESZn7kxLoyPQynSxHBkvx/QkpQ==}
     cpu: [x64]
     os: [win32]
 
@@ -1547,8 +1547,8 @@ packages:
     resolution: {integrity: sha512-w1+YvwmTkwt5n8yUqEH3IWZ9DsmorCZW/EQ3KYHnqEgIkOZpH54NvW6/Epq3Dzb8H0ifIeYX8PExvrNLIH5FIA==}
     engines: {node: '>=20.19'}
 
-  '@tanstack/hotkeys@0.45.0':
-    resolution: {integrity: sha512-3drO7u93d6CNa77g+PWunGC+bWJ/XqzZtB8fZv/3iy6SAfY5qih4jTDh8mX/gYbysATxsQfY2Kzmf/m4AthmLA==}
+  '@tanstack/hotkeys@0.47.0':
+    resolution: {integrity: sha512-sDJDDtwrO2ezL/1uGr7F9eAunopEELdzztG7E2NIRqnLPN8q1/sgTZdakwzufKxELh/yrtkl2CxAst2R6xhC7w==}
     engines: {node: '>=20'}
 
   '@tanstack/oracles@0.0.7':
@@ -1592,8 +1592,8 @@ packages:
     resolution: {integrity: sha512-OMeFv8aRwk9Xtf3JhRmQrjtMxCj7qqfnsueASuL8xUgItoblIL9eCIyt4Zv0hk3LBp/s7NqviZgQhiAfDhJb/A==}
     engines: {node: ^20.19.0 || >=22.12.0}
 
-  '@tanstack/solid-hotkeys@0.32.0':
-    resolution: {integrity: sha512-cg37ELqe8tWGU2hV3T2VAPhIl/Fzce2EI2fE3yv/YCHrIwglOVAYGoagYG4ThpcG4Bt6DwQ7+AhF+/aw+iWETg==}
+  '@tanstack/solid-hotkeys@0.34.0':
+    resolution: {integrity: sha512-BtC+BldRmB0A5NhcWUYBbAZiKWPnr3pRWhTA/TMHpaezwO4pyIW5atUzcYt+z38P6XhZNwCxDafPgx8YhgTLmQ==}
     engines: {node: '>=22.12.0'}
     peerDependencies:
       solid-js: ^2.0.0
@@ -2148,8 +2148,8 @@ packages:
   aria-query@5.3.0:
     resolution: {integrity: sha512-b0P0sZPKtyu8HkeRAfCq0IfURZK+SuwMjY1UXGBU27wpAiTwQAIlq56IbIO+ytk/JjS1fMR14ee5WBBfKi5J6A==}
 
-  arktype@3.0.4:
-    resolution: {integrity: sha512-oPr5Oea7N8ssQ36QxBQ6PSHe7dOhGy+h1ub3AYQea5l/Ej+LSKYRsCn8m+YL4tJDRrwKpJNLWghzrHfLxBeyJw==}
+  arktype@3.0.6:
+    resolution: {integrity: sha512-LQRqvx5U2fatyrH9EPCqtv38UFfWAn83jWb7zBjg7ijVJuOuYMdp/qf3yZjaltHI7mnqf84p1pYOM089yKQr2Q==}
     hasBin: true
 
   assertion-error@2.0.1:
@@ -2690,8 +2690,8 @@ packages:
     resolution: {integrity: sha512-Kko+Y5XQ6fM+Ce3dq3m9YGxnacYZYl9cA1wZjaF3Vbry2L3i1qVg8+CAgNPsXRArPMUMCaOR7oa9Nqntc43JKA==}
     engines: {node: '>= 20.19.0'}
 
-  reylo@0.10.0:
-    resolution: {integrity: sha512-SNb/blnwyLcWLeFJIBBy0bLunljEK9tDUcdgA6bEKf+tX/OyiiToCqCyXY3NhSKz+se1XMCGhk+cBJeyJFguow==}
+  reylo@0.11.0:
+    resolution: {integrity: sha512-4zfTL5sgVNwXGVuASzDNmE4iDEISPiqOAe+KopzR0BgEy80rOyfpV5CKPLQVwvEEc4tWITmK59aw1Clc3NCkgA==}
     engines: {node: '>=24'}
     hasBin: true
     peerDependencies:
@@ -3052,10 +3052,10 @@ snapshots:
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
 
-  '@ark/aot@3.0.4(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.1.1-rc))(arktype@3.0.4)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(typescript@7.1.1-rc)':
+  '@ark/aot@3.0.6(@voidzero-dev/vite-plus-core@8.4.2000(@types/node@26.6.11)(jiti@2.7.0)(typescript@7.1.1-rc))(arktype@3.0.6)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(typescript@7.1.1-rc)':
     dependencies:
       '@jridgewell/sourcemap-codec': 1.5.5
-      arktype: 3.0.4
+      arktype: 3.0.6
       magic-string: 0.30.19
       oxc-parser: 0.153.0
       oxc-resolver: 11.24.2
@@ -3354,7 +3354,7 @@ snapshots:
 
   '@dprint/formatter@0.6.0': {}
 
-  '@dprint/markdown@0.30.2': {}
+  '@dprint/markdown@0.31.1': {}
 
   '@emnapi/core@1.11.2':
     dependencies:
@@ -3912,28 +3912,28 @@ snapshots:
 
   '@poppinss/exception@1.2.3': {}
 
-  '@reylosql/engine-darwin-arm64@0.10.0':
+  '@reylosql/engine-darwin-arm64@0.11.0':
     optional: true
 
-  '@reylosql/engine-darwin-x64@0.10.0':
+  '@reylosql/engine-darwin-x64@0.11.0':
     optional: true
 
-  '@reylosql/engine-linux-arm64-musl@0.10.0':
+  '@reylosql/engine-linux-arm64-musl@0.11.0':
     optional: true
 
-  '@reylosql/engine-linux-arm64@0.10.0':
+  '@reylosql/engine-linux-arm64@0.11.0':
     optional: true
 
-  '@reylosql/engine-linux-x64-musl@0.10.0':
+  '@reylosql/engine-linux-x64-musl@0.11.0':
     optional: true
 
-  '@reylosql/engine-linux-x64@0.10.0':
+  '@reylosql/engine-linux-x64@0.11.0':
     optional: true
 
-  '@reylosql/engine-win32-arm64@0.10.0':
+  '@reylosql/engine-win32-arm64@0.11.0':
     optional: true
 
-  '@reylosql/engine-win32-x64@0.10.0':
+  '@reylosql/engine-win32-x64@0.11.0':
     optional: true
 
   '@rolldown/pluginutils@1.1.1': {}
@@ -4109,7 +4109,7 @@ snapshots:
 
   '@tanstack/history@1.162.5': {}
 
-  '@tanstack/hotkeys@0.45.0': {}
+  '@tanstack/hotkeys@0.47.0': {}
 
   '@tanstack/oracles@0.0.7(fast-check@4.11.0)(vitest@5.1.2)':
     dependencies:
@@ -4172,9 +4172,9 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@tanstack/solid-hotkeys@0.32.0(solid-js@2.0.5)':
+  '@tanstack/solid-hotkeys@0.34.0(solid-js@2.0.5)':
     dependencies:
-      '@tanstack/hotkeys': 0.45.0
+      '@tanstack/hotkeys': 0.47.0
       solid-js: 2.0.5
 
   '@tanstack/solid-router@2.0.0-rc.12(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
@@ -4644,7 +4644,7 @@ snapshots:
     dependencies:
       dequal: 2.0.3
 
-  arktype@3.0.4: {}
+  arktype@3.0.6: {}
 
   assertion-error@2.0.1: {}
 
@@ -5176,16 +5176,16 @@ snapshots:
 
   readdirp@5.1.1: {}
 
-  reylo@0.10.0:
+  reylo@0.11.0:
     optionalDependencies:
-      '@reylosql/engine-darwin-arm64': 0.10.0
-      '@reylosql/engine-darwin-x64': 0.10.0
-      '@reylosql/engine-linux-arm64': 0.10.0
-      '@reylosql/engine-linux-arm64-musl': 0.10.0
-      '@reylosql/engine-linux-x64': 0.10.0
-      '@reylosql/engine-linux-x64-musl': 0.10.0
-      '@reylosql/engine-win32-arm64': 0.10.0
-      '@reylosql/engine-win32-x64': 0.10.0
+      '@reylosql/engine-darwin-arm64': 0.11.0
+      '@reylosql/engine-darwin-x64': 0.11.0
+      '@reylosql/engine-linux-arm64': 0.11.0
+      '@reylosql/engine-linux-arm64-musl': 0.11.0
+      '@reylosql/engine-linux-x64': 0.11.0
+      '@reylosql/engine-linux-x64-musl': 0.11.0
+      '@reylosql/engine-win32-arm64': 0.11.0
+      '@reylosql/engine-win32-x64': 0.11.0
 
   semver@6.3.2: {}
 
