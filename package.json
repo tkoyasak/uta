@@ -1,10 +1,9 @@
 {
   "name": "uta",
   "private": true,
-  "license": "ISC",
   "type": "module",
   "scripts": {
-    "dev": "vp dev --port 3000",
+    "dev": "vp dev",
     "build": "vp build",
     "preview": "vp preview",
     "test": "vp test run",
@@ -62,5 +61,5 @@
       "version": "26.15.0"
     }
   },
-  "packageManager": "pnpm@12.27.0"
+  "packageManager": "pnpm@12.29.0"
 }
