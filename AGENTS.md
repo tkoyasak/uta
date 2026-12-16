@@ -15,7 +15,7 @@ Read the relevant doc in `docs/agents/` before touching the code.
 
 ## Rules
 
-- Cloudflare CLI is `cf` (`pnpm exec cf`), not wrangler.
-- Schema changes: edit `db/schema.sql`, then `pnpm db:new <name>` and `pnpm db:dev`. Never rename, reorder or edit a migration that `db/reylo.lock` lists: D1 records each migration by its file name, so a renamed one is applied again.
+- Cloudflare CLI is `cf` (`vpx cf`), not wrangler.
+- Schema changes: edit `db/schema.sql`, then `vpr db:new <name>` and `vpr db:dev`. Never rename, reorder or edit a migration that `db/reylo.lock` lists: D1 records each migration by its file name, so a renamed one is applied again.
 - Queries are `.sql` files imported through Reylo; read https://reylo.dev/docs/sqlite before writing one.
 - After changing any `.sql` file, run `vpr db:analyze`: `vp check` reports nothing for a broken query, and jj commits skip the pre-commit hook that would.

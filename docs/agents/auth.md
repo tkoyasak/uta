@@ -39,5 +39,5 @@ skips login. To reach the deployed app from a script, use the owner's own
 Access login (cf manages `cloudflared` itself):
 
 ```sh
-pnpm exec cf access curl https://uta.tkoyasak.dev/
+vpx cf access curl https://uta.tkoyasak.dev/
 ```
