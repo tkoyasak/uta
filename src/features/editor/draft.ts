@@ -5,7 +5,7 @@ const draftKey = (date: string) => `uta:draft:${date}`;
 
 const storedDraft = type("string.json.parse").to({
   body: "string",
-  savedAt: "string.date.iso",
+  typedAt: "number.epoch",
 });
 
 export type Draft = typeof storedDraft.infer;
@@ -26,7 +26,7 @@ export function shouldOfferRestore(draft: Draft | null, saved: SavedEntry | null
   if (draft.body === (saved?.body ?? "")) {
     return false;
   }
-  return saved === null || draft.savedAt > saved.updatedAt;
+  return saved === null || draft.typedAt > Date.parse(saved.updatedAt);
 }
 
 export function readDraft(date: string): Draft | null {
@@ -34,7 +34,7 @@ export function readDraft(date: string): Draft | null {
 }
 
 export function writeDraft(date: string, body: string, now: Date = new Date()): void {
-  const draft: Draft = { body, savedAt: now.toISOString() };
+  const draft: Draft = { body, typedAt: now.getTime() };
   localStorage.setItem(draftKey(date), JSON.stringify(draft));
 }
 
