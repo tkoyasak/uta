@@ -27,7 +27,10 @@ Inside a slice, decisions are pure functions that take what they read as
 arguments, such as `today` or `now`. Side effects stay in `.server.ts` and
 `.functions.ts` files, in components, and in small functions next to the pure
 ones (`readDraft` beside `shouldOfferRestore`). Tests in `tests/` cover pure
-logic, config and the lint rule only: no D1, no E2E.
+logic, autosave on a fake clock, config and the lint rule only: no D1, no E2E.
+`tests/autosave.oracle.property.test.ts` is a TanStack Oracles property test;
+`pnpm exec oracle-gaps --package . --source src/features/editor/autosave.ts`
+runs it against mutants of autosave and reports what no law catches.
 
 The file suffix says where the code runs.
 
@@ -78,9 +81,10 @@ The file suffix says where the code runs.
 
 ## Tooling
 
-- The owner's pnpm config enforces `minimumReleaseAge` (7 days) and
-  `trustPolicy: no-downgrade`, so a newly published version may be skipped or
-  rejected.
+- `pnpm-workspace.yaml` sets `minimumReleaseAge` (7 days), and the owner's
+  pnpm config sets `trustPolicy: no-downgrade`, so a newly published version
+  may be skipped or rejected. `@tanstack/oracles` is exempt from the release
+  age.
 
 ## Deploy
 
