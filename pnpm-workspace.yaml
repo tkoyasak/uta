@@ -36,14 +36,11 @@ permissions:
   solid-js:
     skills: true
 
+minimumReleaseAge: 10080
+
 registries:
   https://npm.flatt.tech/:
     scopes: ["@"]
-
-minimumReleaseAge: 10080
-# @tanstack/oracles is a fast-moving preview; its skills and CLI change between releases.
-minimumReleaseAgeExclude:
-  - "@tanstack/oracles"
 
 runtimeOnFail: ignore
 pmOnFail: ignore
