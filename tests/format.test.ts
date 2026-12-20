@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { format, initSync } from "tidy-markdown";
+import { format, initSync } from "@uta/tidy-markdown";
 import { describe, expect, it } from "vite-plus/test";
 import { minimalChange } from "../src/features/editor/format";
 
 initSync({
   module: readFileSync(
-    createRequire(import.meta.url).resolve("tidy-markdown/tidy_markdown_bg.wasm"),
+    createRequire(import.meta.url).resolve("@uta/tidy-markdown/tidy_markdown_bg.wasm"),
   ),
 });
 

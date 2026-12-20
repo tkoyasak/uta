@@ -1,5 +1,5 @@
 {
-  "name": "tidy-markdown",
+  "name": "@uta/tidy-markdown",
   "private": true,
   "type": "module",
   "exports": {

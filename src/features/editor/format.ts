@@ -1,5 +1,5 @@
-import init, { format } from "tidy-markdown";
-import wasmUrl from "tidy-markdown/tidy_markdown_bg.wasm?url";
+import init, { format } from "@uta/tidy-markdown";
+import wasmUrl from "@uta/tidy-markdown/tidy_markdown_bg.wasm?url";
 
 // The wasm is fetched after the editor mounts instead of being bundled into the
 // page's start-up path. `init` shares one fetch between callers and forgets a

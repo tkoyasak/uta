@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "wasm": "vpr tidy-markdown#build",
+    "wasm": "vpr @uta/tidy-markdown#build",
     "dev": "vpr wasm && vp dev",
     "build": "vpr wasm && vp build",
     "preview": "vp preview",
@@ -31,10 +31,10 @@
     "@tanstack/solid-start": "2.0.0-rc.12",
     "@ui-sdk/core": "0.1.0-beta.25",
     "@ui-sdk/solid": "0.1.0-beta.25",
+    "@uta/tidy-markdown": "workspace:*",
     "arktype": "3.0.6",
     "reylo": "0.11.1",
-    "solid-js": "2.0.5",
-    "tidy-markdown": "workspace:*"
+    "solid-js": "2.0.5"
   },
   "devDependencies": {
     "@ark/aot": "3.0.6",
