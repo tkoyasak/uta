@@ -2,7 +2,18 @@
 resolver = "3"
 members = ["packages/tidy-markdown"]
 
-# Cargo reads profiles only from the workspace root.
+[workspace.package]
+version = "0.0.0"
+publish = false
+rust-version = "1.100"
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/tkoyasak/uta"
+
+[workspace.dependencies]
+tidy = { version = "2.2.1", default-features = false }
+wasm-bindgen = { version = "0.2.130" }
+
 [profile.release]
 opt-level = 3
 lto = "fat"
