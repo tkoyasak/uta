@@ -36,7 +36,12 @@ export default defineConfig({
   lint: {
     extends: [cloudflareLint],
     env: cloudflareLint.env,
-    ignorePatterns: [...cloudflareLint.ignorePatterns, "src/routeTree.gen.ts", ".cloudflare/**"],
+    ignorePatterns: [
+      ...cloudflareLint.ignorePatterns,
+      "src/routeTree.gen.ts",
+      ".cloudflare/**",
+      "packages/tidy-markdown/pkg/**",
+    ],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
       // Not @tanstack/eslint-plugin-start: its rules need typescript-eslint parser services, which oxlint never passes, and they target React Server Components.
@@ -71,7 +76,7 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: ["src/routeTree.gen.ts", "db/migrations/**"],
+    ignorePatterns: ["src/routeTree.gen.ts", "db/migrations/**", "packages/tidy-markdown/pkg/**"],
   },
   staged: {
     "*": [

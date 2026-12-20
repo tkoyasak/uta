@@ -17,3 +17,7 @@ dist/
 
 # misc
 .DS_Store
+
+# cargo
+/target
+/packages/tidy-markdown/pkg/

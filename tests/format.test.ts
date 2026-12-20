@@ -1,8 +1,14 @@
 import { readFileSync } from "node:fs";
-import { createFromBuffer } from "@dprint/formatter";
-import { getPath } from "@dprint/markdown";
+import { createRequire } from "node:module";
+import { format, initSync } from "@uta/tidy-markdown";
 import { describe, expect, it } from "vite-plus/test";
-import { configure, minimalChange } from "../src/features/editor/format";
+import { minimalChange } from "../src/features/editor/format";
+
+initSync({
+  module: readFileSync(
+    createRequire(import.meta.url).resolve("@uta/tidy-markdown/tidy_markdown_bg.wasm"),
+  ),
+});
 
 describe("minimalChange", () => {
   it("returns null when the text is unchanged", () => {
@@ -31,13 +37,14 @@ describe("minimalChange", () => {
   });
 });
 
-describe("dprint markdown formatting", () => {
+describe("markdown formatting", () => {
   it("normalizes a messy Japanese entry and keeps its emphasis", () => {
-    const formatter = configure(createFromBuffer(readFileSync(getPath())));
-    const text = formatter.formatText({
-      filePath: "entry.md",
-      fileText: "#今日\n* 朝\n*   昼\n\n\n\n今日は*楽しい*日。\n",
-    });
-    expect(text).toBe("#今日\n\n- 朝\n- 昼\n\n今日は*楽しい*日。\n");
+    expect(format("#今日\n* 朝\n*   昼\n\n\n\n今日は*楽しい*日。\n")).toBe(
+      "#今日\n\n- 朝\n- 昼\n\n今日は*楽しい*日。\n",
+    );
+  });
+
+  it("returns undefined for an entry that is already formatted", () => {
+    expect(format("# 今日\n\n- 朝\n\n今日は*楽しい*日。😀\n")).toBeUndefined();
   });
 });

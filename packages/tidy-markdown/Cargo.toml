@@ -1,0 +1,12 @@
+[package]
+name = "tidy_markdown"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+tidy = { version = "2.2.1", default-features = false }
+wasm-bindgen = "=0.2.130"

@@ -17,8 +17,8 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   highlighting only: headings and strong bold, emphasis italic; syntax marks,
   URLs and quotes muted. No rendering, preview, lint or completion. The
   keyboard's autocorrect, autocapitalize and spellcheck stay on.
-- Mod-s (Cmd-S on Mac), anywhere on the page, formats the body with dprint's Markdown plugin, whose
-  wasm is fetched when the editor mounts. It is an ordinary edit: undoable, and saved by
+- Mod-s (Cmd-S on Mac), anywhere on the page, formats the body with tidy's Markdown formatter, built to wasm in
+  `packages/tidy-markdown` and fetched when the editor mounts. It is an ordinary edit: undoable, and saved by
   autosave. The palette's "Format entry" command does the same, for iPhone, which
   has no such shortcut.
 - No save button and no saving indicator. Saving is automatic: about 1 s after
@@ -62,7 +62,7 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   `20261203`, `12/3`, `12-3`, `1203`; see `parseDateQuery`) adds a first command that
   opens that day. A day without a year is this year's, or last year's when
   this year's is still ahead. Future and impossible days add nothing.
-- "Format entry" (also matches `prettify`, `dprint`) formats the entry body exactly like
+- "Format entry" (also matches `prettify`, `tidy`) formats the entry body exactly like
   Mod-s. The entry page contributes it; it is listed after a typed date and
   before "Go to today".
 - Body search: a non-empty trimmed query also lists entries whose body contains
