@@ -20,3 +20,4 @@ dist/
 
 # cargo
 /target
+/packages/tidy-markdown/pkg/
