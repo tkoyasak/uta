@@ -37,6 +37,8 @@ permissions:
   solid-js:
     skills: true
 
+ignoreScripts: false
+
 minimumReleaseAge: 10080
 
 registries:
