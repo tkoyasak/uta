@@ -17,3 +17,6 @@ dist/
 
 # misc
 .DS_Store
+
+# cargo
+/target
