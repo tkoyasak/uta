@@ -1,30 +1,22 @@
-import { loadFormatter } from "tidy-markdown";
-import type { MarkdownFormatter } from "tidy-markdown";
-import wasmUrl from "tidy-markdown/tidy_markdown.wasm?url";
+import init, { format } from "tidy-markdown";
+import wasmUrl from "tidy-markdown/tidy_markdown_bg.wasm?url";
 
 // The wasm is fetched after the editor mounts instead of being bundled into the
-// page's start-up path.
-let formatter: Promise<MarkdownFormatter> | undefined;
+// page's start-up path. `init` shares one fetch between callers and forgets a
+// failed one, so the next format retries.
+const load = () => init({ module_or_path: wasmUrl });
 
 /**
  * Starts fetching the wasm so the first format does not wait on the network.
- * A failure is dropped here: the cache is cleared, so formatting retries the
- * fetch and reports the error where the user asked for it.
+ * A failure is dropped here and reported where the user asked for a format.
  */
 export function preloadFormatter(): void {
   load().catch(() => {});
 }
 
-function load(): Promise<MarkdownFormatter> {
-  formatter ??= loadFormatter(fetch(wasmUrl)).catch((error: unknown) => {
-    formatter = undefined;
-    throw error;
-  });
-  return formatter;
-}
-
 export async function formatMarkdown(text: string): Promise<string> {
-  return (await load()).format(text);
+  await load();
+  return format(text) ?? text;
 }
 
 export interface TextChange {

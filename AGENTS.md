@@ -20,4 +20,4 @@ Read the relevant doc in `docs/agents/` before touching the code.
 - Queries are `.sql` files imported through Reylo; read https://reylo.dev/docs/sqlite before writing one.
 - After changing any `.sql` file, run `vpr db:analyze`: `vp check` reports nothing for a broken query, and jj commits skip the pre-commit hook that would.
 - After changing `src/features/editor/autosave.ts`, run `vpx oracle-gaps --package . --source src/features/editor/autosave.ts` and account for every gap it reports: `vp test run` stays green on mutants that no law catches.
-- After changing the Rust code or the tidy version in `packages/tidy-markdown`, run `vpr build` in that folder and commit the new `tidy_markdown.wasm`: the app loads the committed binary, and no build step or check rebuilds it.
+- After changing the Rust code or the tidy version in `packages/tidy-markdown`, run `vpr build` in that folder and commit the files it writes (`tidy_markdown.js`, `tidy_markdown.d.ts`, `tidy_markdown_bg.wasm` and its `.d.ts`): the app loads the committed files, and no build step or check rebuilds them.

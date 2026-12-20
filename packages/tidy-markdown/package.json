@@ -3,10 +3,13 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts",
-    "./tidy_markdown.wasm": "./tidy_markdown.wasm"
+    ".": {
+      "types": "./tidy_markdown.d.ts",
+      "default": "./tidy_markdown.js"
+    },
+    "./tidy_markdown_bg.wasm": "./tidy_markdown_bg.wasm"
   },
   "scripts": {
-    "build": "cargo build --release --target wasm32-unknown-unknown && cp target/wasm32-unknown-unknown/release/tidy_markdown.wasm ."
+    "build": "cargo build --release --target wasm32-unknown-unknown && mise exec cargo:wasm-bindgen-cli@0.2.130 -- wasm-bindgen --target web --out-dir . target/wasm32-unknown-unknown/release/tidy_markdown.wasm"
   }
 }

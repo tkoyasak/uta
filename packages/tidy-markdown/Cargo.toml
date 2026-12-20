@@ -9,6 +9,7 @@ crate-type = ["cdylib"]
 
 [dependencies]
 tidy = { version = "2.2.1", default-features = false }
+wasm-bindgen = "=0.2.130"
 
 [profile.release]
 opt-level = 3
