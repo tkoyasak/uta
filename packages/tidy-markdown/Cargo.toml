@@ -6,7 +6,7 @@ rust-version.workspace = true
 edition.workspace = true
 license.workspace = true
 repository.workspace = true
-description = ""
+description = "tidy's Markdown formatter built to wasm for the entry editor"
 
 [lib]
 crate-type = ["cdylib"]
