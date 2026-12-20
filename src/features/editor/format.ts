@@ -1,17 +1,10 @@
-import { createStreaming } from "@dprint/formatter";
-import type { Formatter } from "@dprint/formatter";
-import wasmUrl from "@dprint/markdown/plugin.wasm?url";
+import { loadFormatter } from "tidy-markdown";
+import type { MarkdownFormatter } from "tidy-markdown";
+import wasmUrl from "tidy-markdown/tidy_markdown.wasm?url";
 
-// dprint defaults. They keep intraword `*emphasis*` in Japanese text and, with
-// textWrap "maintain", leave the author's line breaks alone.
-export function configure(formatter: Formatter): Formatter {
-  formatter.setConfig({}, {});
-  return formatter;
-}
-
-// The wasm is ~800KB, so it is fetched after the editor mounts instead of being
-// bundled into the page's start-up path.
-let formatter: Promise<Formatter> | undefined;
+// The wasm is fetched after the editor mounts instead of being bundled into the
+// page's start-up path.
+let formatter: Promise<MarkdownFormatter> | undefined;
 
 /**
  * Starts fetching the wasm so the first format does not wait on the network.
@@ -22,18 +15,16 @@ export function preloadFormatter(): void {
   load().catch(() => {});
 }
 
-function load(): Promise<Formatter> {
-  formatter ??= createStreaming(fetch(wasmUrl))
-    .then(configure)
-    .catch((error: unknown) => {
-      formatter = undefined;
-      throw error;
-    });
+function load(): Promise<MarkdownFormatter> {
+  formatter ??= loadFormatter(fetch(wasmUrl)).catch((error: unknown) => {
+    formatter = undefined;
+    throw error;
+  });
   return formatter;
 }
 
 export async function formatMarkdown(text: string): Promise<string> {
-  return (await load()).formatText({ filePath: "entry.md", fileText: text });
+  return (await load()).format(text);
 }
 
 export interface TextChange {

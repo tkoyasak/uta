@@ -1,8 +1,13 @@
 import { readFileSync } from "node:fs";
-import { createFromBuffer } from "@dprint/formatter";
-import { getPath } from "@dprint/markdown";
+import { createRequire } from "node:module";
+import { loadFormatter } from "tidy-markdown";
 import { describe, expect, it } from "vite-plus/test";
-import { configure, minimalChange } from "../src/features/editor/format";
+import { minimalChange } from "../src/features/editor/format";
+
+const bytes = readFileSync(
+  createRequire(import.meta.url).resolve("tidy-markdown/tidy_markdown.wasm"),
+);
+const wasm = () => new Response(bytes, { headers: { "content-type": "application/wasm" } });
 
 describe("minimalChange", () => {
   it("returns null when the text is unchanged", () => {
@@ -31,13 +36,17 @@ describe("minimalChange", () => {
   });
 });
 
-describe("dprint markdown formatting", () => {
-  it("normalizes a messy Japanese entry and keeps its emphasis", () => {
-    const formatter = configure(createFromBuffer(readFileSync(getPath())));
-    const text = formatter.formatText({
-      filePath: "entry.md",
-      fileText: "#今日\n* 朝\n*   昼\n\n\n\n今日は*楽しい*日。\n",
-    });
-    expect(text).toBe("#今日\n\n- 朝\n- 昼\n\n今日は*楽しい*日。\n");
+describe("markdown formatting", () => {
+  it("normalizes a messy Japanese entry and keeps its emphasis", async () => {
+    const formatter = await loadFormatter(wasm());
+    expect(formatter.format("#今日\n* 朝\n*   昼\n\n\n\n今日は*楽しい*日。\n")).toBe(
+      "#今日\n\n- 朝\n- 昼\n\n今日は*楽しい*日。\n",
+    );
+  });
+
+  it("returns a formatted entry unchanged", async () => {
+    const formatter = await loadFormatter(wasm());
+    const entry = "# 今日\n\n- 朝\n\n今日は*楽しい*日。😀\n";
+    expect(formatter.format(entry)).toBe(entry);
   });
 });

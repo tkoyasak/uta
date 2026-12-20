@@ -65,7 +65,7 @@ function EntryForDate(props: EntryForDateProps) {
     {
       value: "format",
       label: "Format entry",
-      keywords: ["prettify", "dprint"],
+      keywords: ["prettify", "tidy"],
       run: () => void editor?.format(),
     },
   ];

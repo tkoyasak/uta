@@ -1,0 +1,12 @@
+{
+  "name": "tidy-markdown",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./tidy_markdown.wasm": "./tidy_markdown.wasm"
+  },
+  "scripts": {
+    "build": "cargo build --release --target wasm32-unknown-unknown && cp target/wasm32-unknown-unknown/release/tidy_markdown.wasm ."
+  }
+}
