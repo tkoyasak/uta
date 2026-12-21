@@ -14,15 +14,15 @@ importers:
       cf:
         specifier: 1.1.0
         version: 1.1.0(@types/node@26.6.12)
-      lib0:
-        specifier: 0.2.121
-        version: 0.2.121
+      hono:
+        specifier: 5.0.2
+        version: 5.0.2
       vite:
         specifier: 8.4.2
         version: 8.4.2(@types/node@26.6.12)
-      y-protocols:
-        specifier: 1.0.7
-        version: 1.0.7(yjs@13.6.33)
+      y-durableobjects:
+        specifier: 2.1.0
+        version: 2.1.0(hono@5.0.2)
       y-websocket:
         specifier: 3.1.0
         version: 3.1.0(yjs@13.6.33)
@@ -426,6 +426,10 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
+  hono@5.0.2:
+    resolution: {integrity: sha512-vaAqPgcBs82Oe037YZbFX8gzufCZ6iUQWuRRbAdOI1Gw2CWXaJ0Ytdi0BAFyiKfMn6t7HimkOWtpldE9ne547w==}
+    engines: {node: '>=22.12.0'}
+
   isomorphic.js@0.2.5:
     resolution: {integrity: sha512-PIeMbHqMt4DnUP3MA/Flc0HElYjMXArsw1qwJZcm9sqR8mq3l8NYizFMty0pWwE/tzIGH3EKK5+jes5mAr85yw==}
 
@@ -649,6 +653,11 @@ packages:
         optional: true
       utf-8-validate:
         optional: true
+
+  y-durableobjects@2.1.0:
+    resolution: {integrity: sha512-q/4YciJJdbcQZcAomEN6NuGDvRlLda6DCtkZAc637nqHNOs6d/q6omRd30EsGGO4OW38wZpfZxwK//x/K6ecuQ==}
+    peerDependencies:
+      hono: '>=4.3'
 
   y-protocols@1.0.7:
     resolution: {integrity: sha512-YSVsLoXxO67J6eE/nV4AtFtT3QEotZf5sK5BHxFBXso7VDUT3Tx07IfA6hsu5Q5OmBdMkQVmFZ9QOA7fikWvnw==}
@@ -962,6 +971,8 @@ snapshots:
   fsevents@2.3.3:
     optional: true
 
+  hono@5.0.2: {}
+
   isomorphic.js@0.2.5: {}
 
   kleur@4.1.5: {}
@@ -1150,6 +1161,13 @@ snapshots:
       '@cloudflare/workerd-windows-64': 1.20261208.1
 
   ws@8.23.1: {}
+
+  y-durableobjects@2.1.0(hono@5.0.2):
+    dependencies:
+      hono: 5.0.2
+      lib0: 0.2.121
+      y-protocols: 1.0.7(yjs@13.6.33)
+      yjs: 13.6.33
 
   y-protocols@1.0.7(yjs@13.6.33):
     dependencies:

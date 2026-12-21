@@ -33,14 +33,14 @@ what failed in the earlier two.
 
 Keep each entry as a Yjs document, persisted on the device with `y-indexeddb`,
 bound to the editor with `y-codemirror.next`, and synced with Yjs's
-`y-websocket` client to one Durable Object per date. That Durable Object
-speaks the same protocol through `y-protocols`, stores every update, and
-writes the plain text to D1, which stays the read model for search, the
-calendar, history and export.
+`y-websocket` client to one Durable Object per date. That Durable Object is a
+subclass of `y-durableobjects`' `YDurableObjects`, reached through its Hono
+route, and writes the plain text to D1, which stays the read model for search,
+the calendar, history and export.
 
-Every piece that merges text is a published Yjs library. Uta's own code relays
-and stores the protocol's messages, 81 lines in the prototype, and writes the
-plain-text side: the D1 rows, the history and the export. The snapshot design
+Every piece that merges, relays or stores text is a published library. Uta's
+own code adds the stored acknowledgement, the seeding, and the plain-text side:
+the D1 rows, the history and the export. The snapshot design
 needed its own sync protocol, and the review of that protocol found two holes
 that show up in everyday use: one loses keystrokes, and one asks the user to
 choose between two versions of their own text (see [Review](#review)). A CRDT has
@@ -78,9 +78,9 @@ On the device:
 
 On the server:
 
-- One Durable Object per date, named by the date. Its SQLite storage holds
-  the document's updates, one row each, compacted into one row past 500. Those
-  rows are the source of truth.
+- One Durable Object per date, named by the date. `y-durableobjects` keeps
+  the document's updates in its SQLite storage and rewrites them as one row
+  about every 256 KiB of changes. Those rows are the source of truth.
 - D1, written only by those Durable Objects:
 
 ```sql
@@ -143,21 +143,28 @@ create table entry_versions (
   sentence, the device's own wording is in `entry_versions` (requirement 5).
 - Stored acknowledgement: the Yjs sync protocol does not acknowledge updates,
   so the device asks. Once the provider reports `synced`, the device requests
-  `/sync/<date>/stored` over HTTP, and the Durable Object answers with its
-  state vector. When that vector covers the device's, the date leaves the set
-  of unstored edits. Until then eviction keeps it, and the next sync sends
-  whatever the server lacks.
-- The answer never claims an update that a crash could lose. The Durable
-  Object writes each update to SQLite synchronously as it applies it, and the
+  `/sync/<date>/stored` over HTTP, and the Worker calls the Durable Object's
+  `storedVector()` RPC method, which answers with the state vector in memory.
+  When that vector covers the device's, the date leaves the set of unstored
+  edits. Until then eviction keeps it, and the next sync sends whatever the
+  server lacks.
+- The answer must never claim an update that a crash could lose, so the class
+  passes `flushInterval: 0`. `y-durableobjects` then writes each update to
+  SQLite in a microtask, before the Durable Object takes its next event, and
+  the
   [output gate](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/#understand-how-input-and-output-gates-work)
-  holds every reply until that write is durable, so the state
-  vector in memory is the stored one. The request travels apart from the
-  socket, so it can arrive before the updates. That only means asking again.
-- Measured locally with `vite dev` (see [Review](#review)): 300 bursts of
-  edits were each covered on the first ask, and 50 reconnects that each carried
-  20 offline edits were all covered. An edit made after disconnecting was never
-  covered. After 1,200 acknowledged edits and a server restart, a fresh
-  document synced the same text.
+  holds the answer until that write is durable. The default, 1000, collects
+  updates for up to a second, and its README says a crash loses them. The
+  request travels apart from the socket, so it can arrive before the updates.
+  That only means asking again.
+- Measured locally with `vite dev` (see [Review](#review)):
+  - 300 bursts of edits were each covered on the first ask.
+  - 50 reconnects that each carried 20 offline edits were all covered. An
+    edit made after disconnecting was never covered.
+  - The server was killed with `SIGKILL` while a client kept editing and
+    asking. With `flushInterval: 0`, every acknowledged edit was there after
+    the restart, in 7 of 7 runs. With the default, acknowledged edits were
+    missing in 7 of 7 runs, from 106 to 278 characters each time.
 - Login: Cloudflare Access sessions last one month (see
   [auth](../agents/auth.md)). The service worker serves the shell from cache,
   so the user never passes through the Access login page while the session
@@ -167,21 +174,23 @@ create table entry_versions (
 ## Server
 
 ```ts
-class EntryDocument extends DurableObject {
-  // constructor: apply the stored updates, or for a date with an old D1 body
-  //   and no updates, insert the body with clientID 0
-  // on each update: store it, broadcast it, and set an alarm if none is set
-  // fetch: accept the socket and send sync step 1, or answer /stored
-  // webSocketMessage: readSyncMessage, and reply when it wrote a reply
+class EntryDocument extends YDurableObjects<Env> {
+  // constructor: super(state, env, { flushInterval: 0 })
+  // onStart: super.onStart(), then for a date with an old D1 body and no
+  //   stored updates, apply that body inserted with clientID 0, then listen
+  //   to document updates to set an alarm if none is set
+  // storedVector: the state vector in memory
   // alarm: upsert or delete the entries row, append a server version when due
 }
 ```
 
-- Routing: with `cloudflare.config.ts`, a Worker reaches its own Durable
-  Object classes through `ctx.exports`, so the Worker forwards `/sync/<date>`
-  to `ctx.exports.EntryDocument.getByName(date)`.
-- Awareness, the protocol's messages about other users' cursors, has no use
-  with one author, so the Durable Object ignores it.
+- Routing: `src/server.ts`, TanStack Start's own server entry, exports the
+  class and sends `/sync/*` to a Hono app and everything else to TanStack's
+  handler. The Hono app mounts `yRoute` at `/sync` and a `GET
+  /sync/:date/stored` that calls `storedVector()`. `yRoute` takes the namespace
+  from `env`, while `cloudflare.config.ts` exposes a Worker's own classes
+  through `ctx.exports`, so the entry adds `ctx.exports.EntryDocument` to the
+  `env` it hands to Hono.
 - Seeding: a date that has a D1 body but no stored state gets that body,
   inserted by a document whose `clientID` is 0. Two seeds of the same body are
   then the same Yjs items, so a seed repeated after a crash merges into one
@@ -237,14 +246,15 @@ designs run.
 
 ## Alternatives considered
 
-| Design                                                   | Why not here                                                                                                                                                                                                      |
-| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `y-partyserver` for the server and the provider          | No commits since 2026-08-03 and no release since 2026-04-24. Its room routing needed a wrapper for `ctx.exports`, and its debounced save forced the stored acknowledgement through a custom message on the socket |
-| Linear history of snapshots, sentence merge (2nd design) | Asks when both devices changed the same sentence, but needs its own sync protocol, and the review found that protocol losing and garbling text                                                                    |
-| Loro document per entry                                  | Non-interleaving and branches help several authors, not one. Costs a 987 KB gzipped wasm (measured)                                                                                                               |
-| Character IDs with server reconciliation (Weidner 2025)  | Needs the server for every edit, so offline editing becomes long reconciliation                                                                                                                                   |
-| Server as source of truth with a version check           | Fixes lost updates but not offline writing, and turns every divergence into a dialog                                                                                                                              |
-| Revision graph where any device merges (1st design)      | Two devices can resolve one conflict differently, and several common ancestors need a rule                                                                                                                        |
+| Design                                                   | Why not here                                                                                                                                                                                                                                |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Own Durable Object on `y-protocols`                      | Worked: an 81-line prototype passed the burst, reconnect and restart tests (commit `b33fc1c4`), but not the later `SIGKILL` test, which it never ran. Not chosen so that Uta relies on a published server rather than its own protocol code |
+| `y-partyserver` for the server and the provider          | No commits since 2026-08-03 and no release since 2026-04-24. Its room routing needed a wrapper for `ctx.exports`, and its debounced save forced the stored acknowledgement through a custom message on the socket                           |
+| Linear history of snapshots, sentence merge (2nd design) | Asks when both devices changed the same sentence, but needs its own sync protocol, and the review found that protocol losing and garbling text                                                                                              |
+| Loro document per entry                                  | Non-interleaving and branches help several authors, not one. Costs a 987 KB gzipped wasm (measured)                                                                                                                                         |
+| Character IDs with server reconciliation (Weidner 2025)  | Needs the server for every edit, so offline editing becomes long reconciliation                                                                                                                                                             |
+| Server as source of truth with a version check           | Fixes lost updates but not offline writing, and turns every divergence into a dialog                                                                                                                                                        |
+| Revision graph where any device merges (1st design)      | Two devices can resolve one conflict differently, and several common ancestors need a rule                                                                                                                                                  |
 
 ## Risks and open questions
 
@@ -259,6 +269,17 @@ designs run.
   request with `Cookie: CF_Authorization=` and the token from
   `vpx cf access token`, and expect the Worker's answer rather than a redirect
   to the Access login page.
+- `y-durableobjects` 2.0.0 and 2.1.0 came out on 2026-12-16, after no release
+  since 1.0.5 in 2025-08, and one person maintains it. The prototype pins
+  2.1.0, installed with a one-time `minimumReleaseAgeExclude` because it was
+  younger than the 7-day minimum release age. The Durable Object follows the
+  y-websocket protocol, so the own-server prototype at commit `b33fc1c4` can
+  replace it without touching the device.
+- `flushInterval: 0` writes one row for each update, where the default
+  batches a second of typing into one row. Cloudflare bills SQLite rows
+  written, so a day of typing costs more rows (not measured). The stored
+  acknowledgement depends on it, so keep it unless the acknowledgement
+  changes.
 - Formatting on both devices while they are apart can insert the same text
   twice, such as a blank line, because a CRDT keeps both insertions. The next
   format removes it (inferred).
@@ -277,9 +298,11 @@ The prototypes behind every number in this document are in
 `vp install -- --ignore-workspace` in that folder. `node yjscases.mjs` and
 `node yjsseed.mjs` check this design. The stored acknowledgement runs in
 `ack/`, its own package: install it the same way and start `vpx vite dev
---port 5191`. Then run `node bursts.mjs 300`, `node offline.mjs 50` and `node
-durable.mjs write <file>`, restart the server, and run `node durable.mjs check
-<file>`. `node sentcheck.mjs`, `node linsim.mjs`
+--port 5191`. Then run `node bursts.mjs 300` and `node offline.mjs 50`. For
+the crash test, run `node durable.mjs write <file>`, kill the server's
+`workerd` with `SIGKILL` a few seconds later, restart it, and run `node
+durable.mjs check <file>`. `SYNC_PATH=batched` runs the same tests against the
+default `flushInterval`. `node sentcheck.mjs`, `node linsim.mjs`
 and `node compare/run.mjs` belong to the second design: its sentence merge,
 its simulator and its library comparison. The second design's full text is in
 the history of this file, up to commit `c2deedd`.

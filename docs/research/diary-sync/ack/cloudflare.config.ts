@@ -9,6 +9,7 @@ export default defineConfig({
     exports: {
       default: exports.worker({}),
       EntryDocument: exports.durableObject({ storage: "sqlite" }),
+      BatchedDocument: exports.durableObject({ storage: "sqlite" }),
     },
   },
 });
