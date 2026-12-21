@@ -90,39 +90,3 @@ export const EVICT_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 export function isEvictable(opened: number, now: number): boolean {
   return now - opened >= EVICT_AFTER_MS;
 }
-
-const DRAFT = "uta:draft:";
-
-const StoredDraft = type("string.json.parse").to({ body: "string" });
-
-export function draftsOnDevice(): Map<string, string> {
-  const drafts = new Map<string, string>();
-  for (let index = 0; index < localStorage.length; index += 1) {
-    const key = localStorage.key(index);
-    if (key?.startsWith(DRAFT)) {
-      const draft = StoredDraft(localStorage.getItem(key));
-      // oxlint-disable-next-line @nkzw/no-instanceof -- ArkType documents `instanceof type.errors` as the check for a failed call.
-      if (!(draft instanceof type.errors)) {
-        drafts.set(key.slice(DRAFT.length), draft.body);
-      }
-    }
-  }
-  return drafts;
-}
-
-export function clearDraft(date: string): void {
-  localStorage.removeItem(DRAFT + date);
-}
-
-// A draft's base is unknown, so it is appended instead of applied as an edit, which could undo
-// another device's later changes.
-export function draftAddition(body: string, draft: string): string | null {
-  if (draft.trim() === "" || body === draft) {
-    return null;
-  }
-  if (body === "") {
-    return draft;
-  }
-  const blankLine = body.endsWith("\n\n") ? "" : body.endsWith("\n") ? "\n" : "\n\n";
-  return blankLine + draft;
-}

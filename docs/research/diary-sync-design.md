@@ -256,26 +256,15 @@ offline, duplicated and reordered messages, and Durable Object restarts:
 
 ## Moving from the current app
 
-Uta has one user, so it switches in one step, with no period where both
-designs run.
+The old app was never deployed, so no device on `uta.tkoyasak.dev` holds its
+drafts and no old client saves through `saveEntryBody`. The first deploy ships
+this design as the app's first version.
 
-- No data moves at the switch. Each date's Durable Object seeds itself from
-  the D1 body on its first load.
+- No data moves. Each date's Durable Object seeds itself from the D1 body on
+  its first load.
 - The same change removes `saveEntryBody`, `createAutosave`, the `localStorage`
-  draft, its restore dialog and the route's `gcTime: 0`.
-- Text typed before the switch but never saved is kept (requirement 1). On its
-  first start the new client reads each `uta:draft:<date>` key. A draft whose
-  body differs from the synced text is appended after a blank line, then the
-  key is deleted, and the date's unstored edits carry the text to the server.
-  One tab at a time picks up drafts, under the `uta:drafts` Web Lock. The draft's base is unknown, so applying it as an edit could
-  undo the other device's later changes. Appending loses nothing, and the user
-  removes the duplicate.
-- Ship the server and the new client together. While the old editor still
-  saves through `saveEntryBody`, a date whose Durable Object has already
-  loaded never sees those saves, and its next alarm writes the older body
-  back over them.
-- Close tabs of the old app before deploying. An old tab keeps writing drafts
-  after its saves start failing, and each one would be appended again.
+  draft, its restore dialog and the route's `gcTime: 0`. Nothing picks up old
+  drafts: they exist only on development origins.
 
 ## Alternatives considered
 
@@ -377,4 +366,3 @@ to any offline design and are handled above.
 | Choosing one whole version at a conflict dropped the other side's edits to other sentences (measured)        | Conflicts resolved per entry, not per region                                               | No conflict choice                         |
 | A date the server took as future had no answer, so a device clock slightly ahead looped at midnight          | Only "accepted" and "stale" answers                                                        | The server allows tomorrow                 |
 | A lapsed Access session looked like being offline                                                            | The cached shell never meets the Access login page                                         | "Log in again" state                       |
-| Leftover drafts at the switch could undo the other device's later edits                                      | A draft's base is unknown                                                                  | Drafts are appended                        |
