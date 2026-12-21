@@ -6,6 +6,7 @@ import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
 import solid from "@solidjs/vite-plugin";
 import reylo from "reylo/vite";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import { serviceWorker } from "./sw/plugin";
 
 // tsrs runs content mappers (reylo's .sql imports) only with this; oxlint gives it no flag.
 process.env.TSRS_LINT_RUN_EXTERNAL_CODE = "1";
@@ -33,6 +34,7 @@ export default defineConfig({
           tanstackStart({ spa: { enabled: true } }),
           solid({ ssr: true }),
           precompile.vite({ prune: false }),
+          serviceWorker(),
         ],
   ),
   test: { include: ["tests/**/*.test.ts"] },

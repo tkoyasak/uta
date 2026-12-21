@@ -51,6 +51,13 @@ shell without the network. TanStack Start's SPA mode gives the shell under
 `vite dev`. For a build, `vite.config.ts` defines `process.env.TSS_SHELL` for
 the Worker, which SPA mode leaves unset there.
 
+`sw/plugin.ts` writes the service worker into a build from `sw/sw.js` and
+the list of the build's files. The worker caches those files and the shell
+when it installs. It asks the network first for a page, so a lapsed Access
+session reaches the login page, and serves the shell when the network fails.
+It registers only in a build, so testing it needs `vpr build` and
+`vp preview`.
+
 ## Styling
 
 - ui-sdk is unstyled. Plain CSS styles it, keyed on ui-sdk's `data-*` state

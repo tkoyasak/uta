@@ -133,6 +133,7 @@ create table entry_versions (
 - Views: the calendar dots read the index plus the dates with unstored edits
   whose text is not whitespace only. Search asks D1, so it needs the network.
 - App shell: a service worker caches the app, so it opens without a network.
+  It asks the network first for a page and falls back to the cached shell.
   "Today" is computed on the device in `Asia/Tokyo`.
 
 ## Sync
@@ -174,9 +175,9 @@ create table entry_versions (
   - Against the app itself, a deletion made offline was not stored until the
     device reconnected (`ack/app-check.mjs`).
 - Login: Cloudflare Access sessions last one month (see
-  [auth](../agents/auth.md)). The service worker serves the shell from cache,
-  so the user never passes through the Access login page while the session
-  lapses. A socket or request that Access refuses must show a "log in again"
+  [auth](../agents/auth.md)). Opening the app online reaches Access, which
+  sends a lapsed session to its login page. A tab already open never does,
+  so a socket or request that Access refuses must show a "log in again"
   state, not look like being offline.
 
 ## Server

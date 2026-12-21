@@ -3,6 +3,7 @@ import { TanStackDevtools } from "@tanstack/solid-devtools";
 import { hotkeysDevtoolsPlugin } from "@tanstack/solid-hotkeys-devtools";
 import { HeadContent, Scripts, createRootRoute } from "@tanstack/solid-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/solid-router-devtools";
+import { onSettled } from "solid-js";
 import appCss from "../styles/global.css?url";
 
 export const Route = createRootRoute({
@@ -25,6 +26,12 @@ export const Route = createRootRoute({
 });
 
 function RootDocument(props: { children: JSX.Element }) {
+  // Under vite dev the worker would serve stale modules over hot reloads.
+  onSettled(() => {
+    if (import.meta.env.PROD) {
+      void navigator.serviceWorker.register("/sw.js");
+    }
+  });
   return (
     <html lang="ja">
       <head>
