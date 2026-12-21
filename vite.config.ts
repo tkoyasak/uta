@@ -16,6 +16,9 @@ export default defineConfig({
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
   environments: {
     ssr: {
+      // SPA mode sets this only under vite dev, and the prerender's shell header never reaches workerd,
+      // so a built Worker would render each date with its loader data instead of one shell.
+      define: { "process.env.TSS_SHELL": JSON.stringify("true") },
       optimizeDeps: { include: ["@solidjs/web"] },
     },
   },
@@ -27,7 +30,7 @@ export default defineConfig({
           devtools(),
           reylo(),
           cloudflare({ viteEnvironment: { name: "ssr" } }),
-          tanstackStart(),
+          tanstackStart({ spa: { enabled: true } }),
           solid({ ssr: true }),
           precompile.vite({ prune: false }),
         ],
@@ -66,7 +69,7 @@ export default defineConfig({
     overrides: [
       {
         // TanStack Router redirects by throwing `redirect()`, which is not an Error.
-        files: ["src/entities/*/*.functions.ts"],
+        files: ["src/entities/*/*.functions.ts", "src/routes/*.tsx"],
         rules: { "typescript/only-throw-error": "off" },
       },
       {

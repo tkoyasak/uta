@@ -42,12 +42,20 @@ The file suffix says where the code runs.
   schemas live here because `@ark/aot` can't precompile a definition inside a
   module TanStack Start rewrites (`*.functions.ts`).
 
+## Rendering
+
+The Worker answers every page with the same shell: the root route, without
+any route's content or loader data. Routes, their loaders and their redirects
+run on the device, so that a service worker can open any date from one cached
+shell without the network. TanStack Start's SPA mode gives the shell under
+`vite dev`. For a build, `vite.config.ts` defines `process.env.TSS_SHELL` for
+the Worker, which SPA mode leaves unset there.
+
 ## Styling
 
 - ui-sdk is unstyled. Plain CSS styles it, keyed on ui-sdk's `data-*` state
-  attributes. Each component imports its own `.css` file next to it;
-  TanStack Start puts a route's CSS in the server-rendered page, so there is
-  no flash of unstyled content.
+  attributes. Each component imports its own `.css` file next to it, and
+  the route's chunk loads that CSS before the route renders.
 - `src/styles/global.css` holds what every layer shares: the tokens as custom
   properties (dark mode through `light-dark()`), the page defaults and the
   `button` classes. The root route links it with `?url`.

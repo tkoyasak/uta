@@ -1,17 +1,23 @@
-import { createFileRoute, useNavigate } from "@tanstack/solid-router";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/solid-router";
 import { useServerFn } from "@tanstack/solid-start";
 import { Show } from "solid-js";
-import { loadEntryPage, searchEntryBodies } from "../entities/entries/entries.functions";
+import { searchEntryBodies } from "../entities/entries/entries.functions";
 import { CalendarPopup } from "../features/calendar/CalendarPopup";
 import { EntryEditor } from "../features/editor/EntryEditor";
 import type { EditorHandle } from "../features/editor/MarkdownEditor";
 import { CommandPalette } from "../features/palette/CommandPalette";
 import type { PaletteCommand } from "../features/palette/palette";
-import { formatEntryDate } from "../libraries/date";
+import { formatEntryDate, isOpenableDate, todayIn } from "../libraries/date";
 import "./$date.css";
 
 export const Route = createFileRoute("/$date")({
-  loader: ({ params }) => loadEntryPage({ data: params.date }),
+  loader: ({ params }) => {
+    const today = todayIn();
+    if (!isOpenableDate(params.date, today)) {
+      throw redirect({ to: "/$date", params: { date: today } });
+    }
+    return { date: params.date, today };
+  },
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `Uta – ${loaderData.date}` : "Uta" }],
   }),

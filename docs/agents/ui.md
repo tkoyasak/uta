@@ -4,7 +4,7 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
 
 ## Routes
 
-- `/` → redirect to today's entry page (`Asia/Tokyo`).
+- `/` → redirect to today's entry page (`Asia/Tokyo`, by the device's clock).
 - `/$date` (`YYYY-MM-DD`) → the entry page for that date. Malformed or future
   dates redirect to today.
 

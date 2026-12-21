@@ -1,6 +1,8 @@
-import { createFileRoute } from "@tanstack/solid-router";
-import { redirectToToday } from "../entities/entries/entries.functions";
+import { createFileRoute, redirect } from "@tanstack/solid-router";
+import { todayIn } from "../libraries/date";
 
 export const Route = createFileRoute("/")({
-  loader: () => redirectToToday(),
+  beforeLoad: () => {
+    throw redirect({ to: "/$date", params: { date: todayIn() } });
+  },
 });
