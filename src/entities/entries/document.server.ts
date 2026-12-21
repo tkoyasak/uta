@@ -54,7 +54,17 @@ export class EntryDocument extends YDurableObjects<{ Bindings: Env }> {
     }
   }
 
+  // D1 calls do not hold the input gate, so an alarm and the last close would otherwise interleave:
+  // both would record the same version, and an older body could reach D1 last.
+  private writing: Promise<void> = Promise.resolve();
+
   private async writeEntry(closing: boolean): Promise<void> {
+    const write = this.writing.then(async () => this.writeBody(closing));
+    this.writing = write.catch(() => undefined);
+    await write;
+  }
+
+  private async writeBody(closing: boolean): Promise<void> {
     const date = this.date();
     const body = this.doc.getText(BODY_TEXT).toString();
     const now = new Date();

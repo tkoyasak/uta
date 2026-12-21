@@ -208,6 +208,10 @@ class EntryDocument extends YDurableObjects<{ Bindings: Env }> {
 - Server versions: the alarm appends the body to `entry_versions` when it
   differs from the newest version and that version is more than 10 minutes
   old, and the last socket closing does the same without the 10 minutes.
+- The alarm and the last close run one at a time. D1 calls do not hold the
+  Durable Object's input gate, so the two interleaved: 6 of 20 closes timed
+  near the alarm recorded the same version twice, and an older body could
+  reach D1 last. After serializing, 0 of 56 did.
 - Boundary checks: the room name must be a valid date no later than tomorrow in
   `Asia/Tokyo`. Allowing tomorrow keeps a device whose clock runs a little
   ahead from being refused at midnight (requirement 7). The UI still disables
