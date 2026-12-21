@@ -28,10 +28,10 @@ export async function probeSession(): Promise<void> {
     return;
   }
   lastProbe = Date.now();
-  try {
-    const response = await fetch(`/sync/${todayIn()}/stored`, { redirect: "manual" });
+  const response = await fetch(`/sync/${todayIn()}/stored`, { redirect: "manual" }).catch(
+    () => null,
+  );
+  if (response !== null) {
     setSession(sessionOf(response));
-  } catch {
-    // No network: that says nothing about the session.
   }
 }

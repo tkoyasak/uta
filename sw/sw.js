@@ -1,5 +1,5 @@
-const ASSETS = self.__ASSETS__;
-const CACHE = `uta-${self.__VERSION__}`;
+const ASSETS = BUILD_ASSETS;
+const CACHE = `uta-${BUILD_VERSION}`;
 const SHELL = "/_shell";
 
 self.addEventListener("install", (event) => {

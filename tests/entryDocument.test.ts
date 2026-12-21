@@ -7,7 +7,7 @@ const opening: Opening = {
   hasCopy: false,
   synced: false,
   unreachable: false,
-  indexed: false,
+  index: "unlisted",
 };
 
 describe("isEditable", () => {
@@ -29,7 +29,11 @@ describe("isEditable", () => {
   });
 
   it("keeps an indexed date, or one the device has never had an index for, waiting for the server", () => {
-    expect(isEditable({ ...opening, loaded: true, unreachable: true, indexed: true })).toBe(false);
-    expect(isEditable({ ...opening, loaded: true, unreachable: true, indexed: null })).toBe(false);
+    expect(isEditable({ ...opening, loaded: true, unreachable: true, index: "listed" })).toBe(
+      false,
+    );
+    expect(
+      isEditable({ ...opening, loaded: true, unreachable: true, index: "never-fetched" }),
+    ).toBe(false);
   });
 });

@@ -75,6 +75,11 @@ export default defineConfig({
         rules: { "typescript/only-throw-error": "off" },
       },
       {
+        // sw/plugin.ts writes these into the worker at build time.
+        files: ["sw/sw.js"],
+        globals: { BUILD_ASSETS: "readonly", BUILD_VERSION: "readonly" },
+      },
+      {
         // Research prototypes are scripts whose output is the result.
         files: ["docs/research/**/*.mjs"],
         rules: { "no-console": "off" },

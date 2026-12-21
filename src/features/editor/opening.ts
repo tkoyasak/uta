@@ -3,7 +3,7 @@ export interface Opening {
   hasCopy: boolean;
   synced: boolean;
   unreachable: boolean;
-  indexed: boolean | null;
+  index: "listed" | "unlisted" | "never-fetched";
 }
 
 // Typing into a document that lacks the server's text would put the new text beside that text
@@ -15,5 +15,5 @@ export function isEditable(opening: Opening): boolean {
   if (!opening.loaded) {
     return false;
   }
-  return opening.hasCopy || (opening.unreachable && opening.indexed === false);
+  return opening.hasCopy || (opening.unreachable && opening.index === "unlisted");
 }

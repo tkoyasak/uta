@@ -12,7 +12,7 @@ export function attachEntryDocument(date: string, doc: Doc, onEditable: () => vo
     hasCopy: false,
     synced: false,
     unreachable: false,
-    indexed: index && index.has(date),
+    index: index === null ? "never-fetched" : index.has(date) ? "listed" : "unlisted",
   };
   const settle = () => {
     if (isEditable(opening)) {

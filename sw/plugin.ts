@@ -16,8 +16,8 @@ export function serviceWorker(): Plugin {
         .sort();
       const version = createHash("sha256").update(assets.join("\n")).digest("hex").slice(0, 16);
       const source = readFileSync(new URL("sw.js", import.meta.url), "utf8")
-        .replace("self.__ASSETS__", JSON.stringify(assets))
-        .replace("self.__VERSION__", JSON.stringify(version));
+        .replace("BUILD_ASSETS", JSON.stringify(assets))
+        .replace("BUILD_VERSION", JSON.stringify(version));
       this.emitFile({ type: "asset", fileName: "sw.js", source });
     },
   };
