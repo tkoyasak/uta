@@ -256,6 +256,10 @@ designs run.
   key is deleted. The draft's base is unknown, so applying it as an edit could
   undo the other device's later changes. Appending loses nothing, and the user
   removes the duplicate.
+- Ship the server and the new client together. While the old editor still
+  saves through `saveEntryBody`, a date whose Durable Object has already
+  loaded never sees those saves, and its next alarm writes the older body
+  back over them.
 - Close tabs of the old app before deploying. An old tab keeps writing drafts
   after its saves start failing, and each one would be appended again.
 
