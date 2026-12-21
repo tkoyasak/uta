@@ -52,9 +52,10 @@ const upgradeStatus = (path, headers) =>
 const results = [];
 const check = (name, ok, detail = "") => results.push(`${ok ? "ok  " : "FAIL"} ${name} ${detail}`);
 
-const unseenDay = 1 + Math.floor(Math.random() * 27);
-const seeded = `2025-01-${String(unseenDay).padStart(2, "0")}`;
-const typed = `2025-02-${String(unseenDay).padStart(2, "0")}`;
+// Durable Objects keep their documents across runs, so each run draws days from a thousand years.
+const firstDay = Date.UTC(1000, 0, 1) + Math.floor(Math.random() * 365_000) * 86_400e3;
+const seeded = new Date(firstDay).toISOString().slice(0, 10);
+const typed = new Date(firstDay + 86_400e3).toISOString().slice(0, 10);
 const crossSite = { "sec-fetch-site": "cross-site", origin: "https://evil.example" };
 
 check("rooms is refused", (await status("/sync/rooms/stored")) === 404);
