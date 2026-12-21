@@ -1,0 +1,12 @@
+[package]
+name = "diffymerge"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Standalone: not a member of the repository's Cargo workspace.
+[workspace]
+
+[dependencies]
+diffy = "=0.5.2"
+serde_json = "1"

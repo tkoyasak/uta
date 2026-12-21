@@ -69,6 +69,11 @@ export default defineConfig({
         files: ["src/entities/*/*.functions.ts"],
         rules: { "typescript/only-throw-error": "off" },
       },
+      {
+        // Research prototypes are scripts whose output is the result.
+        files: ["docs/research/**/*.mjs"],
+        rules: { "no-console": "off" },
+      },
     ],
     options: {
       typeAware: true,

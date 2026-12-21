@@ -1,0 +1,16 @@
+{
+  "name": "diary-sync-prototypes",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@jest/diff-sequences": "30.5.0",
+    "@sanity/diff-match-patch": "3.2.1",
+    "diff": "9.0.0",
+    "diff-match-patch": "1.0.5",
+    "diff3": "0.0.4",
+    "fast-array-diff": "1.1.0",
+    "fast-myers-diff": "3.2.0",
+    "node-diff3": "4.0.0",
+    "three-way-merge": "0.1.0"
+  }
+}
