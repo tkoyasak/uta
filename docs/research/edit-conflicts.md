@@ -107,6 +107,101 @@ Uta's scope rules out offline use and sync, which is the problem CRDTs solve;
 adopting one would mean storing CRDT state instead of the plain body that
 search and D1 Time Travel rely on.
 
+## Since 2024
+
+The field moved in three directions: cheaper merging of long-diverged copies,
+simpler designs for apps that have a central server anyway, and treating
+divergence as branching that people review.
+
+### Merging long divergence cheaply
+
+Eg-walker stores the edit history as plain index-based operations, like OT,
+and builds a temporary CRDT only for the part of the history where branches
+diverged, discarding it after the merge. The paper reports that the best CRDTs
+use more than ten times the memory of OT to view and edit a document, and that
+OT is slow to merge branches that diverged far
+([Gentle and Kleppmann, EuroSys 2025](https://arxiv.org/abs/2409.14252)).
+A Japanese walkthrough from OT through RGA to Eg-walker, with a MoonBit
+implementation sketch, is
+[MoonBit_JP, 2026-01-26](https://zenn.dev/moonbitlang/articles/463d2abd94ce8e).
+
+Libraries followed:
+
+- Loro reached 1.0 in October 2024 with a stable encoding and version-control
+  features (checkout, forks, shallow snapshots)
+  ([Loro 1.0](https://loro.dev/blog/v1.0)). It combines a Fugue-based CRDT
+  core with Eg-walker-inspired techniques, and its authors note that it is not
+  the paper's algorithm as such. `loro-crdt` is at 1.13 in December 2026.
+  Lomo is a MoonBit port that keeps Loro's binary format (per the MoonBit_JP
+  article).
+- Automerge 3.0 (July 2025) keeps the compressed history format in memory
+  while a document is open: pasting Moby Dick took 700 MB in Automerge 2 and
+  1.3 MB in Automerge 3, with the same file format as before
+  ([Automerge 3.0](https://automerge.org/blog/automerge-3/)).
+- Fugue defines maximal non-interleaving, so two passages typed concurrently
+  at one position do not come out character-interleaved
+  ([TPDS, November 2025](https://arxiv.org/abs/2305.00583)). Loro builds on it.
+- ESBT bounds the growth of position identifiers in long, highly concurrent
+  sessions with an extended Stern-Brocot tree
+  ([arXiv 2607.28101, July 2026](https://arxiv.org/abs/2607.28101)).
+
+### Simpler designs when a server exists
+
+Weidner argues that an app with a central server does not need a CRDT or OT.
+Give every character an immutable ID. Clients send "insert these characters,
+with these new IDs, after character X" and "delete character X". The server
+applies operations literally in arrival order and keeps deleted characters as
+tombstones so late references still resolve. A client with unacknowledged
+edits undoes them, applies the server's operations, and redoes its own
+("server reconciliation"); a simpler client waits for acknowledgement before
+accepting remote edits
+([Collaborative Text Editing without CRDTs or OT, 2025](https://mattweidner.com/2025/05/21/text-without-crdts.html)).
+The server may also refuse or rewrite an operation, which algebraic CRDT and
+OT rules do not allow. The paper version introduces the TypeScript library
+Articulated for compact ID storage and shows that one decentralized variant is
+equivalent to RGA
+([Text Editing with Character IDs, arXiv 2612.25200, October 2026](https://arxiv.org/abs/2612.25200)).
+
+A counterpoint from the OT side: Sun et al. argue that CRDTs follow the same
+general transformation approach as OT, that their operations are not natively
+commutative for text editors, and that most working co-editors use OT
+([CSCW 2020](https://arxiv.org/abs/1905.01302)).
+
+### Divergence as branches
+
+Ink & Switch's Upwelling combines live editing with private drafts merged when
+their author is ready, and stresses reviewing proposed changes
+([Upwelling, 2023](https://www.inkandswitch.com/upwelling/)). Kleppmann notes
+there that most CRDT research assumes concurrency comes from network delay,
+while in Upwelling it also comes from independent branches. Its successor
+Patchwork, built on Automerge, explores lightweight branching, diffs and
+AI-proposed branches for prose
+([Patchwork notebook, 2024](https://www.inkandswitch.com/patchwork/notebook/2024-version-control/)).
+
+### On Cloudflare
+
+Live sync on Workers means one Durable Object per document holding WebSockets.
+`y-partyserver`, maintained in Cloudflare's PartyKit repository, provides a
+Yjs server as a Durable Object with `onLoad` and `onSave` hooks for external
+storage ([README](https://github.com/cloudflare/partykit/blob/main/packages/y-partyserver/README.md)).
+
+### What this changes for Uta
+
+Uta's stale tab is a branch, not a network race: two copies diverge for hours,
+then one saves. That is the case Upwelling describes and the case Eg-walker
+optimizes. It does not change the recommendation below:
+
+- Every algorithm above that merges automatically needs the edit history or
+  per-character IDs. Uta stores only snapshots of the body, so the only merge
+  available without changing storage is a diff3 against the base snapshot.
+- Live sync (Yjs, Loro, OT) would avoid most divergence by keeping both copies
+  connected, at the price of a Durable Object per entry and a body stored as
+  CRDT state or an operation log instead of plain text.
+- If Uta ever needs automatic merging of concurrent edits, Weidner's character
+  IDs with server reconciliation fit its central server best: the server stays
+  in charge, and operations can be checked like the current `SaveEntryInput`.
+  Loro is the choice if offline editing ever comes into scope.
+
 ## Recommendation
 
 Use optimistic concurrency, and resolve a refused save by asking the user.
