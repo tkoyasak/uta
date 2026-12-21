@@ -47,3 +47,5 @@ registries:
 
 runtimeOnFail: ignore
 pmOnFail: ignore
+patchedDependencies:
+  y-durableobjects@2.1.0: patches/y-durableobjects@2.1.0.patch

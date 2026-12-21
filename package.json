@@ -33,8 +33,11 @@
     "@ui-sdk/solid": "0.1.0-beta.25",
     "@uta/tidy-markdown": "workspace:*",
     "arktype": "3.0.6",
+    "hono": "5.0.2",
     "reylo": "0.11.1",
-    "solid-js": "2.0.5"
+    "solid-js": "2.0.5",
+    "y-durableobjects": "2.1.0",
+    "yjs": "13.6.33"
   },
   "devDependencies": {
     "@ark/aot": "3.0.6",

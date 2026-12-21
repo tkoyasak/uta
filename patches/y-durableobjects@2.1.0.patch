@@ -1,0 +1,56 @@
+diff --git a/dist/helpers/upgrade.d.cts b/dist/helpers/upgrade.d.cts
+index 0f6d3e37f5ccf1bc6489e568b58fcaec9d92e89e5683b4c6d16e562f363aee63..9cde05fc8667cdcea5c4c76a97e0c26cad74628bb3828b44bd0e4901069abecb 100644
+--- a/dist/helpers/upgrade.d.cts
++++ b/dist/helpers/upgrade.d.cts
+@@ -1,4 +1,3 @@
+-/// <reference types="@cloudflare/workers-types" />
+ import { Env } from "hono";
+ type Input = {
+   outputFormat: "ws";
+diff --git a/dist/helpers/upgrade.d.ts b/dist/helpers/upgrade.d.ts
+index 0f6d3e37f5ccf1bc6489e568b58fcaec9d92e89e5683b4c6d16e562f363aee63..9cde05fc8667cdcea5c4c76a97e0c26cad74628bb3828b44bd0e4901069abecb 100644
+--- a/dist/helpers/upgrade.d.ts
++++ b/dist/helpers/upgrade.d.ts
+@@ -1,4 +1,3 @@
+-/// <reference types="@cloudflare/workers-types" />
+ import { Env } from "hono";
+ type Input = {
+   outputFormat: "ws";
+diff --git a/dist/index.d.cts b/dist/index.d.cts
+index 4cbd65f25607241ff28abb3825b83ccba50d58c6d065466fad775d40c6d7ab3d..a1a0d613088a17394f558ad18139692852dbdabd58feab7be829573f1794db67 100644
+--- a/dist/index.d.cts
++++ b/dist/index.d.cts
+@@ -1,4 +1,3 @@
+-/// <reference types="@cloudflare/workers-types" />
+ import { Env } from "hono";
+ import { DurableObject } from "cloudflare:workers";
+ import { Awareness } from "y-protocols/awareness";
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 4cbd65f25607241ff28abb3825b83ccba50d58c6d065466fad775d40c6d7ab3d..a1a0d613088a17394f558ad18139692852dbdabd58feab7be829573f1794db67 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,4 +1,3 @@
+-/// <reference types="@cloudflare/workers-types" />
+ import { Env } from "hono";
+ import { DurableObject } from "cloudflare:workers";
+ import { Awareness } from "y-protocols/awareness";
+diff --git a/dist/v1.d.cts b/dist/v1.d.cts
+index 71d58bc7c54012111cfb63d3ceb5f0ff26aa7820d76e26a238c127146100cec5..038a3bb1525dcd11b3e4f1597c6f40778846e392c868dd1adc3d9baac185d10c 100644
+--- a/dist/v1.d.cts
++++ b/dist/v1.d.cts
+@@ -1,5 +1,3 @@
+-/// <reference types="@cloudflare/workers-types" />
+-/// <reference types="@cloudflare/workers-types" />
+ import { Env } from "hono";
+ import { DurableObject } from "cloudflare:workers";
+ import { Awareness } from "y-protocols/awareness";
+diff --git a/dist/v1.d.ts b/dist/v1.d.ts
+index 227290a39b9482a26d6500f34cdb6d26004e724e6f7fa546fb4e9412d3d53d46..e7304dcb0baba6897656cf7e4e99b2316c0ce5bd642d08fe869f7fd7537b483b 100644
+--- a/dist/v1.d.ts
++++ b/dist/v1.d.ts
+@@ -1,5 +1,3 @@
+-/// <reference types="@cloudflare/workers-types" />
+-/// <reference types="@cloudflare/workers-types" />
+ import * as hono_hono_base from "hono/hono-base";
+ import * as hono_utils_http_status from "hono/utils/http-status";
+ import * as hono_types from "hono/types";
