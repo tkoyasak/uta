@@ -9,8 +9,6 @@ import { isSyncableDate, todayIn } from "./libraries/date";
 
 export { EntryDocument } from "./entities/entries/document.server";
 
-// The only HTTP routes besides TanStack Start's: a WebSocket cannot go through a server function,
-// and the two calls beside it serve the same sync client.
 const sync = new Hono();
 
 sync.use("/:date/*", async (c, next) => {
@@ -26,7 +24,7 @@ sync.get("/:date/stored", async (c) =>
 
 sync.post("/:date/versions", async (c) => {
   const body = VersionBody(await c.req.text());
-  // oxlint-disable-next-line @nkzw/no-instanceof -- ArkType's only way to tell errors from data.
+  // oxlint-disable-next-line @nkzw/no-instanceof -- ArkType documents `instanceof type.errors` as the check for a failed call.
   if (body instanceof type.errors) {
     return c.text(body.summary, 400);
   }

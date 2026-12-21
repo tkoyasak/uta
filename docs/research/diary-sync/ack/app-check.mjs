@@ -1,10 +1,14 @@
-// Checks the app's /sync server, not the prototype in this folder. Start the app with
-// `vpr dev --port 5191`, then run `node app-check.mjs <path to the local D1 .sqlite file>`.
 import { execFileSync } from "node:child_process";
 import { Doc } from "yjs";
 import { ackUntilCovered, connect, host, pause, vector } from "./common.mjs";
 
 const db = process.argv[2];
+if (db === undefined) {
+  console.error(
+    "usage: node app-check.mjs <local D1 .sqlite file with entry_versions>, with the app on `vpr dev --port 5191`",
+  );
+  process.exit(2);
+}
 const sql = (query) => execFileSync("sqlite3", ["-json", db, query], { encoding: "utf8" }).trim();
 const rows = (query) => JSON.parse(sql(query) || "[]");
 const status = async (path, init) => (await fetch(`http://${host}${path}`, init)).status;
@@ -13,10 +17,9 @@ const shift = (days) =>
 const results = [];
 const check = (name, ok, detail = "") => results.push(`${ok ? "ok  " : "FAIL"} ${name} ${detail}`);
 
-// Dates the Durable Objects have never seen, so each starts empty.
-const base = 1 + Math.floor(Math.random() * 27);
-const seeded = `2025-01-${String(base).padStart(2, "0")}`;
-const typed = `2025-02-${String(base).padStart(2, "0")}`;
+const unseenDay = 1 + Math.floor(Math.random() * 27);
+const seeded = `2025-01-${String(unseenDay).padStart(2, "0")}`;
+const typed = `2025-02-${String(unseenDay).padStart(2, "0")}`;
 
 check("rooms is refused", (await status("/sync/rooms/stored")) === 404);
 check("an impossible day is refused", (await status("/sync/2026-02-29/stored")) === 404);
@@ -33,7 +36,6 @@ check(
   (await status(`/sync/${typed}/versions`, { method: "POST", body: "あ".repeat(200_001) })) === 400,
 );
 
-// Seeding: a legacy D1 body appears once, for the first device and for a second one.
 sql(`delete from entries where date = '${seeded}'`);
 sql(
   `insert into entries values ('${seeded}', '朝は雨。', '2025-01-01T00:00:00Z', '2025-01-01T00:00:00Z')`,
@@ -47,7 +49,6 @@ await b.synced;
 check("the legacy body is seeded", first.getText("body").toString() === "朝は雨。");
 check("a second device sees it once", second.getText("body").toString() === "朝は雨。");
 
-// Bursts, each acknowledged through /stored.
 const doc = new Doc();
 const t = connect(typed, doc);
 await t.synced;
@@ -92,7 +93,6 @@ check(
 const [closed] = rows(`select body from entries where date = '${typed}'`);
 check("closing the last socket writes the entry", closed?.body === text.toString());
 
-// Clearing the body deletes the entry row.
 first.getText("body").delete(0, first.getText("body").length);
 await pause(3000);
 check(

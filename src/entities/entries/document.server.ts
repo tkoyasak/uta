@@ -3,11 +3,8 @@ import { applyUpdate, encodeStateVector } from "yjs";
 import { BODY_TEXT, seedUpdate } from "./entries";
 import { getEntry, recordVersion, saveEntry } from "./entries.server";
 
-// D1 trails the document by this much, so that a burst of typing costs one write.
 const ENTRY_WRITE_DELAY_MS = 2000;
 
-// One entry date's Yjs document. Its stored updates are the source of truth; the D1 row and the
-// versions are written from them.
 export class EntryDocument extends YDurableObjects<{ Bindings: Env }> {
   constructor(state: DurableObjectState, env: Env) {
     // storedVector() answers from memory, which is the stored state only when every update is
@@ -28,7 +25,6 @@ export class EntryDocument extends YDurableObjects<{ Bindings: Env }> {
     });
   }
 
-  // The state vector of the stored updates. A device whose own vector it covers may evict its copy.
   storedVector(): Array<number> {
     return Array.from(encodeStateVector(this.doc));
   }

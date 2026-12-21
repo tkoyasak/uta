@@ -23,8 +23,6 @@ export function isOpenableDate(value: string, today: string): boolean {
   return isEntryDate(value) && value <= today;
 }
 
-// A day past today, so that a device whose clock runs a little ahead is not refused at midnight:
-// the device and server clocks are never compared.
 export function isSyncableDate(value: string, today: string): boolean {
   return isEntryDate(value) && value <= nextDay(today);
 }

@@ -118,7 +118,7 @@ describe("nextDay", () => {
 });
 
 describe("isSyncableDate", () => {
-  it("accepts any past day, today and tomorrow", () => {
+  it("accepts any past day, today, and tomorrow for a device whose clock runs ahead", () => {
     expect(isSyncableDate("2000-01-01", "2026-12-31")).toBe(true);
     expect(isSyncableDate("2026-12-31", "2026-12-31")).toBe(true);
     expect(isSyncableDate("2027-01-01", "2026-12-31")).toBe(true);

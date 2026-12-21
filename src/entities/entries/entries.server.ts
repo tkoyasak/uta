@@ -32,7 +32,6 @@ export async function recordVersion(
 ): Promise<void> {
   const newest = await selectNewestVersion.run(env.DB, { date });
   const recorded = newest && { body: newest.body, recordedAt: Date.parse(newest.savedAt) };
-  // A device's text is kept whatever the interval: it is that device's wording from before a merge.
   if (!isVersionDue(body, recorded, now.getTime(), closing || source === "device")) {
     return;
   }
