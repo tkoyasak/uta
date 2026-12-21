@@ -55,7 +55,6 @@ interface EntryForDateProps {
 
 function EntryForDate(props: EntryForDateProps) {
   let editor: EditorHandle | undefined;
-  // Formats through the editor's own Mod-s action; setting the body would replace the whole document.
   const commands: Array<PaletteCommand> = [
     {
       value: "format",
