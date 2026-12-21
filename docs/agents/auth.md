@@ -27,6 +27,12 @@ protection exposes the diary without login. `tests/entrance.test.ts` pins the
 config side; Access itself lives in the Cloudflare dashboard and is not checked
 by any test.
 
+## A session that lapses in an open tab
+
+A tab opened before the session lapsed keeps running from the service
+worker's cache. Its requests then meet Access instead of the Worker, and the
+entry page shows "Log in again" (see [ui.md](ui.md)).
+
 ## Local
 
 `vpr dev` and `vpr preview` run without Access and serve everything.

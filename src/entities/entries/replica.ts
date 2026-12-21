@@ -15,6 +15,7 @@ import {
 } from "./device";
 import { BODY_TEXT, isStoredOn } from "./entries";
 import { fetchEntryDates } from "./entries.functions";
+import { probeSession, sessionOpened } from "./session";
 
 export interface ReplicaEvents {
   onLoaded?: (hasCopy: boolean) => void;
@@ -122,8 +123,12 @@ export function openReplica(date: string, doc: Doc, events: ReplicaEvents = {}):
   provider.on("sync", (synced) => {
     everSynced ||= synced;
     syncedSinceConnect ||= synced;
+    if (synced) {
+      sessionOpened();
+    }
   });
   const unreachable = () => {
+    void probeSession();
     if (!everSynced && !toldUnreachable) {
       toldUnreachable = true;
       events.onUnreachable?.();
@@ -224,7 +229,8 @@ async function refreshIndex(): Promise<void> {
   try {
     writeIndex(await fetchEntryDates());
   } catch {
-    // Offline: the calendar keeps the index from the last start.
+    // The calendar keeps the index from the last start.
+    void probeSession();
   }
 }
 

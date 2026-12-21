@@ -33,6 +33,11 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   of, otherwise once the server's text has arrived. When the server cannot be
   reached, a date missing from the device's index opens empty.
 - Undo is Yjs's `UndoManager`, so it undoes only this tab's own edits.
+- When Access refuses the app's requests, a notice under the heading says
+  the edits stay on the device and offers "Log in again", which reloads the
+  page through the Access login (`SessionNotice`, `probeSession` in
+  `src/entities/entries/session.ts`). A failed request is told apart from a
+  missing network by a probe with `redirect: "manual"`.
 
 ## Calendar popup
 

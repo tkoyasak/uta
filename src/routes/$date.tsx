@@ -7,6 +7,7 @@ import { CalendarPopup } from "../features/calendar/CalendarPopup";
 import { EntryEditor } from "../features/editor/EntryEditor";
 import type { EditorHandle } from "../features/editor/MarkdownEditor";
 import { CommandPalette } from "../features/palette/CommandPalette";
+import { SessionNotice } from "../features/session/SessionNotice";
 import type { PaletteCommand } from "../features/palette/palette";
 import { formatEntryDate, isOpenableDate, todayIn } from "../libraries/date";
 import "./$date.css";
@@ -80,6 +81,7 @@ function EntryForDate(props: EntryForDateProps) {
         <CommandPalette today={props.today} commands={commands} search={props.search} />
         <CalendarPopup date={props.date} today={props.today} />
       </header>
+      <SessionNotice />
       <EntryEditor date={props.date} onReady={(handle) => (editor = handle)} />
     </div>
   );
