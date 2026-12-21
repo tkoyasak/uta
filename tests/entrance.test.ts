@@ -1,5 +1,9 @@
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import config from "../cloudflare.config";
+
+// cf reads the config's `with { type: "cf-worker" }` import as a path and never runs the Worker;
+// Vitest ignores the attribute and would run TanStack Start's server entry, which only builds in Vite.
+vi.mock(import("../src/server.ts"), () => ({}));
 
 // Cloudflare Access is the only auth (docs/agents/auth.md). A hostname it
 // does not cover serves the diary without login.

@@ -23,6 +23,12 @@ export function isOpenableDate(value: string, today: string): boolean {
   return isEntryDate(value) && value <= today;
 }
 
+// A day past today, so that a device whose clock runs a little ahead is not refused at midnight:
+// the device and server clocks are never compared.
+export function isSyncableDate(value: string, today: string): boolean {
+  return isEntryDate(value) && value <= nextDay(today);
+}
+
 const weekdayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" });
 
 export function formatEntryDate(value: string): string {
@@ -58,7 +64,15 @@ export function parseDateQuery(query: string, today: string): string | null {
   return null;
 }
 
-export function previousDay(value: string): string {
+const shiftDay = (value: string, days: number) => {
   const [year, month, day] = value.split("-").map(Number);
-  return new Date(Date.UTC(year, month - 1, day - 1)).toISOString().slice(0, 10);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+};
+
+export function previousDay(value: string): string {
+  return shiftDay(value, -1);
+}
+
+export function nextDay(value: string): string {
+  return shiftDay(value, 1);
 }

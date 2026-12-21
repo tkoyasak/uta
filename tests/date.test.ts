@@ -3,6 +3,8 @@ import {
   formatEntryDate,
   isEntryDate,
   isOpenableDate,
+  isSyncableDate,
+  nextDay,
   parseDateQuery,
   previousDay,
   todayIn,
@@ -104,5 +106,27 @@ describe("previousDay", () => {
     expect(previousDay("2026-12-13")).toBe("2026-12-12");
     expect(previousDay("2026-03-01")).toBe("2026-02-28");
     expect(previousDay("2026-01-01")).toBe("2025-12-31");
+  });
+});
+
+describe("nextDay", () => {
+  it("crosses month and year ends", () => {
+    expect(nextDay("2026-02-28")).toBe("2026-03-01");
+    expect(nextDay("2024-02-28")).toBe("2024-02-29");
+    expect(nextDay("2026-12-31")).toBe("2027-01-01");
+  });
+});
+
+describe("isSyncableDate", () => {
+  it("accepts any past day, today and tomorrow", () => {
+    expect(isSyncableDate("2000-01-01", "2026-12-31")).toBe(true);
+    expect(isSyncableDate("2026-12-31", "2026-12-31")).toBe(true);
+    expect(isSyncableDate("2027-01-01", "2026-12-31")).toBe(true);
+  });
+
+  it("refuses the day after tomorrow and anything that is not a day", () => {
+    expect(isSyncableDate("2027-01-02", "2026-12-31")).toBe(false);
+    expect(isSyncableDate("2026-02-29", "2026-12-31")).toBe(false);
+    expect(isSyncableDate("rooms", "2026-12-31")).toBe(false);
   });
 });

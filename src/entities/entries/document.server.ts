@@ -1,0 +1,68 @@
+import { YDurableObjects } from "y-durableobjects";
+import { applyUpdate, encodeStateVector } from "yjs";
+import { BODY_TEXT, seedUpdate } from "./entries";
+import { getEntry, recordVersion, saveEntry } from "./entries.server";
+
+// D1 trails the document by this much, so that a burst of typing costs one write.
+const ENTRY_WRITE_DELAY_MS = 2000;
+
+// One entry date's Yjs document. Its stored updates are the source of truth; the D1 row and the
+// versions are written from them.
+export class EntryDocument extends YDurableObjects<{ Bindings: Env }> {
+  constructor(state: DurableObjectState, env: Env) {
+    // storedVector() answers from memory, which is the stored state only when every update is
+    // written before the next event; the default batches a second of updates that a crash loses.
+    super(state, env, { flushInterval: 0 });
+  }
+
+  protected override async onStart(): Promise<void> {
+    await super.onStart();
+    if (this.doc.store.clients.size === 0) {
+      const saved = await getEntry(this.date());
+      if (saved) {
+        applyUpdate(this.doc, seedUpdate(saved.body));
+      }
+    }
+    this.doc.on("update", () => {
+      void this.scheduleEntryWrite();
+    });
+  }
+
+  // The state vector of the stored updates. A device whose own vector it covers may evict its copy.
+  storedVector(): Array<number> {
+    return Array.from(encodeStateVector(this.doc));
+  }
+
+  override async alarm(): Promise<void> {
+    await this.writeEntry(false);
+  }
+
+  override async webSocketClose(ws: WebSocket): Promise<void> {
+    await super.webSocketClose(ws);
+    if (this.sessions.size === 0) {
+      await this.writeEntry(true);
+    }
+  }
+
+  private date(): string {
+    const { name } = this.ctx.id;
+    if (name === undefined) {
+      throw new Error("EntryDocument must be addressed by its entry date");
+    }
+    return name;
+  }
+
+  private async scheduleEntryWrite(): Promise<void> {
+    if ((await this.ctx.storage.getAlarm()) === null) {
+      await this.ctx.storage.setAlarm(Date.now() + ENTRY_WRITE_DELAY_MS);
+    }
+  }
+
+  private async writeEntry(closing: boolean): Promise<void> {
+    const date = this.date();
+    const body = this.doc.getText(BODY_TEXT).toString();
+    const now = new Date();
+    await saveEntry(date, body, now);
+    await recordVersion(date, body, "server", now, closing);
+  }
+}
