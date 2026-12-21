@@ -2,8 +2,6 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import type { Plugin } from "vite-plus";
 
-// Emits /sw.js with every file of the client build, so the worker precaches the lazy chunks and the
-// wasm too, and a new deploy gets a new cache name that drops the old files.
 export function serviceWorker(): Plugin {
   return {
     name: "uta:service-worker",

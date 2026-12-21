@@ -26,7 +26,6 @@ export const Route = createRootRoute({
 });
 
 function RootDocument(props: { children: JSX.Element }) {
-  // Under vite dev the worker would serve stale modules over hot reloads.
   onSettled(() => {
     if (import.meta.env.PROD) {
       void navigator.serviceWorker.register("/sw.js");

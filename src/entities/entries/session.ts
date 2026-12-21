@@ -23,7 +23,6 @@ export function sessionOpened(): void {
 const PROBE_INTERVAL_MS = 10_000;
 let lastProbe = 0;
 
-// Called after a request to the server fails, to tell a lapsed Access session from a missing network.
 export async function probeSession(): Promise<void> {
   if (Date.now() - lastProbe < PROBE_INTERVAL_MS) {
     return;

@@ -1,5 +1,3 @@
-// Built by sw/plugin.ts, which replaces the two placeholders below with the client build's files and
-// a hash of their names.
 const ASSETS = self.__ASSETS__;
 const CACHE = `uta-${self.__VERSION__}`;
 const SHELL = "/_shell";

@@ -51,7 +51,6 @@ async function postDeviceVersion(date: string, body: string): Promise<boolean> {
   }
 }
 
-// null when the server did not answer, which says nothing about what it stores.
 async function isStored(date: string, doc: Doc): Promise<boolean | null> {
   try {
     const response = await fetch(`/sync/${date}/stored`);
@@ -64,15 +63,11 @@ async function isStored(date: string, doc: Doc): Promise<boolean | null> {
 const DB_PREFIX = "entry:";
 const live = new Map<string, number>();
 
-// Keeps one date's document on the device and, whenever it can, in step with the server. Returns the
-// function that stops it.
 export function openReplica(date: string, doc: Doc, events: ReplicaEvents = {}): () => void {
   const stop = new AbortController();
   const text = doc.getText(BODY_TEXT);
   live.set(date, (live.get(date) ?? 0) + 1);
   const persistence = new IndexeddbPersistence(DB_PREFIX + date, doc);
-  // y-websocket reconnects by itself, which would skip the device version below, so every close ends
-  // the connection and the loop in `connect` opens the next one.
   const provider = new WebsocketProvider(syncUrl(), date, doc, {
     connect: false,
     shouldReconnect: () => false,
@@ -191,9 +186,6 @@ function pushUnstored(): void {
   }
 }
 
-// Deletes the copies of dates not opened for a while, which bounds the IndexedDB databases on the
-// iPhone. Each copy is checked against the server first, so a date whose unstored mark was lost to a
-// race between tabs is marked again instead of deleted.
 async function evictStale(now: number): Promise<void> {
   for (const { name } of await indexedDB.databases()) {
     const date = name?.startsWith(DB_PREFIX) ? name.slice(DB_PREFIX.length) : null;
@@ -229,7 +221,6 @@ async function refreshIndex(): Promise<void> {
   try {
     writeIndex(await fetchEntryDates());
   } catch {
-    // The calendar keeps the index from the last start.
     void probeSession();
   }
 }
@@ -243,8 +234,6 @@ const start = async () => {
 
 const run = () => void start();
 
-// At each start and each return of the network, refreshes the index and sends every date with
-// unstored edits, so writing done offline arrives without the user opening those dates again.
 export function syncDevice(): () => void {
   run();
   addEventListener("online", run);
