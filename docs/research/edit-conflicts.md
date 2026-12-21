@@ -248,6 +248,71 @@ A later step could first try a diff3 merge with the opened body as base and
 show the dialog only when it reports a conflict. That needs the base text kept
 in the client, and it is worth adding only if conflicts turn out to happen.
 
+## Without infrastructure limits
+
+The recommendation above keeps today's storage and servers. If those were free
+to change, the design that serves a diary best is local-first: each device
+holds the entry as a Yjs document, writes every keystroke to IndexedDB, and
+syncs live with one Durable Object per entry date.
+
+### Why this shape
+
+The hard cases for one person on two devices are a tab left open on the other
+device and an iPhone that loses the network. Live sync keeps an open tab up to
+date, so it stops diverging. A CRDT merges what diverged offline without
+asking. Persisting each keystroke locally makes a lost save impossible, so the
+autosave queue, the `localStorage` draft and its restore dialog all go away.
+Sync is idempotent: both sides send what the other's state vector lacks, so a
+retry or a reconnect converges by construction instead of by the careful
+ordering `createAutosave` needs today.
+
+### Data
+
+- Client: per date, a `Y.Doc` with one `Y.Text("body")`, persisted by
+  `y-indexeddb` and bound to CodeMirror by `y-codemirror.next`.
+- Server: per date, a Durable Object (`y-partyserver`'s `YServer`) that stores
+  the encoded document state in its own storage.
+- Read model: `entries(date, body, updated_at)` in D1, written by the Durable
+  Object's `onSave` with the plain text, deleted when the text is empty.
+  Search, the calendar dots and D1 Time Travel keep working on it unchanged.
+
+### Library
+
+| Library         | Runtime, gzip -9 (measured)                   | CodeMirror binding                    | Cloudflare server            | Notes                                             |
+| --------------- | --------------------------------------------- | ------------------------------------- | ---------------------------- | ------------------------------------------------- |
+| Yjs 13.6.33     | 63 KB (`yjs.mjs`, unminified, without `lib0`) | `y-codemirror.next`                   | `y-partyserver`              | Most mature; every piece exists                   |
+| Loro 1.21.0     | 987 KB (wasm)                                 | `loro-codemirror` 0.3                 | `loro-websocket` 0.6         | Fugue core, built-in version control; glue is 0.x |
+| Automerge 3.5.0 | 1.14 MB (wasm)                                | `@automerge/automerge-codemirror` 0.4 | `automerge-repo` sync server | History-first design                              |
+
+Yjs, because every piece exists and it costs a fifteenth of the others on a
+phone. Loro's advantages, non-interleaving and branches, matter for several
+authors, not for one. For comparison, the tidy formatter's wasm is 143 KB
+gzipped.
+
+### Pitfalls to design for
+
+- Never create the body on a client. If a device inserts the D1 body into a
+  fresh `Y.Text` while the Durable Object seeds the same body, the merge keeps
+  both copies and the text appears twice. Only the Durable Object seeds, once,
+  from D1, in `onLoad`.
+- The editor's `value` prop replaces the whole document
+  (`MarkdownEditor.tsx`); with a binding the editor reads the `Y.Text` instead.
+  Formatting already dispatches `minimalChange`, which a CRDT merges well.
+- Undo moves from CodeMirror's history to Yjs's `UndoManager`, which the
+  binding wires up.
+- The future-date rule moves to the Durable Object's connection check, since
+  no server function sees the edits any more.
+- Offline opening also needs a service worker for the app shell and "today"
+  computed on the client in `Asia/Tokyo`; without them, live sync still fixes
+  the stale tab.
+- Unverified: that Cloudflare Access passes the WebSocket upgrade with its
+  cookie.
+
+### What it removes
+
+`autosave.ts`, `draft.ts`, the restore dialog, `saveEntryBody` and the
+route's `gcTime: 0` workaround, and with them issue #43.
+
 ## Open questions
 
 - Whether Reylo's generated `run` returns `RETURNING` rows from `update` and
