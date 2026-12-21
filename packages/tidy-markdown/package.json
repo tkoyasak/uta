@@ -4,12 +4,12 @@
   "type": "module",
   "exports": {
     ".": {
-      "types": "./pkg/tidy_markdown.d.ts",
-      "default": "./pkg/tidy_markdown.js"
+      "types": "./tidy_markdown.d.ts",
+      "default": "./tidy_markdown.js"
     },
-    "./tidy_markdown_bg.wasm": "./pkg/tidy_markdown_bg.wasm"
+    "./tidy_markdown_bg.wasm": "./tidy_markdown_bg.wasm"
   },
   "scripts": {
-    "build": "cargo build --release --target wasm32-unknown-unknown --config \"target.wasm32-unknown-unknown.rustflags=['--remap-path-prefix=$HOME=~']\" && wasm-bindgen --target web --out-dir pkg ../../target/wasm32-unknown-unknown/release/tidy_markdown.wasm"
+    "build": "cargo build --release --target wasm32-unknown-unknown --config \"target.wasm32-unknown-unknown.rustflags=['--remap-path-prefix=$HOME=~']\" && wasm-bindgen --target web --out-dir . ../../target/wasm32-unknown-unknown/release/tidy_markdown.wasm"
   }
 }

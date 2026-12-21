@@ -40,7 +40,7 @@ export default defineConfig({
       ...cloudflareLint.ignorePatterns,
       "src/routeTree.gen.ts",
       ".cloudflare/**",
-      "packages/tidy-markdown/pkg/**",
+      "packages/tidy-markdown/tidy_markdown*",
     ],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
@@ -76,7 +76,11 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: ["src/routeTree.gen.ts", "db/migrations/**", "packages/tidy-markdown/pkg/**"],
+    ignorePatterns: [
+      "src/routeTree.gen.ts",
+      "db/migrations/**",
+      "packages/tidy-markdown/tidy_markdown*",
+    ],
   },
   staged: {
     "*": [
