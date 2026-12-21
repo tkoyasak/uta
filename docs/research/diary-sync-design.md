@@ -164,6 +164,43 @@ Prototyped (Node 26, `node-diff3` 4.0.0, about 30 lines):
 Over 100,000 random sentence-level edit pairs, swapping ours and theirs never
 changed the result.
 
+### Library choice
+
+The merge rule above is our own; a library supplies only the diff of two
+sentence lists. Every candidate was run on the same 11 cases (the table above
+plus "different sentences inserted at one point" and "the same edit on both
+sides"), on 100,000 random merges over a pool of repeated sentences, and on
+entries of 2,000 units where both sides rewrote every sentence and every other
+unit is a newline. Sizes are the one imported function, bundled with esbuild,
+minified and gzipped.
+
+| Library, with our merge rule       | Cases | Asks (random) | Size (gzip) | 2,000 units rewritten |
+| ---------------------------------- | ----- | ------------- | ----------- | --------------------- |
+| `node-diff3` 4.0.0 `diffIndices`   | 11/11 | 24.8%         | 0.9 KB      | 1.4 ms                |
+| `diff` (jsdiff) 9.0.0 `diffArrays` | 11/11 | 24.8%         | 1.3 KB      | 1,284 ms              |
+| `fast-myers-diff` 3.2.0            | 11/11 | 23.7%         | 1.9 KB      | 121 ms                |
+| `@jest/diff-sequences` 30.5.0      | 11/11 | 23.9%         | 2.2 KB      | 96 ms                 |
+| `fast-array-diff` 1.1.0            | 11/11 | 21.9%         | 1.6 KB      | 14,508 ms             |
+
+All five return diffs of the same, minimal length. They differ only in which
+of several equally short alignments they pick when a sentence repeats, which
+changed the merge in 9–16% of the random merges; over 20,000 merges of
+entries without repeated sentences, all five gave identical results. Only the
+refused device merges, so devices need not run the same version, but the
+library should be pinned so that which merges ask does not change silently.
+`node-diff3` is kept: it is the smallest and is two orders of magnitude faster
+on long rewritten entries, because its Hunt–Szymanski LCS sets aside units
+that occur often, such as newlines.
+
+Libraries that merge on their own were fed the same sentence units:
+
+| Library                                                                                                      | Cases | Why not                                                                                            |
+| ------------------------------------------------------------------------------------------------------------ | ----- | -------------------------------------------------------------------------------------------------- |
+| `node-diff3` `diff3Merge`, `diff3` 0.0.4 (used by isomorphic-git), Rust `diffy` 0.5.2, `git merge-file` 2.54 | 7/11  | Edits that touch conflict, so neighbouring sentences ask; about 62% of random merges ask           |
+| `three-way-merge` 0.1.0                                                                                      | 4/11  | Asks when both sides made the same edit; 6,119 of 100,000 results change when ours and theirs swap |
+| `diff-match-patch` 1.0.5, applying theirs' patch to ours by character                                        | 5/11  | Never asks about 10:30 → 11:45; 1,536 of 20,000 results contain a sentence nobody wrote            |
+| `@sanity/diff-match-patch` 3.2.1                                                                             | —     | Threw "Failed to determine byte offset" on 10,375 of 20,000 Japanese inputs                        |
+
 A simulator of the whole design (two devices, random typing, commits, pushes,
 pulls, going offline, and duplicated or late deliveries; 2,000 runs of 300
 steps) ended with both devices and the server on the same text in every run,
@@ -232,10 +269,10 @@ version control can replace the revision history.
 - Text without `。！？` or line breaks, such as English prose in one paragraph,
   is one long sentence, so any two edits in it ask. Adding `.!?` followed by a
   space as sentence ends would help mixed-language entries.
-- Merging two fully rewritten versions is slow on long entries: about 0.18 s
-  at 6,000 characters and 12 s at 50,000 with character units (measured in the
-  review). Sentence units are far fewer than characters, which should help;
-  not yet measured.
+- Merging two fully rewritten versions took 0.18 s at 6,000 characters and
+  12 s at 50,000 with character units (measured in the review). With sentence
+  units and `node-diff3`, 2,000 units rewritten on both sides take 1.4 ms (see
+  Library choice).
 - History size: commits at pauses should give a few revisions a day; storing
   bodies as deltas against their parent would cut storage if that grows.
 - The 30 s idle commit and the one-month local history window are guesses to
