@@ -129,7 +129,10 @@ create table entry_versions (
 - Eviction: a date's database is deleted (`clearData`) when the date has
   not been opened for 30 days, has no unstored edits, and `/stored` covers
   its whole document. A copy the server lacks is marked as unstored instead,
-  which repairs a mark that two tabs lost between them. A deleted date then
+  which repairs a mark that two tabs lost between them. Every tab that has a
+  date open holds the date's Web Lock in shared mode, and eviction deletes
+  only while it holds that lock alone, so no tab loses the database under
+  its editor. A deleted date then
   follows the rule for dates without a copy. Keeping the last month bounds the
   number of IndexedDB databases on the iPhone.
 - Views: the calendar dots read the index plus the dates with unstored edits
@@ -142,9 +145,14 @@ create table entry_versions (
 
 - The provider connects for the open date, and at each online start and
   reconnect for every date with unstored edits, so offline writing reaches the
-  server without the user opening those dates again.
-- Before the first sync of a date with unstored edits, the device sends its
-  current text to be stored as a `device` version. If the merge then mixes a
+  server without the user opening those dates again. Leaving a date that
+  still has unstored edits hands it to the same background sync, which keeps
+  retrying, because an outage of the server or of the Wi-Fi's uplink fires
+  no `online` event.
+- Before each connection of a date with unstored edits, the device sends its
+  current text to be stored as a `device` version. The client reconnects
+  itself after every close, including the closes `y-websocket` makes when a
+  socket falls silent, so no connection skips this step. If the merge then mixes a
   sentence, the device's own wording is in `entry_versions` (requirement 5).
 - Stored acknowledgement: the Yjs sync protocol does not acknowledge updates,
   so the device asks. Once the provider reports `synced`, the device requests

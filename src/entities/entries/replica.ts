@@ -21,8 +21,11 @@ export interface ReplicaEvents {
   onLoaded?: (hasCopy: boolean) => void;
   onSynced?: () => void;
   onUnreachable?: () => void;
-  onStored?: () => void;
+  // The server holds everything this device wrote to the date.
+  onUpToDate?: () => void;
 }
+
+type Stored = "stored" | "missing" | "unknown";
 
 const ACK_DELAY_MS = 1000;
 const MAX_RETRY_MS = 2500;
@@ -43,46 +46,74 @@ const pause = (ms: number, signal: AbortSignal) =>
   });
 
 async function postDeviceVersion(date: string, body: string): Promise<boolean> {
-  try {
-    const response = await fetch(`/sync/${date}/versions`, { method: "POST", body });
-    return response.ok || response.status === 400;
-  } catch {
-    return false;
-  }
+  const response = await fetch(`/sync/${date}/versions`, { method: "POST", body }).catch(
+    () => null,
+  );
+  return response !== null && (response.ok || response.status === 400);
 }
 
-async function isStored(date: string, doc: Doc): Promise<boolean | null> {
-  try {
-    const response = await fetch(`/sync/${date}/stored`);
-    return response.ok ? isStoredOn(Uint8Array.from(await response.json()), doc) : null;
-  } catch {
-    return null;
+async function isStored(date: string, doc: Doc): Promise<Stored> {
+  const response = await fetch(`/sync/${date}/stored`).catch(() => null);
+  if (response === null || !response.ok) {
+    return "unknown";
   }
+  return isStoredOn(Uint8Array.from(await response.json()), doc) ? "stored" : "missing";
 }
 
 const DB_PREFIX = "entry:";
-const live = new Map<string, number>();
+
+const noop = () => {};
+
+// Every tab that has a date's database open holds its lock in shared mode, and eviction deletes the
+// database only while it holds the lock alone, so a copy is never deleted under an open editor.
+function holdDate(date: string, signal: AbortSignal, body: () => () => void): () => void {
+  let release = noop;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let teardown = noop;
+  navigator.locks
+    .request(DB_PREFIX + date, { mode: "shared", signal }, () => {
+      if (!signal.aborted) {
+        teardown = body();
+      }
+      return released;
+    })
+    .catch(() => {});
+  return () => {
+    teardown();
+    release();
+  };
+}
 
 export function openReplica(date: string, doc: Doc, events: ReplicaEvents = {}): () => void {
   const stop = new AbortController();
+  const close = holdDate(date, stop.signal, () => attach(date, doc, events, stop.signal));
+  return () => {
+    stop.abort();
+    close();
+    if (isUnstored(date)) {
+      queueMicrotask(pushUnstored);
+    }
+  };
+}
+
+function attach(date: string, doc: Doc, events: ReplicaEvents, signal: AbortSignal): () => void {
   const text = doc.getText(BODY_TEXT);
-  live.set(date, (live.get(date) ?? 0) + 1);
   const persistence = new IndexeddbPersistence(DB_PREFIX + date, doc);
-  const provider = new WebsocketProvider(syncUrl(), date, doc, {
-    connect: false,
-    shouldReconnect: () => false,
-  });
+  const provider = new WebsocketProvider(syncUrl(), date, doc, { connect: false });
   provider.connectBc();
 
   let ackTimer: ReturnType<typeof setTimeout> | undefined;
   const check = async () => {
     if (!isUnstored(date)) {
+      events.onUpToDate?.();
       return;
     }
-    if ((await isStored(date, doc)) === true) {
+    if ((await isStored(date, doc)) === "stored") {
       clearUnstored(date);
       setIndexed(date, text.toString());
-      events.onStored?.();
+      events.onUpToDate?.();
     } else if (provider.synced) {
       acknowledge();
     }
@@ -100,26 +131,23 @@ export function openReplica(date: string, doc: Doc, events: ReplicaEvents = {}):
       }
     }
   });
-  provider.on("sync", (synced) => {
-    if (!synced) {
-      return;
-    }
-    events.onSynced?.();
-    if (isUnstored(date)) {
-      acknowledge();
-    } else {
-      setIndexed(date, text.toString());
-    }
-  });
 
   let everSynced = false;
   let syncedSinceConnect = false;
   let toldUnreachable = false;
   provider.on("sync", (synced) => {
-    everSynced ||= synced;
-    syncedSinceConnect ||= synced;
-    if (synced) {
-      sessionOpened();
+    if (!synced) {
+      return;
+    }
+    everSynced = true;
+    syncedSinceConnect = true;
+    sessionOpened();
+    events.onSynced?.();
+    if (isUnstored(date)) {
+      acknowledge();
+    } else {
+      setIndexed(date, text.toString());
+      events.onUpToDate?.();
     }
   });
   const unreachable = () => {
@@ -130,30 +158,40 @@ export function openReplica(date: string, doc: Doc, events: ReplicaEvents = {}):
     }
   };
 
+  // Every close, including the one y-websocket makes itself when a socket falls silent, ends the
+  // connection here: reconnecting by itself would skip the device version.
+  const closed = () =>
+    new Promise<void>((resolve) => {
+      const onClose = () => {
+        provider.off("connection-close", onClose);
+        provider.shouldConnect = false;
+        resolve();
+      };
+      provider.on("connection-close", onClose);
+      signal.addEventListener("abort", () => resolve());
+    });
+
   const connect = async () => {
     await persistence.whenSynced;
-    if (stop.signal.aborted) {
+    if (signal.aborted) {
       return;
     }
     events.onLoaded?.(doc.store.clients.size > 0);
-    for (let attempt = 0; !stop.signal.aborted; attempt += 1) {
+    for (let attempt = 0; !signal.aborted; attempt += 1) {
       if (attempt > 0) {
-        await pause(Math.min(2 ** attempt * 100, MAX_RETRY_MS), stop.signal);
+        await pause(Math.min(2 ** attempt * 100, MAX_RETRY_MS), signal);
       }
       if (isUnstored(date) && !(await postDeviceVersion(date, text.toString()))) {
         unreachable();
         continue;
       }
-      if (stop.signal.aborted) {
+      if (signal.aborted) {
         return;
       }
-      const closed = new Promise<void>((resolve) => {
-        provider.once("closed", () => resolve());
-        stop.signal.addEventListener("abort", () => resolve());
-      });
+      const ended = closed();
       syncedSinceConnect = false;
       provider.connect();
-      await closed;
+      await ended;
       unreachable();
       if (syncedSinceConnect) {
         attempt = 0;
@@ -163,22 +201,24 @@ export function openReplica(date: string, doc: Doc, events: ReplicaEvents = {}):
   void connect();
 
   return () => {
-    live.set(date, (live.get(date) ?? 1) - 1);
-    stop.abort();
     clearTimeout(ackTimer);
     provider.destroy();
     void persistence.destroy();
   };
 }
 
+const pushing = new Set<string>();
+
 function pushUnstored(): void {
   for (const date of unstoredDates().keys()) {
-    if (live.get(date)) {
+    if (pushing.has(date)) {
       continue;
     }
+    pushing.add(date);
     const doc = new Doc();
     const close = openReplica(date, doc, {
-      onStored: () => {
+      onUpToDate: () => {
+        pushing.delete(date);
         close();
         doc.destroy();
       },
@@ -186,10 +226,29 @@ function pushUnstored(): void {
   }
 }
 
+async function evictCopy(date: string, name: string): Promise<void> {
+  const doc = new Doc();
+  const persistence = new IndexeddbPersistence(name, doc);
+  await persistence.whenSynced;
+  const stored = await isStored(date, doc);
+  if (stored === "stored") {
+    await persistence.clearData();
+    forgetOpened(date);
+  } else {
+    if (stored === "missing") {
+      markUnstored(date, doc.getText(BODY_TEXT).toString());
+    }
+    await persistence.destroy();
+  }
+  doc.destroy();
+}
+
+// A copy the server lacks is marked rather than deleted: two tabs can clear and set one mark in an
+// order that loses it.
 async function evictStale(now: number): Promise<void> {
   for (const { name } of await indexedDB.databases()) {
     const date = name?.startsWith(DB_PREFIX) ? name.slice(DB_PREFIX.length) : null;
-    if (date === null || live.get(date) || isUnstored(date)) {
+    if (name === undefined || date === null || isUnstored(date)) {
       continue;
     }
     const opened = openedAt(date);
@@ -197,31 +256,20 @@ async function evictStale(now: number): Promise<void> {
       markOpened(date, now);
       continue;
     }
-    if (!isEvictable(opened, now)) {
-      continue;
+    if (isEvictable(opened, now)) {
+      await navigator.locks.request(name, { ifAvailable: true }, (lock) =>
+        lock === null ? undefined : evictCopy(date, name),
+      );
     }
-    const doc = new Doc();
-    const persistence = new IndexeddbPersistence(DB_PREFIX + date, doc);
-    await persistence.whenSynced;
-    const stored = await isStored(date, doc);
-    if (stored === true) {
-      await persistence.clearData();
-      forgetOpened(date);
-    } else {
-      if (stored === false) {
-        markUnstored(date, doc.getText(BODY_TEXT).toString());
-      }
-      await persistence.destroy();
-    }
-    doc.destroy();
   }
 }
 
 async function refreshIndex(): Promise<void> {
-  try {
-    writeIndex(await fetchEntryDates());
-  } catch {
+  const dates = await fetchEntryDates().catch(() => null);
+  if (dates === null) {
     void probeSession();
+  } else {
+    writeIndex(dates);
   }
 }
 
