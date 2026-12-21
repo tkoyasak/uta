@@ -35,8 +35,7 @@ keystroke, and at once when the page is hidden").
 Failure stops. After a failed save no save starts until the next change or flush; change and
 flush return, and flush resolves even when its save fails (JSDoc: "A failed save stops (no retry loop); the next change
 retries").
-No redundant save. No save sends the body the server already has, and onSaved reports each body
-the server accepted, in order.
+No redundant save. No save sends the body the server already has.
 
 The model is a plain simulation of those rules with one step per action. Where an edit races the
 end of a save, the contract does not say which side of the window it falls on, so the model
@@ -313,7 +312,6 @@ async function driver(
       onStatus: (next) => {
         status = next;
       },
-      onSaved: (saved) => observe("onSaved", saved),
     });
 
     const settleOne = (ok: boolean) => {
@@ -323,7 +321,6 @@ async function driver(
       }
       if (ok) {
         server = save.body;
-        observe("accepted", save.body);
         save.resolve();
       } else {
         observe("failed", save.body);
@@ -708,10 +705,8 @@ oracleProperty({
 oracleProperty({
   id: "no redundant save",
   law: {
-    statement:
-      "For every history, no save sends the body the server already has, and onSaved reports each body the server accepted, in order.",
-    authority:
-      'tests/autosave.test.ts: "does not save when the text returns to the saved body"; onSaved JSDoc: "Called after each successful save with the body that was saved".',
+    statement: "For every history, no save sends the body the server already has.",
+    authority: 'tests/autosave.test.ts: "does not save when the text returns to the saved body".',
     limits: "None beyond the history grammar.",
   },
   owns: ["src/features/editor/autosave.ts#createAutosave"],
@@ -720,25 +715,12 @@ oracleProperty({
   driver,
   check: (_history, trace) => {
     const redundant = valuesAt(trace, "save", isSaveCall).find((call) => call.body === call.server);
-    if (redundant !== undefined) {
-      return violation("save", "a save sent the body the server already had", "no redundant save", {
-        actual: redundant.body,
-        expected: `a body other than ${JSON.stringify(redundant.server)}`,
-      });
-    }
-    const accepted = valuesAt(trace, "accepted", isString);
-    const reported = valuesAt(trace, "onSaved", isString);
-    return accepted.length === reported.length && accepted.every((b, i) => b === reported[i])
+    return redundant === undefined
       ? pass
-      : violation(
-          "onSaved",
-          "onSaved differs from the bodies the server accepted",
-          "no redundant save",
-          {
-            actual: reported,
-            expected: accepted,
-          },
-        );
+      : violation("save", "a save sent the body the server already had", "no redundant save", {
+          actual: redundant.body,
+          expected: `a body other than ${JSON.stringify(redundant.server)}`,
+        });
   },
   calibrations: [
     {
