@@ -36,9 +36,8 @@ export function EntryEditor(props: EntryEditorProps) {
       setSaveError(
         next === "error" ? (error instanceof Error ? error.message : String(error)) : null,
       );
-    },
-    onSaved: (saved) => {
-      if (body() === saved) {
+      // Not onSaved: "saved" also fires when the text is edited back to the server's body, where no save runs.
+      if (next === "saved") {
         clearDraft(props.date);
       }
     },
