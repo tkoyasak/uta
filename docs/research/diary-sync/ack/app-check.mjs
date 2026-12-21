@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { request } from "node:http";
 import { decodeSnapshot, Doc, encodeStateAsUpdate, snapshotContainsUpdate } from "yjs";
 import { connect, host, pause } from "./common.mjs";
 
@@ -27,12 +28,34 @@ const ackUntilStored = async (date, doc) => {
   }
   return false;
 };
+const upgradeStatus = (path, headers) =>
+  new Promise((resolve) => {
+    const upgrade = request(`http://${host}${path}`, {
+      headers: {
+        connection: "Upgrade",
+        upgrade: "websocket",
+        "sec-websocket-version": "13",
+        "sec-websocket-key": "dGhlIHNhbXBsZSBub25jZQ==",
+        ...headers,
+      },
+    });
+    upgrade.on("upgrade", (_response, socket) => {
+      socket.destroy();
+      resolve(101);
+    });
+    upgrade.on("response", (response) => {
+      response.resume();
+      resolve(response.statusCode);
+    });
+    upgrade.end();
+  });
 const results = [];
 const check = (name, ok, detail = "") => results.push(`${ok ? "ok  " : "FAIL"} ${name} ${detail}`);
 
 const unseenDay = 1 + Math.floor(Math.random() * 27);
 const seeded = `2025-01-${String(unseenDay).padStart(2, "0")}`;
 const typed = `2025-02-${String(unseenDay).padStart(2, "0")}`;
+const crossSite = { "sec-fetch-site": "cross-site", origin: "https://evil.example" };
 
 check("rooms is refused", (await status("/sync/rooms/stored")) === 404);
 check("an impossible day is refused", (await status("/sync/2026-02-29/stored")) === 404);
@@ -44,6 +67,16 @@ const opened = await new Promise((resolve) => {
   socket.addEventListener("error", () => resolve(false));
 });
 check("a socket to a refused date is refused", !opened);
+check(
+  "a cross-site version is refused",
+  (await status(`/sync/${typed}/versions`, { method: "POST", body: "x", headers: crossSite })) ===
+    403,
+);
+check("a cross-site socket is refused", (await upgradeStatus(`/sync/${typed}`, crossSite)) === 403);
+check(
+  "a same-origin socket is accepted",
+  (await upgradeStatus(`/sync/${typed}`, { origin: `http://${host}` })) === 101,
+);
 check(
   "an oversized device version is refused",
   (await status(`/sync/${typed}/versions`, { method: "POST", body: "あ".repeat(200_001) })) === 400,

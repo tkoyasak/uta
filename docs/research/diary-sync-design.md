@@ -216,6 +216,11 @@ class EntryDocument extends YDurableObjects<{ Bindings: Env }> {
   `Asia/Tokyo`. Allowing tomorrow keeps a device whose clock runs a little
   ahead from being refused at midnight (requirement 7). The UI still disables
   future days.
+- Cross-site requests: `/sync` reaches Hono before TanStack Start, so it
+  skips the CSRF check that server functions get. It applies the same rule
+  itself: `Sec-Fetch-Site` must be `same-origin`, or else `Origin` must be
+  the app's own. Without it, a page on another site could open the socket
+  with the owner's Access cookie, if the browser sends it.
 - Export: a daily job writes each `entries` row to object storage as
   `YYYY/MM/DD.md`, removes files of entries that no longer exist, and writes
   `entry_versions` as JSON lines (requirement 6). Access stays in front of

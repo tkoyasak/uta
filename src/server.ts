@@ -6,11 +6,18 @@ import { yRoute } from "y-durableobjects";
 import { VersionBody } from "./entities/entries/entries";
 import { recordVersion } from "./entities/entries/entries.server";
 import { isSyncableDate, todayIn } from "./libraries/date";
+import { isSameOrigin } from "./libraries/origin";
 
 export { EntryDocument } from "./entities/entries/document.server";
 
 const sync = new Hono();
 
+sync.use(async (c, next) => {
+  if (!isSameOrigin(c.req.raw)) {
+    return c.text("Forbidden", 403);
+  }
+  await next();
+});
 sync.use("/:date/*", async (c, next) => {
   if (!isSyncableDate(c.req.param("date"), todayIn())) {
     return c.text("Not found", 404);
