@@ -299,8 +299,9 @@ version control can replace the revision history.
 ## Risks and open questions
 
 - Text without `。！？` or line breaks, such as English prose in one paragraph,
-  is one long sentence, so any two edits in it ask. Adding `.!?` followed by a
-  space as sentence ends would help mixed-language entries.
+  is one long sentence, so any two edits in it ask. Accepted: the diary is
+  almost all Japanese. If that changes, ending sentences at `.!?` followed by
+  a space would help.
 - Merging two fully rewritten versions took 0.18 s at 6,000 characters and
   12 s at 50,000 with character units (measured in the review). With sentence
   units and `node-diff3`, 2,000 units rewritten on both sides take 1.4 ms (see
@@ -312,8 +313,10 @@ version control can replace the revision history.
   (`」』）】〕”`) fixes it; left as is for now.
 - History size: commits at pauses should give a few revisions a day; storing
   bodies as deltas against their parent would cut storage if that grows.
-- The 30 s idle commit and the one-month local history window are guesses to
-  tune.
+- The 30 s idle commit and the one-month local history window are guesses.
+  Keep them and tune from the revisions per day once the design is in use;
+  keystrokes reach the device's storage at once whatever the value, so tuning
+  trades only history size against how soon the other device sees the text.
 
 ## Review
 
