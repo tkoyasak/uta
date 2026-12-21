@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { Doc } from "yjs";
-import { ackUntilCovered, connect, host, pause, vector } from "./common.mjs";
+import { decodeSnapshot, Doc, encodeStateAsUpdate, snapshotContainsUpdate } from "yjs";
+import { connect, host, pause } from "./common.mjs";
 
 const db = process.argv[2];
 if (db === undefined) {
@@ -14,6 +14,19 @@ const rows = (query) => JSON.parse(sql(query) || "[]");
 const status = async (path, init) => (await fetch(`http://${host}${path}`, init)).status;
 const shift = (days) =>
   new Date(Date.now() + 9 * 3600e3 + days * 86_400e3).toISOString().slice(0, 10);
+const isStored = async (date, doc) => {
+  const stored = await (await fetch(`http://${host}/sync/${date}/stored`)).json();
+  return snapshotContainsUpdate(decodeSnapshot(Uint8Array.from(stored)), encodeStateAsUpdate(doc));
+};
+const ackUntilStored = async (date, doc) => {
+  for (let ask = 0; ask < 50; ask++) {
+    if (await isStored(date, doc)) {
+      return true;
+    }
+    await pause(10);
+  }
+  return false;
+};
 const results = [];
 const check = (name, ok, detail = "") => results.push(`${ok ? "ok  " : "FAIL"} ${name} ${detail}`);
 
@@ -58,7 +71,7 @@ for (let i = 0; i < 100; i++) {
   for (let k = 0; k <= i % 7; k++) {
     text.insert(Math.floor(Math.random() * (text.length + 1)), "あ。");
   }
-  if ((await ackUntilCovered(typed, vector(doc))) === Infinity) {
+  if (!(await ackUntilStored(typed, doc))) {
     never++;
   }
 }
@@ -78,8 +91,14 @@ check(
   JSON.stringify(beforeClose),
 );
 
+t.provider.disconnect();
+text.delete(0, 2);
+check("an offline deletion is not stored", !(await isStored(typed, doc)));
+t.provider.connect();
+check("the deletion is stored once the device reconnects", await ackUntilStored(typed, doc));
+
 text.insert(0, "日曜。");
-await ackUntilCovered(typed, vector(doc));
+await ackUntilStored(typed, doc);
 t.provider.destroy();
 await pause(1500);
 const versions = rows(
@@ -87,7 +106,7 @@ const versions = rows(
 );
 check(
   "closing the last socket records the newest body",
-  versions.length === 2 && versions[1].body === text.toString() && versions[1].source === "server",
+  versions.at(-1)?.body === text.toString() && versions.at(-1)?.source === "server",
   JSON.stringify(versions.map((v) => [v.source, v.body.length])),
 );
 const [closed] = rows(`select body from entries where date = '${typed}'`);

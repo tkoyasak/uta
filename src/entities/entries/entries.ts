@@ -1,5 +1,12 @@
 import { type } from "arktype";
-import { Doc, encodeStateAsUpdate } from "yjs";
+import {
+  decodeSnapshot,
+  Doc,
+  encodeSnapshot,
+  encodeStateAsUpdate,
+  snapshot,
+  snapshotContainsUpdate,
+} from "yjs";
 import { EntryDate } from "../../libraries/date";
 
 export const BODY_TEXT = "body";
@@ -39,6 +46,16 @@ export function seedUpdate(body: string): Uint8Array {
   doc.clientID = 0;
   doc.getText(BODY_TEXT).insert(0, body);
   return encodeStateAsUpdate(doc);
+}
+
+// A snapshot, not a state vector: deleting text moves no state vector, so a vector would call an
+// unstored deletion stored and the device would evict it.
+export function storedSnapshot(doc: Doc): Uint8Array {
+  return encodeSnapshot(snapshot(doc));
+}
+
+export function isStoredOn(stored: Uint8Array, doc: Doc): boolean {
+  return snapshotContainsUpdate(decodeSnapshot(stored), encodeStateAsUpdate(doc));
 }
 
 export const VERSION_INTERVAL_MS = 10 * 60 * 1000;

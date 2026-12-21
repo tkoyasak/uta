@@ -19,7 +19,7 @@ sync.use("/:date/*", async (c, next) => {
 });
 
 sync.get("/:date/stored", async (c) =>
-  c.json(await exports.EntryDocument.getByName(c.req.param("date")).storedVector()),
+  c.json(await exports.EntryDocument.getByName(c.req.param("date")).stored()),
 );
 
 sync.post("/:date/versions", async (c) => {

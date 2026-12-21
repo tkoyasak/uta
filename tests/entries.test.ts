@@ -4,12 +4,14 @@ import { applyUpdate, Doc, encodeStateAsUpdate } from "yjs";
 import {
   BODY_TEXT,
   EntryDateRange,
+  isStoredOn,
   isVersionDue,
   planSave,
   SaveEntryInput,
   SearchQuery,
   seedUpdate,
   snippetAround,
+  storedSnapshot,
   VERSION_INTERVAL_MS,
 } from "../src/entities/entries/entries";
 
@@ -77,6 +79,40 @@ describe("snippetAround", () => {
 });
 
 const bodyOf = (doc: Doc) => doc.getText(BODY_TEXT).toString();
+
+const synced = () => {
+  const server = new Doc();
+  const device = new Doc();
+  device.getText(BODY_TEXT).insert(0, "朝は雨。昼は晴れ。");
+  applyUpdate(server, encodeStateAsUpdate(device));
+  return { server, device };
+};
+
+describe("isStoredOn", () => {
+  it("is true once the server holds everything the device has", () => {
+    const { server, device } = synced();
+    expect(isStoredOn(storedSnapshot(server), device)).toBe(true);
+  });
+
+  it("is false while the server lacks an insertion", () => {
+    const { server, device } = synced();
+    device.getText(BODY_TEXT).insert(0, "日曜。");
+    expect(isStoredOn(storedSnapshot(server), device)).toBe(false);
+  });
+
+  it("is false while the server lacks a deletion, which moves no state vector", () => {
+    const { server, device } = synced();
+    device.getText(BODY_TEXT).delete(0, 4);
+    expect(isStoredOn(storedSnapshot(server), device)).toBe(false);
+  });
+
+  it("is true once the server has the deletion, though it collected the deleted text", () => {
+    const { server, device } = synced();
+    device.getText(BODY_TEXT).delete(0, 4);
+    applyUpdate(server, encodeStateAsUpdate(device));
+    expect(isStoredOn(storedSnapshot(server), device)).toBe(true);
+  });
+});
 
 describe("seedUpdate", () => {
   it("puts the stored body into an empty document", () => {

@@ -144,10 +144,14 @@ create table entry_versions (
 - Stored acknowledgement: the Yjs sync protocol does not acknowledge updates,
   so the device asks. Once the provider reports `synced`, the device requests
   `/sync/<date>/stored` over HTTP, and the Worker calls the Durable Object's
-  `storedVector()` RPC method, which answers with the state vector in memory.
-  When that vector covers the device's, the date leaves the set of unstored
-  edits. Until then eviction keeps it, and the next sync sends whatever the
-  server lacks.
+  `stored()` RPC method. It answers with a Yjs snapshot of the document in
+  memory, which is its state vector and its delete set. When
+  `snapshotContainsUpdate` finds the device's whole document in that snapshot,
+  the date leaves the set of unstored edits. Until then eviction keeps it, and
+  the next sync sends whatever the server lacks.
+- A state vector alone is not enough. Deleting text adds to the delete set and
+  moves no state vector, so a deletion made offline would look stored, and
+  eviction would drop it.
 - The answer must never claim an update that a crash could lose, so the class
   passes `flushInterval: 0`. `y-durableobjects` then writes each update to
   SQLite in a microtask, before the Durable Object takes its next event, and
@@ -165,6 +169,8 @@ create table entry_versions (
     asking. With `flushInterval: 0`, every acknowledged edit was there after
     the restart, in 7 of 7 runs. With the default, acknowledged edits were
     missing in 7 of 7 runs, from 106 to 278 characters each time.
+  - Against the app itself, a deletion made offline was not stored until the
+    device reconnected (`ack/app-check.mjs`).
 - Login: Cloudflare Access sessions last one month (see
   [auth](../agents/auth.md)). The service worker serves the shell from cache,
   so the user never passes through the Access login page while the session
@@ -174,12 +180,12 @@ create table entry_versions (
 ## Server
 
 ```ts
-class EntryDocument extends YDurableObjects<Env> {
+class EntryDocument extends YDurableObjects<{ Bindings: Env }> {
   // constructor: super(state, env, { flushInterval: 0 })
   // onStart: super.onStart(), then for a date with an old D1 body and no
   //   stored updates, apply that body inserted with clientID 0, then listen
   //   to document updates to set an alarm if none is set
-  // storedVector: the state vector in memory
+  // stored: the snapshot in memory, its state vector and delete set
   // alarm: upsert or delete the entries row, append a server version when due
 }
 ```
@@ -187,10 +193,9 @@ class EntryDocument extends YDurableObjects<Env> {
 - Routing: `src/server.ts`, TanStack Start's own server entry, exports the
   class and sends `/sync/*` to a Hono app and everything else to TanStack's
   handler. The Hono app mounts `yRoute` at `/sync` and a `GET
-  /sync/:date/stored` that calls `storedVector()`. `yRoute` takes the namespace
-  from `env`, while `cloudflare.config.ts` exposes a Worker's own classes
-  through `ctx.exports`, so the entry adds `ctx.exports.EntryDocument` to the
-  `env` it hands to Hono.
+  /sync/:date/stored` that calls `stored()`. `cloudflare.config.ts` exposes a
+  Worker's own classes through `ctx.exports` rather than `env`, so `yRoute`
+  gets the namespace from the `exports` import of `cloudflare:workers`.
 - Seeding: a date that has a D1 body but no stored state gets that body,
   inserted by a document whose `clientID` is 0. Two seeds of the same body are
   then the same Yjs items, so a seed repeated after a crash merges into one
@@ -220,7 +225,8 @@ offline, duplicated and reordered messages, and Durable Object restarts:
 - Convergence: once every replica has synced, all replicas, the stored state
   and the `entries` row hold the same text.
 - No loss: a date never leaves the set of unstored edits, and is never
-  evicted, while the stored state lacks one of its updates.
+  evicted, while the stored state lacks one of its updates, deletions
+  included.
 - Seeding: seeding a date any number of times, interleaved with client edits,
   leaves the body once.
 - Requirement 8: an `entries` row exists exactly when the text is not
@@ -286,7 +292,7 @@ designs run.
     Workers Free plan allows 100,000 a day, and Workers Paid includes 50
     million a month.
   - Requests: incoming WebSocket messages count at 20 to 1, so about 500 a
-    day, plus a few connections and `storedVector()` calls. Free allows
+    day, plus a few connections and `stored()` calls. Free allows
     100,000 a day.
   - Duration: `y-durableobjects` accepts sockets with the hibernation API, and
     with `flushInterval: 0` no save timer keeps the object awake, so an idle
@@ -314,7 +320,9 @@ The prototypes behind every number in this document are in
 the crash test, run `node durable.mjs write <file>`, kill the server's
 `workerd` with `SIGKILL` a few seconds later, restart it, and run `node
 durable.mjs check <file>`. `SYNC_PATH=batched` runs the same tests against the
-default `flushInterval`. `node sentcheck.mjs`, `node linsim.mjs`
+default `flushInterval`. `app-check.mjs` checks the app's own server: start
+the app with `vpr dev --port 5191` and run `node app-check.mjs <file>` with the
+local D1 `.sqlite` file that has `entry_versions`. `node sentcheck.mjs`, `node linsim.mjs`
 and `node compare/run.mjs` belong to the second design: its sentence merge,
 its simulator and its library comparison. The second design's full text is in
 the history of this file, up to commit `c2deedd`.

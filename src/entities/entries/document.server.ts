@@ -1,13 +1,13 @@
 import { YDurableObjects } from "y-durableobjects";
-import { applyUpdate, encodeStateVector } from "yjs";
-import { BODY_TEXT, seedUpdate } from "./entries";
+import { applyUpdate } from "yjs";
+import { BODY_TEXT, seedUpdate, storedSnapshot } from "./entries";
 import { getEntry, recordVersion, saveEntry } from "./entries.server";
 
 const ENTRY_WRITE_DELAY_MS = 2000;
 
 export class EntryDocument extends YDurableObjects<{ Bindings: Env }> {
   constructor(state: DurableObjectState, env: Env) {
-    // storedVector() answers from memory, which is the stored state only when every update is
+    // stored() answers from memory, which is the stored state only when every update is
     // written before the next event; the default batches a second of updates that a crash loses.
     super(state, env, { flushInterval: 0 });
   }
@@ -25,8 +25,8 @@ export class EntryDocument extends YDurableObjects<{ Bindings: Env }> {
     });
   }
 
-  storedVector(): Array<number> {
-    return Array.from(encodeStateVector(this.doc));
+  stored(): Array<number> {
+    return Array.from(storedSnapshot(this.doc));
   }
 
   override async alarm(): Promise<void> {
