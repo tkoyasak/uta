@@ -49,8 +49,8 @@ describe("draftAddition", () => {
     expect(draftAddition("昼", "昼")).toBeNull();
   });
 
-  it("adds nothing when the body already ends with the draft from an earlier pickup", () => {
-    expect(draftAddition("昼\n\n夜", "夜")).toBeNull();
+  it("adds a draft that only ends the way the body does", () => {
+    expect(draftAddition("明日も雨です", "です")).toBe("\n\nです");
   });
 
   it("adds nothing for a blank draft", () => {

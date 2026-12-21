@@ -17,6 +17,7 @@ import {
   writeIndex,
 } from "./device";
 import { BODY_TEXT, isStoredOn } from "./entries";
+import { isSyncableDate, todayIn } from "../../libraries/date";
 import { fetchEntryDates } from "./entries.functions";
 import { probeSession, sessionOpened } from "./session";
 
@@ -267,41 +268,38 @@ async function evictStale(now: number): Promise<void> {
   }
 }
 
+// The draft's key goes as soon as the draft is in the document: from there the date's unstored mark
+// carries the text to the server, and a key kept until the server stores it would be appended again
+// by a pickup that runs before then.
 function pickUpDraft(date: string, draft: string): Promise<void> {
   return new Promise((resolve) => {
     const doc = new Doc();
-    let appended = false;
     const close = openReplica(date, doc, {
       onSynced: () => {
-        if (appended) {
-          return;
-        }
-        appended = true;
         const text = doc.getText(BODY_TEXT);
         const addition = draftAddition(text.toString(), draft);
         if (addition !== null) {
           text.insert(text.length, addition);
         }
-      },
-      onUpToDate: () => {
-        if (!appended) {
-          return;
-        }
         clearDraft(date);
-        close();
-        doc.destroy();
-        resolve();
+        queueMicrotask(() => {
+          close();
+          doc.destroy();
+          resolve();
+        });
       },
     });
   });
 }
 
-// Two tabs that pick up one draft at once could both append it before either sees the other's
-// text, so one tab at a time holds the drafts.
+// Without the lock, two tabs picking up one draft at once could both append it before either sees
+// the other's text.
 async function pickUpDrafts(): Promise<void> {
+  const today = todayIn();
   await navigator.locks.request("uta:drafts", { ifAvailable: true }, async (lock) => {
     if (lock !== null) {
-      await Promise.all([...draftsOnDevice()].map(([date, draft]) => pickUpDraft(date, draft)));
+      const drafts = [...draftsOnDevice()].filter(([date]) => isSyncableDate(date, today));
+      await Promise.all(drafts.map(([date, draft]) => pickUpDraft(date, draft)));
     }
   });
 }

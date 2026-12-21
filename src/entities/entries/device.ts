@@ -117,7 +117,7 @@ export function clearDraft(date: string): void {
 // A draft's base is unknown, so it is appended instead of applied as an edit, which could undo
 // another device's later changes.
 export function draftAddition(body: string, draft: string): string | null {
-  if (draft.trim() === "" || body.endsWith(draft)) {
+  if (draft.trim() === "" || body === draft) {
     return null;
   }
   if (body === "") {
