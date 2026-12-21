@@ -145,8 +145,10 @@ one another. Compute each side's edits against the base with an LCS diff
 - Otherwise all edits apply in base order; at the same point an insertion goes
   before a change.
 
-`node-diff3`'s own `diff3Merge` is not used because it joins touching edits
-into one conflict region, which would ask about neighbouring sentences.
+None of `node-diff3`'s own merge functions (`diff3MergeRegions`, `diff3Merge`,
+`merge`, `mergeDiff3`, `mergeDigIn`) is used. They differ only in output
+format and share one conflict test, which joins touching edits into one
+conflict region and so would ask about neighbouring sentences.
 
 Prototyped (Node 26, `node-diff3` 4.0.0, about 30 lines):
 
