@@ -1,8 +1,8 @@
 import { redirect } from "@tanstack/solid-router";
 import { createServerFn } from "@tanstack/solid-start";
 import { isOpenableDate, todayIn } from "../../libraries/date";
-import { DateParam, EntryDateRange, SaveEntryInput, SearchQuery } from "./entries";
-import { getEntry, listEntryDates, saveEntry, searchEntries } from "./entries.server";
+import { DateParam, EntryDateRange, SearchQuery } from "./entries";
+import { getEntry, listEntryDates, searchEntries } from "./entries.server";
 
 export const redirectToToday = createServerFn().handler(() => {
   throw redirect({ to: "/$date", params: { date: todayIn() } });
@@ -15,16 +15,7 @@ export const loadEntryPage = createServerFn()
     if (!isOpenableDate(date, today)) {
       throw redirect({ to: "/$date", params: { date: today } });
     }
-    return { date, today, entry: await getEntry(date) };
-  });
-
-export const saveEntryBody = createServerFn({ method: "POST" })
-  .validator(SaveEntryInput)
-  .handler(async ({ data }) => {
-    if (!isOpenableDate(data.date, todayIn())) {
-      throw new Error("This date cannot be saved");
-    }
-    await saveEntry(data.date, data.body, new Date());
+    return { date, today, hasEntry: (await getEntry(date)) !== null };
   });
 
 export const fetchEntryDates = createServerFn()

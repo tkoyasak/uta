@@ -13,9 +13,9 @@ learning/hobby project: choosing and exploring the stack is part of the point.
 
 ## Out of scope for the first version
 
-- Search, export, Markdown rendering, edit history.
+- Export, Markdown rendering, a UI for past versions.
 - Images (planned later, stored in R2).
-- Offline use and sync: the app is online-only; the server is the single
-  source of truth.
+- Opening the app offline: the editor keeps working without the network once a
+  date is open, but there is no service worker yet.
 - Future-dated entries.
 - In-app accounts: authentication is Cloudflare Access ([auth.md](auth.md)).

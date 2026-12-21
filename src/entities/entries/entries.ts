@@ -20,8 +20,6 @@ export interface SavedEntry {
 // with "can't be precompiled in a module another plugin writes".
 export const DateParam = type("string");
 
-export const SaveEntryInput = type({ date: EntryDate, body: "string <= 200000" });
-
 export const EntryDateRange = type({ from: EntryDate, to: EntryDate });
 
 export const VersionBody = type("string <= 200000");

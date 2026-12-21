@@ -26,16 +26,16 @@ second feature needs it.
 Inside a slice, decisions are pure functions that take what they read as
 arguments, such as `today` or `now`. Side effects stay in `.server.ts` and
 `.functions.ts` files, in components, and in small functions next to the pure
-ones (`readDraft` beside `shouldOfferRestore`). Tests in `tests/` cover pure
-logic, autosave on a fake clock, config and the lint rule only: no D1, no E2E.
-`tests/autosave.oracle.property.test.ts` is a TanStack Oracles property test;
-`pnpm exec oracle-gaps --package . --source src/features/editor/autosave.ts`
-runs it against mutants of autosave and reports what no law catches.
+ones (`attachEntryDocument` beside `isEditable`). Tests in `tests/` cover pure
+logic, config and the lint rule only: no D1, no E2E.
+`docs/research/diary-sync/ack/app-check.mjs` drives the sync server of a
+running `vpr dev`.
 
 The file suffix says where the code runs.
 
-- `<name>.functions.ts`: server functions (`createServerFn`), the only way UI
-  code reaches the server. There are no HTTP API routes.
+- `<name>.functions.ts`: server functions (`createServerFn`), the way UI code
+  reaches the server, except for sync. `src/server.ts` sends `/sync/*` to a
+  Hono app instead: the Yjs WebSocket cannot go through a server function.
 - `<name>.server.ts`: server only, such as the D1 queries. TanStack Start's
   import protection fails the build if one reaches the client bundle.
 - `<name>.ts`: runs anywhere: types, ArkType input schemas, pure logic. Input
@@ -83,8 +83,7 @@ The file suffix says where the code runs.
 
 - `pnpm-workspace.yaml` sets `minimumReleaseAge` (7 days), and the owner's
   pnpm config sets `trustPolicy: no-downgrade`, so a newly published version
-  may be skipped or rejected. `@tanstack/oracles` is exempt from the release
-  age.
+  may be skipped or rejected.
 
 ## Deploy
 

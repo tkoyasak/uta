@@ -1,117 +1,29 @@
-import {
-  AlertDialog,
-  AlertDialogBackdrop,
-  AlertDialogClose,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogTitle,
-  createAlertDialogController,
-} from "@ui-sdk/solid/alert-dialog";
-import { useServerFn } from "@tanstack/solid-start";
-import { Show, createSignal, onSettled } from "solid-js";
-import { saveEntryBody } from "../../entities/entries/entries.functions";
-import type { SavedEntry } from "../../entities/entries/entries";
-import { createAutosave } from "./autosave";
-import { clearDraft, readDraft, shouldOfferRestore, writeDraft } from "./draft";
+import { createSignal, onSettled } from "solid-js";
+import { Doc } from "yjs";
+import { BODY_TEXT } from "../../entities/entries/entries";
+import { attachEntryDocument } from "./entryDocument";
 import type { EditorHandle } from "./MarkdownEditor";
 import { MarkdownEditor } from "./MarkdownEditor";
-import "./EntryEditor.css";
 
 export interface EntryEditorProps {
   date: string;
-  opened: SavedEntry | null;
+  hasEntry: boolean;
   onReady: (editor: EditorHandle) => void;
 }
 
 export function EntryEditor(props: EntryEditorProps) {
-  const [body, setBody] = createSignal(() => props.opened?.body ?? "");
-  const [saveError, setSaveError] = createSignal<string | null>(null);
-  const restoreDialog = createAlertDialogController();
-  const saveEntryBodyFn = useServerFn(saveEntryBody);
+  const doc = new Doc();
+  const [editable, setEditable] = createSignal(false);
 
-  const autosave = createAutosave({
-    initial: props.opened?.body ?? "",
-    save: (text) => saveEntryBodyFn({ data: { date: props.date, body: text } }),
-    onStatus: (next, error) => {
-      setSaveError(
-        next === "error" ? (error instanceof Error ? error.message : String(error)) : null,
-      );
-      // Not onSaved: "saved" also fires when the text is edited back to the server's body, where no save runs.
-      if (next === "saved") {
-        clearDraft(props.date);
-      }
-    },
-  });
-
-  const edit = (text: string) => {
-    setBody(text);
-    writeDraft(props.date, text);
-    autosave.change(text);
-  };
-
-  const flushWhenHidden = () => {
-    if (document.visibilityState === "hidden") {
-      void autosave.flush();
-    }
-  };
-
-  onSettled(() => {
-    document.addEventListener("visibilitychange", flushWhenHidden);
-    return () => {
-      document.removeEventListener("visibilitychange", flushWhenHidden);
-      void autosave.flush();
-    };
-  });
-
-  onSettled(() => {
-    const draft = readDraft(props.date);
-    if (!shouldOfferRestore(draft, props.opened)) {
-      clearDraft(props.date);
-      return;
-    }
-    const asking = new AbortController();
-    void restoreDialog.open({ signal: asking.signal }).then((result) => {
-      if (result.returnValue === "restore") {
-        edit(draft.body);
-      } else if (result.returnValue === "discard") {
-        clearDraft(props.date);
-      }
-    });
-    return () => asking.abort();
-  });
+  onSettled(() => attachEntryDocument(props.date, doc, props.hasEntry, () => setEditable(true)));
 
   return (
-    <>
-      <Show when={saveError() !== null}>
-        <p class="save-error" role="alert">
-          Couldn't save: {saveError()}
-        </p>
-      </Show>
-      <MarkdownEditor
-        label="Entry"
-        placeholder="What happened today?"
-        value={body()}
-        onValueChange={edit}
-        onReady={props.onReady}
-      />
-      {/* Only the two answers close it, so the draft is cleared only on an explicit discard. */}
-      <AlertDialog controller={restoreDialog} dismissible={false}>
-        <AlertDialogBackdrop class="restore-backdrop" />
-        <AlertDialogContent class="restore-dialog">
-          <AlertDialogTitle class="restore-dialog-title">Unsaved draft</AlertDialogTitle>
-          <AlertDialogDescription class="restore-dialog-description">
-            Restore the draft you haven't saved?
-          </AlertDialogDescription>
-          <div class="restore-dialog-actions">
-            <AlertDialogClose class="button-text" value="discard">
-              Discard
-            </AlertDialogClose>
-            <AlertDialogClose class="button button-save" value="restore">
-              Restore
-            </AlertDialogClose>
-          </div>
-        </AlertDialogContent>
-      </AlertDialog>
-    </>
+    <MarkdownEditor
+      label="Entry"
+      placeholder="What happened today?"
+      text={doc.getText(BODY_TEXT)}
+      editable={editable()}
+      onReady={props.onReady}
+    />
   );
 }

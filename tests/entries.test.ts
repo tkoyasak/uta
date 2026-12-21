@@ -7,7 +7,6 @@ import {
   isStoredOn,
   isVersionDue,
   planSave,
-  SaveEntryInput,
   SearchQuery,
   seedUpdate,
   snippetAround,
@@ -23,17 +22,6 @@ describe("EntryDateRange", () => {
   it("rejects impossible days, so the calendar query never reaches D1 with them", () => {
     expect(EntryDateRange.allows({ from: "2026-02-30", to: "2026-12-31" })).toBe(false);
     expect(EntryDateRange.allows({ from: "2026-12-01" })).toBe(false);
-  });
-});
-
-describe("SaveEntryInput", () => {
-  it("caps the body at 200,000 characters", () => {
-    expect(SaveEntryInput.allows({ date: "2026-12-08", body: "a".repeat(200_000) })).toBe(true);
-    expect(SaveEntryInput.allows({ date: "2026-12-08", body: "a".repeat(200_001) })).toBe(false);
-  });
-
-  it("rejects a malformed date before the handler runs", () => {
-    expect(SaveEntryInput.allows({ date: "2026-12-8", body: "a" })).toBe(false);
   });
 });
 

@@ -1,8 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/solid-router";
 import { useServerFn } from "@tanstack/solid-start";
-import { Show, untrack } from "solid-js";
+import { Show } from "solid-js";
 import { loadEntryPage, searchEntryBodies } from "../entities/entries/entries.functions";
-import type { SavedEntry } from "../entities/entries/entries";
 import { CalendarPopup } from "../features/calendar/CalendarPopup";
 import { EntryEditor } from "../features/editor/EntryEditor";
 import type { EditorHandle } from "../features/editor/MarkdownEditor";
@@ -13,8 +12,6 @@ import "./$date.css";
 
 export const Route = createFileRoute("/$date")({
   loader: ({ params }) => loadEntryPage({ data: params.date }),
-  // Never reuse a visited date's data: the editor opens from it, and the entry changes without the router knowing.
-  gcTime: 0,
   head: ({ loaderData }) => ({
     meta: [{ title: loaderData ? `Uta – ${loaderData.date}` : "Uta" }],
   }),
@@ -42,11 +39,9 @@ function EntryPage() {
 
   return (
     <Show when={page().date} keyed>
-      {(date) => {
-        // The entry as opened: later loader refreshes (after a save) must not re-offer the draft.
-        const opened = untrack(() => page().entry);
-        return <EntryForDate date={date} today={page().today} opened={opened} search={search} />;
-      }}
+      {(date) => (
+        <EntryForDate date={date} today={page().today} hasEntry={page().hasEntry} search={search} />
+      )}
     </Show>
   );
 }
@@ -54,7 +49,7 @@ function EntryPage() {
 interface EntryForDateProps {
   date: string;
   today: string;
-  opened: SavedEntry | null;
+  hasEntry: boolean;
   search: (query: string, context: { signal: AbortSignal }) => Promise<Array<PaletteCommand>>;
 }
 
@@ -83,7 +78,7 @@ function EntryForDate(props: EntryForDateProps) {
       </header>
       <EntryEditor
         date={props.date}
-        opened={props.opened}
+        hasEntry={props.hasEntry}
         onReady={(handle) => (editor = handle)}
       />
     </div>

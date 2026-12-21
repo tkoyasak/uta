@@ -18,26 +18,17 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   URLs and quotes muted. No rendering, preview, lint or completion. The
   keyboard's autocorrect, autocapitalize and spellcheck stay on.
 - Mod-s (Cmd-S on Mac), anywhere on the page, formats the body with tidy's Markdown formatter, built to wasm in
-  `packages/tidy-markdown` and fetched when the editor mounts. It is an ordinary edit: undoable, and saved by
-  autosave. The palette's "Format entry" command does the same, for iPhone, which
+  `packages/tidy-markdown` and fetched when the editor mounts. It is an ordinary edit: undoable, and saved like typing. The palette's "Format entry" command does the same, for iPhone, which
   has no such shortcut.
-- No save button and no saving indicator. Saving is automatic: about 1 s after
-  the last keystroke, and at once when the page is hidden or another date is
-  picked. One save runs at a time; edits made meanwhile go in a follow-up
-  save. A failed save shows an error alert and stops; the next edit retries.
-- A date with no entry opens an empty editor; the first save creates it.
-- The route keeps no cached loader data (`gcTime: 0`): the editor opens from
-  it, and a cached copy would be stale after the editor's own saves.
-
-## Draft
-
-- While typing, the current text is kept in `localStorage` per date. It is
-  cleared once the server holds the current text: after a successful save with
-  nothing typed meanwhile, or when the text is edited back to the saved body.
-- On opening a date whose draft differs from the server's body, a
-  dialog asks Restore or Discard. Only those two answers close it, and only Discard
-  clears the draft. Restoring counts as an edit, so autosave saves it.
-- Drafts are per device and never synced.
+- No save button and no saving indicator. The body is a Yjs document
+  (`src/features/editor/entryDocument.ts`): each keystroke is stored in the
+  device's IndexedDB at once and synced to the server over `/sync/<date>`
+  whenever it is reachable. Other tabs and devices show the edits live. See
+  [diary-sync-design.md](../research/diary-sync-design.md).
+- The editor is read-only until it may take input (`isEditable`): at once
+  for a date the device has a copy of or that has no entry, otherwise once
+  the server's text has arrived.
+- Undo is Yjs's `UndoManager`, so it undoes only this tab's own edits.
 
 ## Calendar popup
 
@@ -91,4 +82,5 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
 ## Home-screen install
 
 - A web app manifest in `public/app/` lets the app open full-screen
-  from the iPhone home screen. No service worker, no offline support.
+  from the iPhone home screen. No service worker yet, so opening the app needs
+  the network.

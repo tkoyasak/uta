@@ -6,9 +6,11 @@ Terms are defined in [glossary.md](glossary.md).
 
 - At most one entry per entry date; the date is the primary key.
 - The body is stored verbatim and never rendered in the first version.
-- Saving overwrites the body. There is no edit history; D1 Time Travel is the
-  only recovery path.
-- Saving an empty (whitespace-only) body deletes the entry.
+- The entry document is the source of truth. Its Durable Object writes the
+  body to D1's `entries` about 2 s after an edit, and a whitespace-only body
+  deletes the row.
+- Past bodies go to `entry_versions` (see the glossary's Version). Nothing in
+  the UI reads them yet.
 
 ## Search
 

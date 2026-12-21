@@ -1,17 +1,19 @@
-import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
+import { defaultKeymap } from "@codemirror/commands";
 import { markdownLanguage } from "@codemirror/lang-markdown";
 import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { Annotation } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, keymap, placeholder } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 import { createHotkey } from "@tanstack/solid-hotkeys";
 import { createEffect, onSettled } from "solid-js";
+import { yCollab, yUndoManagerKeymap } from "y-codemirror.next";
+import type { Text } from "yjs";
 import "./MarkdownEditor.css";
 import { formatMarkdown, minimalChange, preloadFormatter } from "./format";
 
 interface Props {
-  value: string;
-  onValueChange: (text: string) => void;
+  text: Text;
+  editable: boolean;
   label: string;
   placeholder: string;
   onReady?: (editor: EditorHandle) => void;
@@ -21,9 +23,16 @@ export interface EditorHandle {
   format: () => Promise<void>;
 }
 
-const fromValue = Annotation.define<true>();
+const editability = (editable: boolean) => [
+  EditorView.editable.of(editable),
+  EditorState.readOnly.of(!editable),
+];
 
 async function format(view: EditorView) {
+  // A dispatched change ignores readOnly, which only blocks the user's own input.
+  if (view.state.readOnly) {
+    return;
+  }
   const before = view.state.doc.toString();
   try {
     const change = minimalChange(before, await formatMarkdown(before));
@@ -61,6 +70,7 @@ const theme = EditorView.theme({
 export function MarkdownEditor(props: Props) {
   let host!: HTMLDivElement;
   let view: EditorView | undefined;
+  const editable = new Compartment();
 
   // Page-wide rather than a CodeMirror keymap, so Mod-s outside the editor formats too instead of
   // opening the browser's save-page dialog. Saving is automatic, so the shortcut is free.
@@ -76,10 +86,11 @@ export function MarkdownEditor(props: Props) {
     preloadFormatter();
     view = new EditorView({
       parent: host,
-      doc: props.value,
+      doc: props.text.toString(),
       extensions: [
-        history(),
-        keymap.of([...defaultKeymap, ...historyKeymap]),
+        yCollab(props.text, null),
+        keymap.of([...yUndoManagerKeymap, ...defaultKeymap]),
+        editable.of(editability(props.editable)),
         EditorView.lineWrapping,
         markdownLanguage,
         syntaxHighlighting(highlight),
@@ -93,26 +104,14 @@ export function MarkdownEditor(props: Props) {
           spellcheck: "true",
           writingsuggestions: "true",
         }),
-        EditorView.updateListener.of((update) => {
-          if (update.docChanged && !update.transactions.some((tr) => tr.annotation(fromValue))) {
-            props.onValueChange(update.state.doc.toString());
-          }
-        }),
       ],
     });
     return () => view?.destroy();
   });
 
   createEffect(
-    () => props.value,
-    (value) => {
-      if (view && view.state.doc.toString() !== value) {
-        view.dispatch({
-          changes: { from: 0, to: view.state.doc.length, insert: value },
-          annotations: fromValue.of(true),
-        });
-      }
-    },
+    () => props.editable,
+    (on) => view?.dispatch({ effects: editable.reconfigure(editability(on)) }),
   );
 
   return <div ref={(el) => (host = el)} class="markdown-editor" />;
