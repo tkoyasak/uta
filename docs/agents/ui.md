@@ -26,8 +26,8 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   whenever it is reachable. Other tabs and devices show the edits live. See
   [diary-sync-design.md](../research/diary-sync-design.md).
 - The editor is read-only until it may take input (`isEditable`): at once
-  for a date the device has a copy of or that has no entry, otherwise once
-  the server's text has arrived.
+  for a date the device has a copy of, otherwise once the server's text has
+  arrived, even when the date has no entry.
 - Undo is Yjs's `UndoManager`, so it undoes only this tab's own edits.
 
 ## Calendar popup

@@ -39,9 +39,7 @@ function EntryPage() {
 
   return (
     <Show when={page().date} keyed>
-      {(date) => (
-        <EntryForDate date={date} today={page().today} hasEntry={page().hasEntry} search={search} />
-      )}
+      {(date) => <EntryForDate date={date} today={page().today} search={search} />}
     </Show>
   );
 }
@@ -49,7 +47,6 @@ function EntryPage() {
 interface EntryForDateProps {
   date: string;
   today: string;
-  hasEntry: boolean;
   search: (query: string, context: { signal: AbortSignal }) => Promise<Array<PaletteCommand>>;
 }
 
@@ -75,11 +72,7 @@ function EntryForDate(props: EntryForDateProps) {
         <CommandPalette today={props.today} commands={commands} search={props.search} />
         <CalendarPopup date={props.date} today={props.today} />
       </header>
-      <EntryEditor
-        date={props.date}
-        hasEntry={props.hasEntry}
-        onReady={(handle) => (editor = handle)}
-      />
+      <EntryEditor date={props.date} onReady={(handle) => (editor = handle)} />
     </div>
   );
 }

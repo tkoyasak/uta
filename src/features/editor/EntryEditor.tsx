@@ -7,7 +7,6 @@ import { MarkdownEditor } from "./MarkdownEditor";
 
 export interface EntryEditorProps {
   date: string;
-  hasEntry: boolean;
   onReady: (editor: EditorHandle) => void;
 }
 
@@ -15,7 +14,7 @@ export function EntryEditor(props: EntryEditorProps) {
   const doc = new Doc();
   const [editable, setEditable] = createSignal(false);
 
-  onSettled(() => attachEntryDocument(props.date, doc, props.hasEntry, () => setEditable(true)));
+  onSettled(() => attachEntryDocument(props.date, doc, () => setEditable(true)));
 
   return (
     <MarkdownEditor

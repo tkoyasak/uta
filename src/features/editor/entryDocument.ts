@@ -5,25 +5,20 @@ import type { Doc } from "yjs";
 export interface Opening {
   loaded: boolean;
   hasCopy: boolean;
-  hasEntry: boolean;
   synced: boolean;
 }
 
 // Typing into a document that lacks the server's text would put the new text beside that text
-// instead of inside it, so a date whose entry the device has no copy of waits for the server.
+// instead of inside it, so a date the device has no copy of waits for the server. D1 cannot tell
+// that a date is empty: the Durable Object writes it seconds behind the edits it holds.
 export function isEditable(opening: Opening): boolean {
-  return opening.synced || (opening.loaded && (opening.hasCopy || !opening.hasEntry));
+  return opening.synced || (opening.loaded && opening.hasCopy);
 }
 
 const syncUrl = () => `${location.protocol === "https:" ? "wss:" : "ws:"}//${location.host}/sync`;
 
-export function attachEntryDocument(
-  date: string,
-  doc: Doc,
-  hasEntry: boolean,
-  onEditable: () => void,
-): () => void {
-  const opening: Opening = { loaded: false, hasCopy: false, hasEntry, synced: false };
+export function attachEntryDocument(date: string, doc: Doc, onEditable: () => void): () => void {
+  const opening: Opening = { loaded: false, hasCopy: false, synced: false };
   const settle = () => {
     if (isEditable(opening)) {
       onEditable();

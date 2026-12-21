@@ -114,8 +114,10 @@ create table entry_versions (
   IndexedDB database. Two tabs of one date therefore merge like two devices.
 - Opening a date:
   - With a copy on the device, the editor opens at once, online or not.
-  - Without a copy, if the index says the date had no entry, the editor opens
-    a new empty document. If the other device wrote that date meanwhile, the
+  - Without a copy and without the server, if the index says the date had no
+    entry, the editor opens a new empty document. Online, the editor waits for
+    the server instead: D1 and the index lag the Durable Object by seconds, so
+    they cannot say the date is empty. If the other device wrote that date meanwhile, the
     two texts end up side by side, in an order Yjs picks from the two client
     IDs, with nothing doubled (measured, `node yjsseed.mjs`).
   - Otherwise the date needs the network, and the editor stays read-only until
