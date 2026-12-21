@@ -1,21 +1,28 @@
 # A from-scratch design for writing and syncing entries
 
-Written 2026-12-21, revised the same day after an adversarial review (see
-[Review](#review)). This ignores the current implementation and asks what the
-best design is for Uta's job: one person keeping a diary for decades, from a
-Mac and an iPhone, sometimes without a network. Background research is in
-[edit-conflicts.md](edit-conflicts.md).
+Written 2026-12-21 and revised twice the same day. This ignores the current
+implementation and asks what the best design is for Uta's job: one person
+keeping a diary for decades, from a Mac and an iPhone, sometimes without a
+network. Background research is in [edit-conflicts.md](edit-conflicts.md).
+
+The first version let any device merge into a revision graph. The second kept
+a linear history of plain-text snapshots that the server ordered and that
+devices merged by sentence. This version uses Yjs. [Review](#review) lists
+what failed in the earlier two.
 
 ## Requirements
 
 1. No keystroke is ever lost, whatever the network, the tab or the OS does.
-2. Writing works offline, and opening the app does not need the network.
+2. Opening the app does not need the network. Writing works offline in any
+   date that has a copy on the device, and in any date that had no entry when
+   the device last synced, which covers today.
 3. A device that has been idle or offline catches up without the user doing
    anything, and an open tab shows edits made on the other device.
-4. The user is asked to choose only when both devices changed the same
-   sentence. Edits to different sentences, including neighbouring ones, merge
-   silently, and a merge never produces text that neither device wrote.
-5. Every past version of an entry can be recovered.
+4. Concurrent edits merge without asking. No typed character is lost. When
+   both devices rewrote the same sentence while apart, the merge can mix them,
+   and each device's own text stays recoverable from the history.
+5. Past versions can be recovered: the text at least every 10 minutes of
+   editing, and each device's own text from before a merge.
 6. The diary outlives the app: it can always be exported as plain Markdown
    files, without the app's code.
 7. No decision depends on comparing device and server clocks.
@@ -24,308 +31,236 @@ Mac and an iPhone, sometimes without a network. Background research is in
 
 ## Decision
 
-Model each entry as a linear history of plain-text snapshots. The server
-orders them: it accepts a revision only if it was built on the entry's current
-head. Each device keeps the whole diary locally, edits a working copy, and when
-the server has moved on, merges its own text onto the new head before sending
-again. The merge works on sentences and asks only when both sides changed the
-same sentence.
+Keep each entry as a Yjs document, persisted on the device with `y-indexeddb`,
+bound to the editor with `y-codemirror.next`, and synced through one Durable
+Object per date with `y-partyserver`. The Durable Object writes the plain text
+to D1, which stays the read model for search, the calendar, history and
+export.
 
-The case for snapshots over a CRDT, for this app:
+Every piece that moves text is a published library, so Uta writes only the
+plain-text side: the D1 rows, the history and the export. The snapshot design
+needed its own sync protocol, and the review of that protocol found two holes
+that show up in everyday use: one loses keystrokes, and one asks the user to
+choose between two versions of their own text (see [Review](#review)). A CRDT has
+neither hole, because every tab and every device is a replica whose updates
+always merge.
 
-- One author never types on two devices at the same instant. Divergence comes
-  from a device being offline or a tab left open, and it is rare. Character
-  CRDTs are built for simultaneous typing, and Uta would pay for that in
-  every stored byte without using it.
-- Snapshots are plain text. History, export and debugging need no library to
-  decode them (requirements 5 and 6).
-- When both devices really did rewrite the same sentence, no algorithm can
-  know which wording is meant. A CRDT would merge both silently; this design
-  asks.
+The cost is requirement 4. Yjs merges by character, so two rewrites of one
+sentence mix into text that neither device wrote. These are the second
+design's cases, each side's edit applied as the minimal character edits an
+editor makes (Yjs 13.6.33, `node yjscases.mjs`):
 
-The case for a linear history over a graph where any device may merge: only
-one device ever reconciles a given divergence, the one whose send was refused,
-so two devices can never resolve the same conflict differently, and there is
-always exactly one common ancestor.
+| Concurrent edits                                       | Yjs result                    |
+| ------------------------------------------------------ | ----------------------------- |
+| Same time rewritten: 10:30 to 11:30 and to 10:45       | 11:45                         |
+| Same date rewritten: 12月3日 to 12月5日 and to 11月3日 | 11月5日                       |
+| One deletes a sentence, the other rewrites it          | 朝は晴れ。雪                  |
+| Sentence inserted before one the other rewrote         | X。おい。まずいしいご飯晴れ。 |
+| Both rewrite one sentence                              | 今日はとても少し眠い。        |
+| Neighbouring sentences, punctuation and next word      | merged as each side wrote     |
+| One deletes a sentence, the other appends one          | merged as each side wrote     |
+
+Mixing needs both devices to edit the same sentence while they cannot reach
+each other. With both online, each edit reaches the other device within a
+second, so the user sees the other text before typing over it. Requirement 5
+keeps both sides' text, so a mixed sentence can be put right by hand.
 
 ## Data
 
-```ts
-type EntryDate = string & { readonly brand: "EntryDate" }; // YYYY-MM-DD, never future
-type RevisionId = string & { readonly brand: "RevisionId" }; // hex SHA-256
+On the device:
 
-interface Revision {
-  id: RevisionId; // sha256(date, parent, body)
-  date: EntryDate;
-  parent: RevisionId | null; // the head this was built on; null for the first
-  body: string; // the whole entry; whitespace only means no entry
-  committedAt: string; // informational only (requirement 7)
-}
+- One `Y.Doc` per date with one `Y.Text` named `body`, persisted by
+  `y-indexeddb` in a database named after the date.
+- An index of the dates that have an entry, refreshed from D1 at each online
+  start, and the set of dates with edits the server has not yet stored.
 
-// Per device, per date, persisted on every keystroke.
-interface WorkingCopy {
-  date: EntryDate;
-  base: RevisionId | null; // the server head this text was edited from
-  text: string;
-  pending: Revision | null; // committed here, not yet accepted by the server
-}
+On the server:
+
+- One Durable Object per date, a subclass of `y-partyserver`'s `YServer`,
+  named by the date. It stores the document's encoded state in its own
+  storage. That state is the source of truth.
+- D1, written only by those Durable Objects:
+
+```sql
+create table entries (
+  date text primary key,
+  body text not null, -- never whitespace only
+  created_at text not null,
+  updated_at text not null
+) strict;
+
+create table entry_versions (
+  date text not null,
+  body text not null,
+  saved_at text not null, -- informational only (requirement 7)
+  source text not null, -- 'server' or 'device'
+  primary key (date, saved_at, source)
+) strict;
 ```
 
-The body of `base: null` is `""`. Because a revision's id is the hash of its
-content, sending one twice is a no-op.
+`entries` is today's table, unchanged.
 
 ## On the device
 
-- Storage: IndexedDB holds the working copies, every head, and recent
-  revisions (history older than about a month is fetched on demand). The whole
-  diary's text is small: 3,650 entries of about 2 KB is 7 MB (estimate).
-- Typing: each keystroke writes the working copy. Nothing waits on the network.
-- Commit: when the page is hidden, after about 30 s without typing, or when
-  another date is opened, a working copy whose text differs from its base's
-  body becomes the pending revision, with `parent = base`. A newer commit
-  replaces an unsent pending revision, so there is at most one per date.
-  Opening a date and typing nothing commits nothing.
-- Views: the calendar dots and search read the local entries whose text is not
-  whitespace only, so both work offline and answer instantly. "Today" is
-  computed on the device in `Asia/Tokyo`.
+- Typing: `y-codemirror.next` turns each edit into a Yjs update, and
+  `y-indexeddb` stores it before the network sees it. Undo is Yjs's
+  `UndoManager`, which the binding wires up. Formatting already dispatches the
+  minimal change, so it is an ordinary edit.
+- Tabs: every tab is its own replica. The `y-partyserver` provider relays
+  updates between tabs over a `BroadcastChannel` by default (`disableBc:
+  false`), which also works offline, and every tab writes to the same
+  IndexedDB database. Two tabs of one date therefore merge like two devices.
+- Opening a date:
+  - With a copy on the device, the editor opens at once, online or not.
+  - Without a copy, if the index says the date had no entry, the editor opens
+    a new empty document. If the other device wrote that date meanwhile, the
+    two texts end up side by side, in an order Yjs picks from the two client
+    IDs, with nothing doubled (measured, `node yjsseed.mjs`).
+  - Otherwise the date needs the network, and the editor stays read-only until
+    the provider reports `synced`. Typing before then would put the text
+    beside the server's instead of inside it.
+- A client never inserts text that it did not get from the editor. Inserting
+  the D1 body into a new document on a device would duplicate it once the
+  server's copy arrives.
+- Eviction: a date's database is deleted (`clearDocument`) when the date has
+  not been opened for 30 days and has no unstored edits. A deleted date then
+  follows the rule for dates without a copy. Keeping the last month bounds the
+  number of IndexedDB databases on the iPhone.
+- Views: the calendar dots read the index plus the dates with unstored edits
+  whose text is not whitespace only. Search asks D1, so it needs the network.
 - App shell: a service worker caches the app, so it opens without a network.
+  "Today" is computed on the device in `Asia/Tokyo`.
 
 ## Sync
 
-The server keeps, per user, each entry's head and an append-only log of
-accepted revisions, each with the next sequence number.
-
-- Push: the device sends its pending revision. The server answers:
-  - accepted, if it already has that id, or if the revision's parent is the
-    entry's current head (then it appends it and moves the head);
-  - stale, otherwise.
-    On accepted, the pending revision becomes the base. On stale, the device
-    pulls, reconciles, and pushes the result.
-- Pull: the device asks for log entries after the last sequence number it saw.
-- Live: a WebSocket tells connected devices that the log grew, so an open tab
-  pulls within a second. Without the socket, pulling on focus and on reconnect
-  is enough.
-
-There is no request that can half succeed: a revision is either in the log or
-still pending, and resending is harmless.
-
-## Reconciliation
-
-One rule, run for a date whenever the pulled head differs from the working
-copy's base. The new head always descends from the base, because the server
-accepts only revisions built on its head.
-
-1. The text equals the base's body: fast-forward. The text becomes the head's
-   body; the editor applies the minimal change so the cursor stays.
-2. The base is `null` (both devices wrote the first text of the day): the text
-   becomes the head's body, a blank line, then this device's text. If the
-   head's body is whitespace only, the text stays as it is; if both are equal,
-   it becomes the head's body.
-3. Otherwise: merge with base = the base's body, ours = the text, theirs = the
-   head's body. On success the text becomes the result.
-4. If the merge reports a conflict, the text stays as typed and the editor
-   shows the head's version beside it. Until the user chooses, the date
-   neither commits nor reconciles: typing still goes into the working copy,
-   and heads pulled meanwhile wait, so the comparison never changes under the
-   user's eyes. The choice becomes the text, with the compared head as its
-   base, and the rule then runs again for any head that arrived meanwhile.
-
-In every case the base becomes the head (after a conflict, once the user has
-chosen), and a text that differs from it is committed as the new pending
-revision.
-
-## Merge
-
-A three-way merge over sentences. A sentence ends after a run of `。！？` or at
-a newline, so each line break is its own unit and paragraphs never merge into
-one another. Compute each side's edits against the base with an LCS diff
-(`node-diff3`'s `diffIndices`), then:
-
-- Two edits conflict when they change an overlapping range of base sentences,
-  or insert different text at the same point. An insertion conflicts with a
-  change only if it falls strictly inside it.
-- Edits that merely touch, such as rewriting one sentence while the other side
-  rewrites the next, do not conflict.
-- An edit made identically on both sides is applied once.
-- Otherwise all edits apply in base order; at the same point an insertion goes
-  before a change.
-
-None of `node-diff3`'s own merge functions (`diff3MergeRegions`, `diff3Merge`,
-`merge`, `mergeDiff3`, `mergeDigIn`) is used. They differ only in output
-format and share one conflict test, which joins touching edits into one
-conflict region and so would ask about neighbouring sentences.
-
-Prototyped (Node 26, `node-diff3` 4.0.0, about 30 lines):
-
-| Concurrent edits                                     | Character diff3     | Sentence merge |
-| ---------------------------------------------------- | ------------------- | -------------- |
-| Same time rewritten: 10:30 → 11:30 and → 10:45       | merged into 11:45   | asks           |
-| Same date rewritten: 12月3日 → 12月5日 and → 11月3日 | merged into 11月5日 | asks           |
-| Sentence inserted before one the other rewrote       | garbled text        | merged         |
-| Neighbouring sentences in one paragraph              | merged              | merged         |
-| Punctuation of one sentence, first word of the next  | asks                | merged         |
-| One deletes a sentence, the other appends one        | asks                | merged         |
-| One deletes a sentence, the other rewrites it        | asks                | asks           |
-| Neighbouring paragraphs                              | merged              | merged         |
-
-Over 100,000 random sentence-level edit pairs, swapping ours and theirs never
-changed the result.
-
-The prototypes behind every number in this document are in
-[diary-sync/](diary-sync/). Install them outside the pnpm workspace with
-`vp install -- --ignore-workspace` in that folder, then run `node sentcheck.mjs`
-for the cases and the symmetry check, `node linsim.mjs` for the simulator, and
-`node compare/run.mjs` for the library comparison, which also needs git and a
-`cargo build --release` in `compare/diffy`.
-
-### Library choice
-
-The merge rule above is our own; a library supplies only the diff of two
-sentence lists. Every candidate was run on the same 11 cases (the table above
-plus "different sentences inserted at one point" and "the same edit on both
-sides"), on 100,000 random merges over a pool of repeated sentences, and on
-entries of 2,000 units where both sides rewrote every sentence and every other
-unit is a newline. Sizes are the one imported function, bundled with esbuild,
-minified and gzipped.
-
-| Library, with our merge rule       | Cases | Asks (random) | Size (gzip) | 2,000 units rewritten |
-| ---------------------------------- | ----- | ------------- | ----------- | --------------------- |
-| `node-diff3` 4.0.0 `diffIndices`   | 11/11 | 24.8%         | 0.9 KB      | 1.4 ms                |
-| `diff` (jsdiff) 9.0.0 `diffArrays` | 11/11 | 24.8%         | 1.3 KB      | 1,284 ms              |
-| `fast-myers-diff` 3.2.0            | 11/11 | 23.7%         | 1.9 KB      | 121 ms                |
-| `@jest/diff-sequences` 30.5.0      | 11/11 | 23.9%         | 2.2 KB      | 96 ms                 |
-| `fast-array-diff` 1.1.0            | 11/11 | 21.9%         | 1.6 KB      | 14,508 ms             |
-
-All five return diffs of the same, minimal length. They differ only in which
-of several equally short alignments they pick when a sentence repeats, which
-changed the merge in 9–16% of the random merges; over 20,000 merges of
-entries without repeated sentences, all five gave identical results. Only the
-refused device merges, so devices need not run the same version, but the
-library should be pinned so that which merges ask does not change silently.
-`node-diff3` is kept: it is the smallest and is two orders of magnitude faster
-on long rewritten entries, because its Hunt–Szymanski LCS sets aside units
-that occur often, such as newlines.
-
-Libraries that merge on their own were fed the same sentence units:
-
-| Library                                                                                                      | Cases | Why not                                                                                            |
-| ------------------------------------------------------------------------------------------------------------ | ----- | -------------------------------------------------------------------------------------------------- |
-| `node-diff3` `diff3Merge`, `diff3` 0.0.4 (used by isomorphic-git), Rust `diffy` 0.5.2, `git merge-file` 2.54 | 7/11  | Edits that touch conflict, so neighbouring sentences ask; about 62% of random merges ask           |
-| `three-way-merge` 0.1.0                                                                                      | 4/11  | Asks when both sides made the same edit; 6,119 of 100,000 results change when ours and theirs swap |
-| `diff-match-patch` 1.0.5, applying theirs' patch to ours by character                                        | 5/11  | Never asks about 10:30 → 11:45; 1,536 of 20,000 results contain a sentence nobody wrote            |
-| `@sanity/diff-match-patch` 3.2.1                                                                             | —     | Threw "Failed to determine byte offset" on 10,375 of 20,000 Japanese inputs                        |
-
-A simulator of the whole design (two devices, random typing, commits, pushes,
-pulls, going offline, and duplicated or late deliveries; 2,000 runs of 300
-steps) ended with both devices and the server on the same text in every run,
-with a linear history, 30,330 accepted revisions and 69 conflicts asked.
+- The provider connects for the open date, and at each online start and
+  reconnect for every date with unstored edits, so offline writing reaches the
+  server without the user opening those dates again.
+- Before the first sync of a date with unstored edits, the device sends its
+  current text to be stored as a `device` version. If the merge then mixes a
+  sentence, the device's own wording is in `entry_versions` (requirement 5).
+- Stored acknowledgement: the Yjs sync protocol does not acknowledge updates,
+  and `YServer` saves on a debounce, so the device cannot tell from the
+  protocol alone that its edits are stored. After sending its updates, the
+  device sends a custom message on the same socket. The Durable Object writes
+  its state to storage and replies with its state vector. When that vector
+  covers the device's, the date leaves the set of unstored edits. Until then
+  eviction keeps it, and the next sync sends whatever the server lacks.
+- Login: Cloudflare Access sessions last one month (see
+  [auth](../agents/auth.md)). The service worker serves the shell from cache,
+  so the user never passes through the Access login page while the session
+  lapses. A socket or request that Access refuses must show a "log in again"
+  state, not look like being offline.
 
 ## Server
 
-One Durable Object per user, with SQLite storage:
-
-```sql
-create table revisions (
-  id text primary key,
-  date text not null,
-  parent text, -- null for an entry's first revision
-  body text not null,
-  committed_at text not null,
-  seq integer not null unique
-) strict;
-
-create table heads (
-  date text primary key,
-  head text not null references revisions (id)
-) strict;
+```ts
+class EntryDocument extends YServer {
+  async onLoad() {
+    // state from storage, or for a date with an old D1 body:
+    // a new Y.Doc with clientID 0 that inserts the body
+  }
+  async onSave() {
+    // write state to storage, then upsert or delete the entries row,
+    // then append a server version when due
+  }
+}
 ```
 
-A Durable Object handles one request at a time, so the head comparison and
-the append need no further locking. It checks each revision at the boundary:
-the id matches the hash of its content, the date is not in the future in
-`Asia/Tokyo`. It never merges or edits text.
-
-A daily job writes each entry whose head is not whitespace only to object
-storage as `YYYY/MM/DD.md`, removes files of entries that became empty, and
-writes the revision log as JSON lines (requirement 6). Access stays behind
-Cloudflare Access.
+- Seeding: a date that has a D1 body but no stored state gets that body,
+  inserted by a document whose `clientID` is 0. Two seeds of the same body are
+  then the same Yjs items, so a seed repeated after a crash merges into one
+  copy. With a random `clientID` the text doubled (measured, `node
+  yjsseed.mjs`). Clients get random IDs, so they do not collide with 0.
+- `onSave` stores the state first and writes D1 second. A crash between the
+  two leaves D1 one save behind, and the next save repairs it. A whitespace-only
+  body deletes the `entries` row (requirement 8).
+- Server versions: `onSave` appends the body to `entry_versions` when it
+  differs from the newest version and that version is more than 10 minutes
+  old, and always when the last connection closes.
+- Boundary checks: the room name must be a valid date no later than tomorrow in
+  `Asia/Tokyo`. Allowing tomorrow keeps a device whose clock runs a little
+  ahead from being refused at midnight (requirement 7). The UI still disables
+  future days.
+- Export: a daily job writes each `entries` row to object storage as
+  `YYYY/MM/DD.md`, removes files of entries that no longer exist, and writes
+  `entry_versions` as JSON lines (requirement 6). Access stays in front of
+  everything.
 
 ## Invariants to test
 
-Written as property tests over random histories of edits, commits, pushes,
-pulls, duplicated and reordered deliveries, and devices going offline:
+Written as property tests over random edits on several replicas, tabs going
+offline, duplicated and reordered messages, and Durable Object restarts:
 
-- Convergence: once every device has pulled and pushed everything and every
-  conflict is answered, all devices show the head's text for every date.
-- Linearity: every accepted revision's parent is the head it replaced.
-- No loss: every keystroke is in a working copy, a pending revision or an
-  accepted revision.
-- Idempotence: delivering any push or pull twice changes nothing.
-- No invented text: every sentence of a merge result appears in the base,
-  ours or theirs.
+- Convergence: once every replica has synced, all replicas, the stored state
+  and the `entries` row hold the same text.
+- No loss: a date never leaves the set of unstored edits, and is never
+  evicted, while the stored state lacks one of its updates.
+- Seeding: seeding a date any number of times, interleaved with client edits,
+  leaves the body once.
+- Requirement 8: an `entries` row exists exactly when the text is not
+  whitespace only.
 
 ## Moving from the current app
 
 Uta has one user, so it switches in one step, with no period where both
 designs run.
 
-- A migration turns each row of `entries` whose body is not whitespace only
-  into the date's first revision: `parent` null, the row's body, `updated_at`
-  as `committed_at`, and the id hashed as for any revision. Its `heads` row
-  points at it. Rows with a whitespace-only body are dropped (requirement 8).
-- The same change removes the save endpoint, `createAutosave`, the
-  `localStorage` draft and its restore dialog.
-- Text typed before the switch but never saved is kept (requirement 1). On
-  its first start the new client reads each `uta:draft:<date>` key. A draft
-  whose body differs from that date's head becomes the working copy, with the
-  head as base, so it commits and syncs like any edit; then the key is
-  deleted. A tab of the old app left open keeps writing its draft after its
-  saves start failing, and the next load picks it up the same way.
+- No data moves at the switch. Each date's Durable Object seeds itself from
+  the D1 body on its first load.
+- The same change removes `saveEntryBody`, `createAutosave`, the `localStorage`
+  draft, its restore dialog and the route's `gcTime: 0`.
+- Text typed before the switch but never saved is kept (requirement 1). On its
+  first start the new client reads each `uta:draft:<date>` key. A draft whose
+  body differs from the synced text is appended after a blank line, then the
+  key is deleted. The draft's base is unknown, so applying it as an edit could
+  undo the other device's later changes. Appending loses nothing, and the user
+  removes the duplicate.
+- Close tabs of the old app before deploying. An old tab keeps writing drafts
+  after its saves start failing, and each one would be appended again.
 
 ## Alternatives considered
 
-| Design                                                  | Why not here                                                                                                                                              |
-| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Loro document per diary or per entry                    | Merges without ever asking, with history built in. Costs a 987 KB gzipped wasm (measured) and stores the diary in a binary format that needs Loro to read |
-| Yjs with live sync                                      | 63 KB, mature, but history needs extra work and the stored form is again a CRDT encoding                                                                  |
-| Character IDs with server reconciliation (Weidner 2025) | Needs the server for every edit; offline editing becomes long reconciliation                                                                              |
-| Server as source of truth with a version check          | Fixes lost updates but not offline writing, and turns every divergence into a dialog                                                                      |
-| Revision graph where any device merges                  | Two devices can resolve one conflict differently; needs a rule for several common ancestors (see Review)                                                  |
-
-If Uta ever gains a second author typing at the same time, switch to Loro:
-its Fugue core keeps simultaneous insertions from interleaving, and its
-version control can replace the revision history.
+| Design                                                   | Why not here                                                                                                                                   |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Linear history of snapshots, sentence merge (2nd design) | Asks when both devices changed the same sentence, but needs its own sync protocol, and the review found that protocol losing and garbling text |
+| Loro document per entry                                  | Non-interleaving and branches help several authors, not one. Costs a 987 KB gzipped wasm (measured)                                            |
+| Character IDs with server reconciliation (Weidner 2025)  | Needs the server for every edit, so offline editing becomes long reconciliation                                                                |
+| Server as source of truth with a version check           | Fixes lost updates but not offline writing, and turns every divergence into a dialog                                                           |
+| Revision graph where any device merges (1st design)      | Two devices can resolve one conflict differently, and several common ancestors need a rule                                                     |
 
 ## Risks and open questions
 
-- Text without `。！？` or line breaks, such as English prose in one paragraph,
-  is one long sentence, so any two edits in it ask. Accepted: the diary is
-  almost all Japanese. If that changes, ending sentences at `.!?` followed by
-  a space would help.
-- Merging two fully rewritten versions took 0.18 s at 6,000 characters and
-  12 s at 50,000 with character units (measured in the review). With sentence
-  units and `node-diff3`, 2,000 units rewritten on both sides take 1.4 ms (see
-  Library choice).
-- A sentence that ends inside brackets, as in （今日は休み。）明日は仕事。, splits
-  after the full stop, so the closing bracket starts the next sentence. If one
-  side rewrites that next sentence, the bracket can be lost or doubled.
-  Ending a sentence after any closing brackets that follow `。！？`
-  (`」』）】〕”`) fixes it; left as is for now.
-- History size: commits at pauses should give a few revisions a day; storing
-  bodies as deltas against their parent would cut storage if that grows.
-- The 30 s idle commit and the one-month local history window are guesses.
-  Keep them and tune from the revisions per day once the design is in use;
-  keystrokes reach the device's storage at once whatever the value, so tuning
-  trades only history size against how soon the other device sees the text.
+- Unverified: that Cloudflare Access passes the WebSocket upgrade with its
+  cookie.
+- Unverified: that a custom message sent after the device's updates reaches
+  `onCustomMessage` after `YServer` has applied them. The stored
+  acknowledgement depends on that order.
+- Formatting on both devices while they are apart can insert the same text
+  twice, such as a blank line, because a CRDT keeps both insertions. The next
+  format removes it (inferred).
+- A sentence mixed while the devices were apart is not flagged. A later step
+  could compare the `device` version with the merged text by sentence, using
+  the second design's merge prototype in [diary-sync/](diary-sync/), and point
+  at the sentences that changed on both sides.
+- The 10-minute version interval and the 30-day eviction window are guesses.
+  Tune them from the number of versions per day and from IndexedDB usage on the
+  iPhone.
 
 ## Review
 
-Three models (Opus, Sonnet, Haiku) reviewed the first version adversarially,
-each in its own worktree, proving every finding with a prototype; every
-finding below was rerun before it was kept. The first version used a revision
-graph where any device could merge, and a character-level `diff3Merge`.
+The prototypes behind every number in this document are in
+[diary-sync/](diary-sync/). Install them outside the pnpm workspace with
+`vp install -- --ignore-workspace` in that folder. `node yjscases.mjs` and
+`node yjsseed.mjs` check this design. `node sentcheck.mjs`, `node linsim.mjs`
+and `node compare/run.mjs` belong to the second design: its sentence merge,
+its simulator and its library comparison. The second design's full text is in
+the history of this file, up to commit `c2deedd`.
 
-| Finding                                                                         | Cause                                     | Resolution                                       |
+Three models (Opus, Sonnet, Haiku) reviewed the first version adversarially,
+each proving every finding with a prototype:
+
+| Finding                                                                         | Cause                                     | Resolution in the second design                  |
 | ------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------ |
 | Rewrites of the same word merged silently into values neither device wrote      | Characters do not know words              | Sentence units                                   |
 | Edits to neighbouring sentences asked                                           | `diff3Merge` joins touching edits         | Own conflict rule: only overlapping edits ask    |
@@ -333,3 +268,16 @@ graph where any device could merge, and a character-level `diff3Merge`.
 | Two resolutions of one conflict gave two common ancestors and diverging results | Any device could merge                    | Linear history ordered by the server             |
 | Two rows of the merge table could apply, with results depending on order        | A new head need not descend from the base | Linear history makes it always descend; one rule |
 | Empty bodies and opening a date without typing were unspecified                 | Not designed                              | Requirement 8 and the commit rule                |
+
+A review of the second design found the following. The first three came from
+its own protocol and merge, which this design does not have. The rest apply
+to any offline design and are handled above.
+
+| Finding                                                                                                      | Cause                                                                                      | In this design                             |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------ |
+| A device merged its own accepted revision as the other side's and asked about text it kept typing (measured) | A pulled head equal to the device's pending revision was not treated as an acknowledgement | No revisions to acknowledge. Updates merge |
+| Two tabs on one device overwrote each other's working copy                                                   | One working copy per device, shared through IndexedDB                                      | Each tab is a replica                      |
+| Choosing one whole version at a conflict dropped the other side's edits to other sentences (measured)        | Conflicts resolved per entry, not per region                                               | No conflict choice                         |
+| A date the server took as future had no answer, so a device clock slightly ahead looped at midnight          | Only "accepted" and "stale" answers                                                        | The server allows tomorrow                 |
+| A lapsed Access session looked like being offline                                                            | The cached shell never meets the Access login page                                         | "Log in again" state                       |
+| Leftover drafts at the switch could undo the other device's later edits                                      | A draft's base is unknown                                                                  | Drafts are appended                        |

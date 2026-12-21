@@ -11,6 +11,7 @@
     "fast-array-diff": "1.1.0",
     "fast-myers-diff": "3.2.0",
     "node-diff3": "4.0.0",
-    "three-way-merge": "0.1.0"
+    "three-way-merge": "0.1.0",
+    "yjs": "13.6.33"
   }
 }
