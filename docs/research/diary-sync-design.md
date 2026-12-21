@@ -126,8 +126,10 @@ create table entry_versions (
 - A client never inserts text that it did not get from the editor. Inserting
   the D1 body into a new document on a device would duplicate it once the
   server's copy arrives.
-- Eviction: a date's database is deleted (`clearDocument`) when the date has
-  not been opened for 30 days and has no unstored edits. A deleted date then
+- Eviction: a date's database is deleted (`clearData`) when the date has
+  not been opened for 30 days, has no unstored edits, and `/stored` covers
+  its whole document. A copy the server lacks is marked as unstored instead,
+  which repairs a mark that two tabs lost between them. A deleted date then
   follows the rule for dates without a copy. Keeping the last month bounds the
   number of IndexedDB databases on the iPhone.
 - Views: the calendar dots read the index plus the dates with unstored edits

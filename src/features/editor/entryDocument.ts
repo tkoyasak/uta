@@ -1,10 +1,11 @@
 import type { Doc } from "yjs";
-import { readIndex } from "../../entities/entries/device";
+import { markOpened, readIndex } from "../../entities/entries/device";
 import { openReplica } from "../../entities/entries/replica";
 import { isEditable } from "./opening";
 import type { Opening } from "./opening";
 
 export function attachEntryDocument(date: string, doc: Doc, onEditable: () => void): () => void {
+  markOpened(date, Date.now());
   const index = readIndex();
   const opening: Opening = {
     loaded: false,

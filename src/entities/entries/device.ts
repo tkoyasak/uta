@@ -2,6 +2,7 @@ import { type } from "arktype";
 
 // One key per date: tabs write these at the same time, and a shared set would lose one tab's write.
 const UNSTORED = "uta:unstored:";
+const OPENED = "uta:opened:";
 const INDEX = "uta:entries";
 
 export type Unstored = "text" | "blank";
@@ -69,4 +70,23 @@ export function markedDates(
     }
   }
   return marked;
+}
+
+export function markOpened(date: string, now: number): void {
+  localStorage.setItem(OPENED + date, String(now));
+}
+
+export function openedAt(date: string): number | null {
+  const saved = localStorage.getItem(OPENED + date);
+  return saved === null ? null : Number(saved);
+}
+
+export function forgetOpened(date: string): void {
+  localStorage.removeItem(OPENED + date);
+}
+
+export const EVICT_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function isEvictable(opened: number, now: number): boolean {
+  return now - opened >= EVICT_AFTER_MS;
 }

@@ -15,6 +15,9 @@
   `localStorage` until `/sync/<date>/stored` covers its whole document.
 - **Index**: the device's list of entry dates (`uta:entries`), fetched from
   D1 at each start and updated when the server stores this device's edits.
+- **Eviction**: deleting a date's copy from the device's IndexedDB after 30
+  days without opening it, once the server confirms it stores the whole
+  document (`evictStale` in `src/entities/entries/replica.ts`).
 - **Calendar popup**: the date picker opened from the entry page's top bar.
 - **Marked day**: a day shown with a dot in the calendar because it has an
   entry.

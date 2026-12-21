@@ -3,8 +3,12 @@ import { WebsocketProvider } from "y-websocket";
 import { Doc } from "yjs";
 import {
   clearUnstored,
+  forgetOpened,
+  isEvictable,
   isUnstored,
+  markOpened,
   markUnstored,
+  openedAt,
   setIndexed,
   unstoredDates,
   writeIndex,
@@ -46,21 +50,26 @@ async function postDeviceVersion(date: string, body: string): Promise<boolean> {
   }
 }
 
-async function isStored(date: string, doc: Doc): Promise<boolean> {
+// null when the server did not answer, which says nothing about what it stores.
+async function isStored(date: string, doc: Doc): Promise<boolean | null> {
   try {
     const response = await fetch(`/sync/${date}/stored`);
-    return response.ok && isStoredOn(Uint8Array.from(await response.json()), doc);
+    return response.ok ? isStoredOn(Uint8Array.from(await response.json()), doc) : null;
   } catch {
-    return false;
+    return null;
   }
 }
+
+const DB_PREFIX = "entry:";
+const live = new Map<string, number>();
 
 // Keeps one date's document on the device and, whenever it can, in step with the server. Returns the
 // function that stops it.
 export function openReplica(date: string, doc: Doc, events: ReplicaEvents = {}): () => void {
   const stop = new AbortController();
   const text = doc.getText(BODY_TEXT);
-  const persistence = new IndexeddbPersistence(`entry:${date}`, doc);
+  live.set(date, (live.get(date) ?? 0) + 1);
+  const persistence = new IndexeddbPersistence(DB_PREFIX + date, doc);
   // y-websocket reconnects by itself, which would skip the device version below, so every close ends
   // the connection and the loop in `connect` opens the next one.
   const provider = new WebsocketProvider(syncUrl(), date, doc, {
@@ -74,7 +83,7 @@ export function openReplica(date: string, doc: Doc, events: ReplicaEvents = {}):
     if (!isUnstored(date)) {
       return;
     }
-    if (await isStored(date, doc)) {
+    if ((await isStored(date, doc)) === true) {
       clearUnstored(date);
       setIndexed(date, text.toString());
       events.onStored?.();
@@ -154,6 +163,7 @@ export function openReplica(date: string, doc: Doc, events: ReplicaEvents = {}):
   void connect();
 
   return () => {
+    live.set(date, (live.get(date) ?? 1) - 1);
     stop.abort();
     clearTimeout(ackTimer);
     provider.destroy();
@@ -161,22 +171,52 @@ export function openReplica(date: string, doc: Doc, events: ReplicaEvents = {}):
   };
 }
 
-const pushing = new Map<string, () => void>();
-
 function pushUnstored(): void {
   for (const date of unstoredDates().keys()) {
-    if (pushing.has(date)) {
+    if (live.get(date)) {
       continue;
     }
     const doc = new Doc();
     const close = openReplica(date, doc, {
       onStored: () => {
-        pushing.delete(date);
         close();
         doc.destroy();
       },
     });
-    pushing.set(date, close);
+  }
+}
+
+// Deletes the copies of dates not opened for a while, which bounds the IndexedDB databases on the
+// iPhone. Each copy is checked against the server first, so a date whose unstored mark was lost to a
+// race between tabs is marked again instead of deleted.
+async function evictStale(now: number): Promise<void> {
+  for (const { name } of await indexedDB.databases()) {
+    const date = name?.startsWith(DB_PREFIX) ? name.slice(DB_PREFIX.length) : null;
+    if (date === null || live.get(date) || isUnstored(date)) {
+      continue;
+    }
+    const opened = openedAt(date);
+    if (opened === null) {
+      markOpened(date, now);
+      continue;
+    }
+    if (!isEvictable(opened, now)) {
+      continue;
+    }
+    const doc = new Doc();
+    const persistence = new IndexeddbPersistence(DB_PREFIX + date, doc);
+    await persistence.whenSynced;
+    const stored = await isStored(date, doc);
+    if (stored === true) {
+      await persistence.clearData();
+      forgetOpened(date);
+    } else {
+      if (stored === false) {
+        markUnstored(date, doc.getText(BODY_TEXT).toString());
+      }
+      await persistence.destroy();
+    }
+    doc.destroy();
   }
 }
 
@@ -188,15 +228,19 @@ async function refreshIndex(): Promise<void> {
   }
 }
 
-const start = () => {
+const start = async () => {
+  pushUnstored();
   void refreshIndex();
+  await evictStale(Date.now());
   pushUnstored();
 };
+
+const run = () => void start();
 
 // At each start and each return of the network, refreshes the index and sends every date with
 // unstored edits, so writing done offline arrives without the user opening those dates again.
 export function syncDevice(): () => void {
-  start();
-  addEventListener("online", start);
-  return () => removeEventListener("online", start);
+  run();
+  addEventListener("online", run);
+  return () => removeEventListener("online", run);
 }
