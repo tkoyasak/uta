@@ -275,11 +275,23 @@ designs run.
   younger than the 7-day minimum release age. The Durable Object follows the
   y-websocket protocol, so the own-server prototype at commit `b33fc1c4` can
   replace it without touching the device.
-- `flushInterval: 0` writes one row for each update, where the default
-  batches a second of typing into one row. Cloudflare bills SQLite rows
-  written, so a day of typing costs more rows (not measured). The stored
-  acknowledgement depends on it, so keep it unless the acknowledgement
-  changes.
+- `flushInterval: 0` writes one SQLite row for each update, where the default
+  batches a second of typing into one row. The stored acknowledgement depends
+  on it. The cost stays inside the
+  [included allowances](https://developers.cloudflare.com/durable-objects/platform/pricing/)
+  by a wide margin (estimate, assuming 2,000 characters a day and up to 5
+  updates per character for input method composition, deletes and
+  formatting):
+  - Rows written: up to 10,000 a day, plus one `setAlarm` row per alarm. The
+    Workers Free plan allows 100,000 a day, and Workers Paid includes 50
+    million a month.
+  - Requests: incoming WebSocket messages count at 20 to 1, so about 500 a
+    day, plus a few connections and `storedVector()` calls. Free allows
+    100,000 a day.
+  - Duration: `y-durableobjects` accepts sockets with the hibernation API, and
+    with `flushInterval: 0` no save timer keeps the object awake, so an idle
+    connection costs nothing.
+  - Stored data: a diary of about 7 MB against 5 GB included.
 - Formatting on both devices while they are apart can insert the same text
   twice, such as a blank line, because a CRDT keeps both insertions. The next
   format removes it (inferred).
