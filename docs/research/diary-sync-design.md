@@ -32,12 +32,14 @@ what failed in the earlier two.
 ## Decision
 
 Keep each entry as a Yjs document, persisted on the device with `y-indexeddb`,
-bound to the editor with `y-codemirror.next`, and synced through one Durable
-Object per date with `y-partyserver`. The Durable Object writes the plain text
-to D1, which stays the read model for search, the calendar, history and
-export.
+bound to the editor with `y-codemirror.next`, and synced with Yjs's
+`y-websocket` client to one Durable Object per date. That Durable Object
+speaks the same protocol through `y-protocols`, stores every update, and
+writes the plain text to D1, which stays the read model for search, the
+calendar, history and export.
 
-Every piece that moves text is a published library, so Uta writes only the
+Every piece that merges text is a published Yjs library. Uta's own code relays
+and stores the protocol's messages, 81 lines in the prototype, and writes the
 plain-text side: the D1 rows, the history and the export. The snapshot design
 needed its own sync protocol, and the review of that protocol found two holes
 that show up in everyday use: one loses keystrokes, and one asks the user to
@@ -76,9 +78,9 @@ On the device:
 
 On the server:
 
-- One Durable Object per date, a subclass of `y-partyserver`'s `YServer`,
-  named by the date. It stores the document's encoded state in its own
-  storage. That state is the source of truth.
+- One Durable Object per date, named by the date. Its SQLite storage holds
+  the document's updates, one row each, compacted into one row past 500. Those
+  rows are the source of truth.
 - D1, written only by those Durable Objects:
 
 ```sql
@@ -106,7 +108,7 @@ create table entry_versions (
   `y-indexeddb` stores it before the network sees it. Undo is Yjs's
   `UndoManager`, which the binding wires up. Formatting already dispatches the
   minimal change, so it is an ordinary edit.
-- Tabs: every tab is its own replica. The `y-partyserver` provider relays
+- Tabs: every tab is its own replica. The `y-websocket` provider relays
   updates between tabs over a `BroadcastChannel` by default (`disableBc:
   false`), which also works offline, and every tab writes to the same
   IndexedDB database. Two tabs of one date therefore merge like two devices.
@@ -140,22 +142,22 @@ create table entry_versions (
   current text to be stored as a `device` version. If the merge then mixes a
   sentence, the device's own wording is in `entry_versions` (requirement 5).
 - Stored acknowledgement: the Yjs sync protocol does not acknowledge updates,
-  and `YServer` saves on a debounce, so the device cannot tell from the
-  protocol alone that its edits are stored. Once the provider reports
-  `synced`, the device sends a custom message on the same socket. The Durable
-  Object encodes its state and its state vector in one synchronous step,
-  writes the state to storage, and then replies with that vector. A vector read
-  after the write could claim updates that arrived while the write was
-  pending. When the vector covers the device's, the date leaves the set of
-  unstored edits. Until then eviction keeps it, and the next sync sends
+  so the device asks. Once the provider reports `synced`, the device requests
+  `/sync/<date>/stored` over HTTP, and the Durable Object answers with its
+  state vector. When that vector covers the device's, the date leaves the set
+  of unstored edits. Until then eviction keeps it, and the next sync sends
   whatever the server lacks.
-- The reply is safe whatever order the messages arrive in, because a vector
-  that misses an update only keeps the date in the set. In `workerd`, the
-  order also held: over 300 bursts of edits each followed by a request, and 50
-  reconnects that each carried 20 offline edits, every reply covered every edit
-  sent before it, with and without hibernation. A control that added an edit
-  after each request was caught in all 300 replies (measured locally with
-  `vite dev`, see [Review](#review)).
+- The answer never claims an update that a crash could lose. The Durable
+  Object writes each update to SQLite synchronously as it applies it, and the
+  [output gate](https://developers.cloudflare.com/durable-objects/best-practices/rules-of-durable-objects/#understand-how-input-and-output-gates-work)
+  holds every reply until that write is durable, so the state
+  vector in memory is the stored one. The request travels apart from the
+  socket, so it can arrive before the updates. That only means asking again.
+- Measured locally with `vite dev` (see [Review](#review)): 300 bursts of
+  edits were each covered on the first ask, and 50 reconnects that each carried
+  20 offline edits were all covered. An edit made after disconnecting was never
+  covered. After 1,200 acknowledged edits and a server restart, a fresh
+  document synced the same text.
 - Login: Cloudflare Access sessions last one month (see
   [auth](../agents/auth.md)). The service worker serves the shell from cache,
   so the user never passes through the Access login page while the session
@@ -165,34 +167,33 @@ create table entry_versions (
 ## Server
 
 ```ts
-class EntryDocument extends YServer {
-  async onLoad() {
-    // state from storage, or for a date with an old D1 body:
-    // a new Y.Doc with clientID 0 that inserts the body
-  }
-  async onSave() {
-    // write state to storage, then upsert or delete the entries row,
-    // then append a server version when due
-  }
+class EntryDocument extends DurableObject {
+  // constructor: apply the stored updates, or for a date with an old D1 body
+  //   and no updates, insert the body with clientID 0
+  // on each update: store it, broadcast it, and set an alarm if none is set
+  // fetch: accept the socket and send sync step 1, or answer /stored
+  // webSocketMessage: readSyncMessage, and reply when it wrote a reply
+  // alarm: upsert or delete the entries row, append a server version when due
 }
 ```
 
 - Routing: with `cloudflare.config.ts`, a Worker reaches its own Durable
-  Object classes through `ctx.exports`, not `env`. `routePartykitRequest` only
-  routes to entries that are objects with `idFromName`, and `ctx.exports`
-  entries are functions, so the Worker wraps each in a plain object
-  (`diary-sync/ack/src/worker.js`).
+  Object classes through `ctx.exports`, so the Worker forwards `/sync/<date>`
+  to `ctx.exports.EntryDocument.getByName(date)`.
+- Awareness, the protocol's messages about other users' cursors, has no use
+  with one author, so the Durable Object ignores it.
 - Seeding: a date that has a D1 body but no stored state gets that body,
   inserted by a document whose `clientID` is 0. Two seeds of the same body are
   then the same Yjs items, so a seed repeated after a crash merges into one
   copy. With a random `clientID` the text doubled (measured, `node
   yjsseed.mjs`). Clients get random IDs, so they do not collide with 0.
-- `onSave` stores the state first and writes D1 second. A crash between the
-  two leaves D1 one save behind, and the next save repairs it. A whitespace-only
-  body deletes the `entries` row (requirement 8).
-- Server versions: `onSave` appends the body to `entry_versions` when it
+- D1 is written by an alarm a few seconds after an update, so it trails the
+  stored updates. A crash before the alarm runs leaves D1 one write behind,
+  and the alarm, which survives restarts, repairs it. A whitespace-only body
+  deletes the `entries` row (requirement 8).
+- Server versions: the alarm appends the body to `entry_versions` when it
   differs from the newest version and that version is more than 10 minutes
-  old, and always when the last connection closes.
+  old, and the last socket closing does the same without the 10 minutes.
 - Boundary checks: the room name must be a valid date no later than tomorrow in
   `Asia/Tokyo`. Allowing tomorrow keeps a device whose clock runs a little
   ahead from being refused at midnight (requirement 7). The UI still disables
@@ -236,13 +237,14 @@ designs run.
 
 ## Alternatives considered
 
-| Design                                                   | Why not here                                                                                                                                   |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| Linear history of snapshots, sentence merge (2nd design) | Asks when both devices changed the same sentence, but needs its own sync protocol, and the review found that protocol losing and garbling text |
-| Loro document per entry                                  | Non-interleaving and branches help several authors, not one. Costs a 987 KB gzipped wasm (measured)                                            |
-| Character IDs with server reconciliation (Weidner 2025)  | Needs the server for every edit, so offline editing becomes long reconciliation                                                                |
-| Server as source of truth with a version check           | Fixes lost updates but not offline writing, and turns every divergence into a dialog                                                           |
-| Revision graph where any device merges (1st design)      | Two devices can resolve one conflict differently, and several common ancestors need a rule                                                     |
+| Design                                                   | Why not here                                                                                                                                                                                                      |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `y-partyserver` for the server and the provider          | No commits since 2026-08-03 and no release since 2026-04-24. Its room routing needed a wrapper for `ctx.exports`, and its debounced save forced the stored acknowledgement through a custom message on the socket |
+| Linear history of snapshots, sentence merge (2nd design) | Asks when both devices changed the same sentence, but needs its own sync protocol, and the review found that protocol losing and garbling text                                                                    |
+| Loro document per entry                                  | Non-interleaving and branches help several authors, not one. Costs a 987 KB gzipped wasm (measured)                                                                                                               |
+| Character IDs with server reconciliation (Weidner 2025)  | Needs the server for every edit, so offline editing becomes long reconciliation                                                                                                                                   |
+| Server as source of truth with a version check           | Fixes lost updates but not offline writing, and turns every divergence into a dialog                                                                                                                              |
+| Revision graph where any device merges (1st design)      | Two devices can resolve one conflict differently, and several common ancestors need a rule                                                                                                                        |
 
 ## Risks and open questions
 
@@ -274,10 +276,10 @@ The prototypes behind every number in this document are in
 [diary-sync/](diary-sync/). Install them outside the pnpm workspace with
 `vp install -- --ignore-workspace` in that folder. `node yjscases.mjs` and
 `node yjsseed.mjs` check this design. The stored acknowledgement runs in
-`ack/`, its own package: install it the same way, start `vpx vite dev --port
-5191`, then run `node client.mjs localhost:5191 doc 300`, `node offline.mjs
-localhost:5191 doc 50`, the same two with `hib-doc`, and the control with
-`CONTROL=1 node client.mjs localhost:5191 doc 300`. `node sentcheck.mjs`, `node linsim.mjs`
+`ack/`, its own package: install it the same way and start `vpx vite dev
+--port 5191`. Then run `node bursts.mjs 300`, `node offline.mjs 50` and `node
+durable.mjs write <file>`, restart the server, and run `node durable.mjs check
+<file>`. `node sentcheck.mjs`, `node linsim.mjs`
 and `node compare/run.mjs` belong to the second design: its sentence merge,
 its simulator and its library comparison. The second design's full text is in
 the history of this file, up to commit `c2deedd`.

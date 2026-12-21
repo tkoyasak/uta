@@ -5,9 +5,10 @@
   "dependencies": {
     "@cloudflare/vite-plugin": "2.0.3",
     "cf": "1.1.0",
-    "partyserver": "0.5.10",
+    "lib0": "0.2.121",
     "vite": "8.4.2",
-    "y-partyserver": "2.2.0",
+    "y-protocols": "1.0.7",
+    "y-websocket": "3.1.0",
     "yjs": "13.6.33"
   }
 }

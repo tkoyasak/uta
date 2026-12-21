@@ -8,8 +8,7 @@ export default defineConfig({
     entrypoint: "./src/worker.js",
     exports: {
       default: exports.worker({}),
-      Doc: exports.durableObject({ storage: "sqlite" }),
-      HibDoc: exports.durableObject({ storage: "sqlite" }),
+      EntryDocument: exports.durableObject({ storage: "sqlite" }),
     },
   },
 });
