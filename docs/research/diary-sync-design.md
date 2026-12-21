@@ -123,11 +123,16 @@ accepts only revisions built on its head.
    it becomes the head's body.
 3. Otherwise: merge with base = the base's body, ours = the text, theirs = the
    head's body. On success the text becomes the result.
-4. If the merge reports a conflict, the text stays as typed, the editor shows
-   the head's version beside it, and the user's choice becomes the text.
+4. If the merge reports a conflict, the text stays as typed and the editor
+   shows the head's version beside it. Until the user chooses, the date
+   neither commits nor reconciles: typing still goes into the working copy,
+   and heads pulled meanwhile wait, so the comparison never changes under the
+   user's eyes. The choice becomes the text, with the compared head as its
+   base, and the rule then runs again for any head that arrived meanwhile.
 
-In every case the base becomes the head, and a text that differs from it is
-committed as the new pending revision.
+In every case the base becomes the head (after a conflict, once the user has
+chosen), and a text that differs from it is committed as the new pending
+revision.
 
 ## Merge
 
@@ -165,6 +170,13 @@ Prototyped (Node 26, `node-diff3` 4.0.0, about 30 lines):
 
 Over 100,000 random sentence-level edit pairs, swapping ours and theirs never
 changed the result.
+
+The prototypes behind every number in this document are in
+[diary-sync/](diary-sync/). Install them outside the pnpm workspace with
+`vp install -- --ignore-workspace` in that folder, then run `node sentcheck.mjs`
+for the cases and the symmetry check, `node linsim.mjs` for the simulator, and
+`node compare/run.mjs` for the library comparison, which also needs git and a
+`cargo build --release` in `compare/diffy`.
 
 ### Library choice
 
@@ -252,6 +264,24 @@ pulls, duplicated and reordered deliveries, and devices going offline:
 - No invented text: every sentence of a merge result appears in the base,
   ours or theirs.
 
+## Moving from the current app
+
+Uta has one user, so it switches in one step, with no period where both
+designs run.
+
+- A migration turns each row of `entries` whose body is not whitespace only
+  into the date's first revision: `parent` null, the row's body, `updated_at`
+  as `committed_at`, and the id hashed as for any revision. Its `heads` row
+  points at it. Rows with a whitespace-only body are dropped (requirement 8).
+- The same change removes the save endpoint, `createAutosave`, the
+  `localStorage` draft and its restore dialog.
+- Text typed before the switch but never saved is kept (requirement 1). On
+  its first start the new client reads each `uta:draft:<date>` key. A draft
+  whose body differs from that date's head becomes the working copy, with the
+  head as base, so it commits and syncs like any edit; then the key is
+  deleted. A tab of the old app left open keeps writing its draft after its
+  saves start failing, and the next load picks it up the same way.
+
 ## Alternatives considered
 
 | Design                                                  | Why not here                                                                                                                                              |
@@ -275,6 +305,11 @@ version control can replace the revision history.
   12 s at 50,000 with character units (measured in the review). With sentence
   units and `node-diff3`, 2,000 units rewritten on both sides take 1.4 ms (see
   Library choice).
+- A sentence that ends inside brackets, as in （今日は休み。）明日は仕事。, splits
+  after the full stop, so the closing bracket starts the next sentence. If one
+  side rewrites that next sentence, the bracket can be lost or doubled.
+  Ending a sentence after any closing brackets that follow `。！？`
+  (`」』）】〕”`) fixes it; left as is for now.
 - History size: commits at pauses should give a few revisions a day; storing
   bodies as deltas against their parent would cut storage if that grows.
 - The 30 s idle commit and the one-month local history window are guesses to
