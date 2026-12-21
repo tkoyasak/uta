@@ -141,11 +141,21 @@ create table entry_versions (
   sentence, the device's own wording is in `entry_versions` (requirement 5).
 - Stored acknowledgement: the Yjs sync protocol does not acknowledge updates,
   and `YServer` saves on a debounce, so the device cannot tell from the
-  protocol alone that its edits are stored. After sending its updates, the
-  device sends a custom message on the same socket. The Durable Object writes
-  its state to storage and replies with its state vector. When that vector
-  covers the device's, the date leaves the set of unstored edits. Until then
-  eviction keeps it, and the next sync sends whatever the server lacks.
+  protocol alone that its edits are stored. Once the provider reports
+  `synced`, the device sends a custom message on the same socket. The Durable
+  Object encodes its state and its state vector in one synchronous step,
+  writes the state to storage, and then replies with that vector. A vector read
+  after the write could claim updates that arrived while the write was
+  pending. When the vector covers the device's, the date leaves the set of
+  unstored edits. Until then eviction keeps it, and the next sync sends
+  whatever the server lacks.
+- The reply is safe whatever order the messages arrive in, because a vector
+  that misses an update only keeps the date in the set. In `workerd`, the
+  order also held: over 300 bursts of edits each followed by a request, and 50
+  reconnects that each carried 20 offline edits, every reply covered every edit
+  sent before it, with and without hibernation. A control that added an edit
+  after each request was caught in all 300 replies (measured locally with
+  `vite dev`, see [Review](#review)).
 - Login: Cloudflare Access sessions last one month (see
   [auth](../agents/auth.md)). The service worker serves the shell from cache,
   so the user never passes through the Access login page while the session
@@ -167,6 +177,11 @@ class EntryDocument extends YServer {
 }
 ```
 
+- Routing: with `cloudflare.config.ts`, a Worker reaches its own Durable
+  Object classes through `ctx.exports`, not `env`. `routePartykitRequest` only
+  routes to entries that are objects with `idFromName`, and `ctx.exports`
+  entries are functions, so the Worker wraps each in a plain object
+  (`diary-sync/ack/src/worker.js`).
 - Seeding: a date that has a D1 body but no stored state gets that body,
   inserted by a document whose `clientID` is 0. Two seeds of the same body are
   then the same Yjs items, so a seed repeated after a crash merges into one
@@ -232,10 +247,16 @@ designs run.
 ## Risks and open questions
 
 - Unverified: that Cloudflare Access passes the WebSocket upgrade with its
-  cookie.
-- Unverified: that a custom message sent after the device's updates reaches
-  `onCustomMessage` after `YServer` has applied them. The stored
-  acknowledgement depends on that order.
+  cookie. The Access cookie on the app's domain defaults to `SameSite=None`,
+  and a browser sends it with a same-origin WebSocket handshake, so the
+  handshake should reach the Worker like any other request (inferred from the
+  [authorization cookie](https://developers.cloudflare.com/cloudflare-one/access-controls/applications/http-apps/authorization-cookie/)
+  and [WebSockets](https://developers.cloudflare.com/network/websockets/)
+  pages). On 2026-12-21 `uta.tkoyasak.dev` did not resolve, so there was
+  nothing to test against. Check it at the first deploy: send an upgrade
+  request with `Cookie: CF_Authorization=` and the token from
+  `vpx cf access token`, and expect the Worker's answer rather than a redirect
+  to the Access login page.
 - Formatting on both devices while they are apart can insert the same text
   twice, such as a blank line, because a CRDT keeps both insertions. The next
   format removes it (inferred).
@@ -252,7 +273,11 @@ designs run.
 The prototypes behind every number in this document are in
 [diary-sync/](diary-sync/). Install them outside the pnpm workspace with
 `vp install -- --ignore-workspace` in that folder. `node yjscases.mjs` and
-`node yjsseed.mjs` check this design. `node sentcheck.mjs`, `node linsim.mjs`
+`node yjsseed.mjs` check this design. The stored acknowledgement runs in
+`ack/`, its own package: install it the same way, start `vpx vite dev --port
+5191`, then run `node client.mjs localhost:5191 doc 300`, `node offline.mjs
+localhost:5191 doc 50`, the same two with `hib-doc`, and the control with
+`CONTROL=1 node client.mjs localhost:5191 doc 300`. `node sentcheck.mjs`, `node linsim.mjs`
 and `node compare/run.mjs` belong to the second design: its sentence merge,
 its simulator and its library comparison. The second design's full text is in
 the history of this file, up to commit `c2deedd`.

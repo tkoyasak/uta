@@ -1,0 +1,13 @@
+{
+  "name": "diary-sync-ack",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@cloudflare/vite-plugin": "2.0.3",
+    "cf": "1.1.0",
+    "partyserver": "0.5.10",
+    "vite": "8.4.2",
+    "y-partyserver": "2.2.0",
+    "yjs": "13.6.33"
+  }
+}
