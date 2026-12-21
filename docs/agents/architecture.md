@@ -26,7 +26,7 @@ second feature needs it.
 Inside a slice, decisions are pure functions that take what they read as
 arguments, such as `today` or `now`. Side effects stay in `.server.ts` and
 `.functions.ts` files, in components, and in small functions next to the pure
-ones (`attachEntryDocument` beside `isEditable`). Tests in `tests/` cover pure
+ones (`markUnstored` beside `markedDates`). Tests in `tests/` cover pure
 logic, config and the lint rule only: no D1, no E2E.
 `docs/research/diary-sync/ack/app-check.mjs` drives the sync server of a
 running `vpr dev`.

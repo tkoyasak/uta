@@ -1,7 +1,8 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/solid-router";
 import { useServerFn } from "@tanstack/solid-start";
-import { Show } from "solid-js";
+import { onSettled, Show } from "solid-js";
 import { searchEntryBodies } from "../entities/entries/entries.functions";
+import { syncDevice } from "../entities/entries/replica";
 import { CalendarPopup } from "../features/calendar/CalendarPopup";
 import { EntryEditor } from "../features/editor/EntryEditor";
 import type { EditorHandle } from "../features/editor/MarkdownEditor";
@@ -28,6 +29,7 @@ function EntryPage() {
   const page = Route.useLoaderData();
   const searchEntryBodiesFn = useServerFn(searchEntryBodies);
   const navigate = useNavigate();
+  onSettled(syncDevice);
 
   const search = async (
     query: string,

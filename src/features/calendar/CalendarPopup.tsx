@@ -1,4 +1,3 @@
-import { endOfMonth, startOfMonth } from "@ui-sdk/core/date";
 import {
   Calendar,
   CalendarDay,
@@ -12,9 +11,8 @@ import {
 } from "@ui-sdk/solid/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { useNavigate } from "@tanstack/solid-router";
-import { useServerFn } from "@tanstack/solid-start";
-import { createDeferred, createSignal, onFlush } from "solid-js";
-import { fetchEntryDates } from "../../entities/entries/entries.functions";
+import { createMemo, createSignal, onFlush } from "solid-js";
+import { markedDates, readIndex, unstoredDates } from "../../entities/entries/device";
 import "./CalendarPopup.css";
 
 interface Props {
@@ -26,19 +24,11 @@ const monthOf = (date: string) => date.slice(0, 7);
 
 export function CalendarPopup(props: Props) {
   const navigate = useNavigate();
-  const fetchEntryDatesFn = useServerFn(fetchEntryDates);
   const [open, setOpen] = createSignal(false);
   const [month, setMonth] = createSignal(() => monthOf(props.date));
-  const marked = createDeferred<ReadonlySet<string>>((prev) => {
-    if (!open()) {
-      return prev ?? new Set();
-    }
-    const first = `${month()}-01`;
-    return fetchEntryDatesFn({ data: { from: startOfMonth(first), to: endOfMonth(first) } }).then(
-      (dates) => new Set(dates),
-      () => new Set(),
-    );
-  });
+  const marked = createMemo<ReadonlySet<string>>(() =>
+    open() ? markedDates(readIndex() ?? new Set(), unstoredDates()) : new Set(),
+  );
 
   return (
     <Popover

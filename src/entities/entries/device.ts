@@ -1,0 +1,72 @@
+import { type } from "arktype";
+
+// One key per date: tabs write these at the same time, and a shared set would lose one tab's write.
+const UNSTORED = "uta:unstored:";
+const INDEX = "uta:entries";
+
+export type Unstored = "text" | "blank";
+
+const unstoredOf = (body: string): Unstored => (body.trim() === "" ? "blank" : "text");
+
+export function markUnstored(date: string, body: string): void {
+  localStorage.setItem(UNSTORED + date, unstoredOf(body));
+}
+
+export function clearUnstored(date: string): void {
+  localStorage.removeItem(UNSTORED + date);
+}
+
+export function isUnstored(date: string): boolean {
+  return localStorage.getItem(UNSTORED + date) !== null;
+}
+
+export function unstoredDates(): Map<string, Unstored> {
+  const dates = new Map<string, Unstored>();
+  for (let index = 0; index < localStorage.length; index += 1) {
+    const key = localStorage.key(index);
+    if (key?.startsWith(UNSTORED)) {
+      dates.set(
+        key.slice(UNSTORED.length),
+        localStorage.getItem(key) === "text" ? "text" : "blank",
+      );
+    }
+  }
+  return dates;
+}
+
+const IndexDates = type("string.json.parse").to("string[]");
+
+export function readIndex(): ReadonlySet<string> | null {
+  const dates = IndexDates(localStorage.getItem(INDEX));
+  // oxlint-disable-next-line @nkzw/no-instanceof -- ArkType documents `instanceof type.errors` as the check for a failed call.
+  return dates instanceof type.errors ? null : new Set(dates);
+}
+
+export function writeIndex(dates: Iterable<string>): void {
+  localStorage.setItem(INDEX, JSON.stringify([...dates]));
+}
+
+export function setIndexed(date: string, body: string): void {
+  const dates = new Set(readIndex());
+  if (unstoredOf(body) === "text") {
+    dates.add(date);
+  } else {
+    dates.delete(date);
+  }
+  writeIndex(dates);
+}
+
+export function markedDates(
+  index: ReadonlySet<string>,
+  unstored: ReadonlyMap<string, Unstored>,
+): Set<string> {
+  const marked = new Set(index);
+  for (const [date, kind] of unstored) {
+    if (kind === "text") {
+      marked.add(date);
+    } else {
+      marked.delete(date);
+    }
+  }
+  return marked;
+}

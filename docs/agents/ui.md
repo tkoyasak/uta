@@ -21,21 +21,27 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   `packages/tidy-markdown` and fetched when the editor mounts. It is an ordinary edit: undoable, and saved like typing. The palette's "Format entry" command does the same, for iPhone, which
   has no such shortcut.
 - No save button and no saving indicator. The body is a Yjs document
-  (`src/features/editor/entryDocument.ts`): each keystroke is stored in the
-  device's IndexedDB at once and synced to the server over `/sync/<date>`
-  whenever it is reachable. Other tabs and devices show the edits live. See
-  [diary-sync-design.md](../research/diary-sync-design.md).
-- The editor is read-only until it may take input (`isEditable`): at once
-  for a date the device has a copy of, otherwise once the server's text has
-  arrived, even when the date has no entry.
+  (`openReplica` in `src/entities/entries/replica.ts`): each keystroke is
+  stored in the device's IndexedDB at once and synced to the server over
+  `/sync/<date>` whenever it is reachable. Other tabs and devices show the
+  edits live. A date with edits the server has not stored sends its text as a
+  device version before each connection. At each start and each return of
+  the network, the entry page sends every such date, open or not
+  (`syncDevice`). See [diary-sync-design.md](../research/diary-sync-design.md).
+- The editor is read-only until it may take input (`isEditable` in
+  `src/features/editor/opening.ts`): at once for a date the device has a copy
+  of, otherwise once the server's text has arrived. When the server cannot be
+  reached, a date missing from the device's index opens empty.
 - Undo is Yjs's `UndoManager`, so it undoes only this tab's own edits.
 
 ## Calendar popup
 
 - Opened by the calendar button; a bottom sheet on small touch screens.
   `en-US`, short weekday and month names, weeks start on Sunday.
-- Days with an entry show a dot, loaded for the visible month while the popup
-  is open.
+- Days with an entry show a dot. The dots come from the device
+  (`markedDates` in `src/entities/entries/device.ts`): the index of entry
+  dates fetched from D1 at each start, changed by the dates this device wrote
+  but the server has not stored yet. The calendar works offline.
 - Future days and months after today's are disabled.
 - Tapping a day navigates to `/$date`.
 

@@ -38,8 +38,8 @@ export async function recordVersion(
   await insertVersion.run(env.DB, { date, body, savedAt: now.toISOString(), source });
 }
 
-export async function listEntryDates(range: { from: string; to: string }): Promise<Array<string>> {
-  const rows = await selectEntryDates.run(env.DB, range);
+export async function listEntryDates(): Promise<Array<string>> {
+  const rows = await selectEntryDates.run(env.DB);
   return rows.map((row) => row.date);
 }
 

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vite-plus/test";
 import { applyUpdate, Doc, encodeStateAsUpdate } from "yjs";
 import {
   BODY_TEXT,
-  EntryDateRange,
   isStoredOn,
   isVersionDue,
   planSave,
@@ -13,17 +12,6 @@ import {
   storedSnapshot,
   VERSION_INTERVAL_MS,
 } from "../src/entities/entries/entries";
-
-describe("EntryDateRange", () => {
-  it("accepts a range of real days", () => {
-    expect(EntryDateRange.allows({ from: "2026-12-01", to: "2026-12-31" })).toBe(true);
-  });
-
-  it("rejects impossible days, so the calendar query never reaches D1 with them", () => {
-    expect(EntryDateRange.allows({ from: "2026-02-30", to: "2026-12-31" })).toBe(false);
-    expect(EntryDateRange.allows({ from: "2026-12-01" })).toBe(false);
-  });
-});
 
 describe("planSave", () => {
   it("deletes the entry when the body is blank, so there is no separate delete button", () => {
