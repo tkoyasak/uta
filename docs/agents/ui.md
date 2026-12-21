@@ -28,6 +28,12 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   device version before each connection. At each start and each return of
   the network, the entry page sends every such date, open or not
   (`syncDevice`). See [diary-sync-design.md](../research/diary-sync-design.md).
+- Drafts that the old autosave left in `uta:draft:<date>` keys are appended to
+  their dates after a blank line once the server's text arrives, and the key
+  is deleted once the server stores the result (`pickUpDrafts` in
+  `src/entities/entries/replica.ts`). A body that already ends with the draft
+  gets nothing, so a pickup that runs again adds no copy. A key that does not
+  parse stays.
 - The editor is read-only until it may take input (`isEditable` in
   `src/features/editor/opening.ts`): at once for a date the device has a copy
   of, otherwise once the server's text has arrived. When the server cannot be

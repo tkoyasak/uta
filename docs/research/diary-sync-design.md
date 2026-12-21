@@ -264,9 +264,10 @@ designs run.
 - The same change removes `saveEntryBody`, `createAutosave`, the `localStorage`
   draft, its restore dialog and the route's `gcTime: 0`.
 - Text typed before the switch but never saved is kept (requirement 1). On its
-  first start the new client reads each `uta:draft:<date>` key. A draft whose
-  body differs from the synced text is appended after a blank line, then the
-  key is deleted. The draft's base is unknown, so applying it as an edit could
+  first start the new client reads each `uta:draft:<date>` key. A draft is
+  appended after a blank line unless the synced text already ends with it,
+  and the key is deleted once the server stores the result. One tab at a time
+  picks up drafts, under the `uta:drafts` Web Lock. The draft's base is unknown, so applying it as an edit could
   undo the other device's later changes. Appending loses nothing, and the user
   removes the duplicate.
 - Ship the server and the new client together. While the old editor still

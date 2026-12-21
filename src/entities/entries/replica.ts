@@ -2,7 +2,10 @@ import { IndexeddbPersistence } from "y-indexeddb";
 import { WebsocketProvider } from "y-websocket";
 import { Doc } from "yjs";
 import {
+  clearDraft,
   clearUnstored,
+  draftAddition,
+  draftsOnDevice,
   forgetOpened,
   isEvictable,
   isUnstored,
@@ -264,6 +267,45 @@ async function evictStale(now: number): Promise<void> {
   }
 }
 
+function pickUpDraft(date: string, draft: string): Promise<void> {
+  return new Promise((resolve) => {
+    const doc = new Doc();
+    let appended = false;
+    const close = openReplica(date, doc, {
+      onSynced: () => {
+        if (appended) {
+          return;
+        }
+        appended = true;
+        const text = doc.getText(BODY_TEXT);
+        const addition = draftAddition(text.toString(), draft);
+        if (addition !== null) {
+          text.insert(text.length, addition);
+        }
+      },
+      onUpToDate: () => {
+        if (!appended) {
+          return;
+        }
+        clearDraft(date);
+        close();
+        doc.destroy();
+        resolve();
+      },
+    });
+  });
+}
+
+// Two tabs that pick up one draft at once could both append it before either sees the other's
+// text, so one tab at a time holds the drafts.
+async function pickUpDrafts(): Promise<void> {
+  await navigator.locks.request("uta:drafts", { ifAvailable: true }, async (lock) => {
+    if (lock !== null) {
+      await Promise.all([...draftsOnDevice()].map(([date, draft]) => pickUpDraft(date, draft)));
+    }
+  });
+}
+
 async function refreshIndex(): Promise<void> {
   const dates = await fetchEntryDates().catch(() => null);
   if (dates === null) {
@@ -275,6 +317,7 @@ async function refreshIndex(): Promise<void> {
 
 const start = async () => {
   pushUnstored();
+  void pickUpDrafts();
   void refreshIndex();
   await evictStale(Date.now());
   pushUnstored();
