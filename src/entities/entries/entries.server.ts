@@ -1,28 +1,38 @@
-import { env } from "cloudflare:workers";
+import { entries } from "@schema";
+import { between, db, desc, eq, sql } from "void/db";
 import { planSave, snippetAround } from "./entries";
 import type { SavedEntry, SearchHit } from "./entries";
-import deleteEntry from "./queries/delete_entry.sql";
-import selectEntry from "./queries/get_entry.sql";
-import selectEntryDates from "./queries/list_entry_dates.sql";
-import searchEntryRows from "./queries/search_entries.sql";
-import upsertEntry from "./queries/upsert_entry.sql";
 
-export function getEntry(date: string): Promise<SavedEntry | null> {
-  return selectEntry.run(env.DB, { date });
+export async function getEntry(date: string): Promise<SavedEntry | null> {
+  const row = await db
+    .select({ body: entries.body, updatedAt: entries.updatedAt })
+    .from(entries)
+    .where(eq(entries.date, date))
+    .get();
+  return row ?? null;
 }
 
 export async function saveEntry(date: string, body: string, now: Date): Promise<void> {
   const plan = planSave(body);
   if (plan.kind === "delete") {
-    await deleteEntry.run(env.DB, { date });
+    await db.delete(entries).where(eq(entries.date, date)).run();
     return;
   }
   const at = now.toISOString();
-  await upsertEntry.run(env.DB, { date, body: plan.body, createdAt: at, updatedAt: at });
+  await db
+    .insert(entries)
+    .values({ date, body: plan.body, createdAt: at, updatedAt: at })
+    .onConflictDoUpdate({ target: entries.date, set: { body: plan.body, updatedAt: at } })
+    .run();
 }
 
 export async function listEntryDates(range: { from: string; to: string }): Promise<Array<string>> {
-  const rows = await selectEntryDates.run(env.DB, range);
+  const rows = await db
+    .select({ date: entries.date })
+    .from(entries)
+    .where(between(entries.date, range.from, range.to))
+    .orderBy(entries.date)
+    .all();
   return rows.map((row) => row.date);
 }
 
@@ -31,7 +41,13 @@ const SNIPPET_CONTEXT = { before: 4, after: 40 };
 
 // `instr` rather than FTS5 or LIKE: see docs/agents/content-model.md.
 export async function searchEntries(query: string): Promise<Array<SearchHit>> {
-  const rows = await searchEntryRows.run(env.DB, { query });
+  const rows = await db
+    .select({ date: entries.date, body: entries.body })
+    .from(entries)
+    .where(sql`instr(${entries.body}, ${query}) > 0`)
+    .orderBy(desc(entries.date))
+    .limit(20)
+    .all();
   return rows.map((row) => ({
     date: row.date,
     snippet: snippetAround(row.body, query, SNIPPET_CONTEXT),

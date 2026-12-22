@@ -6,15 +6,13 @@ export interface SavedEntry {
   updatedAt: string;
 }
 
-// Kept apart from entries.functions.ts: TanStack Start rewrites that module, so @ark/aot fails the build there
-// with "can't be precompiled in a module another plugin writes".
-export const DateParam = type("string");
+export const EntryParams = type({ date: EntryDate });
 
-export const SaveEntryInput = type({ date: EntryDate, body: "string <= 200000" });
+export const SaveEntryBody = type({ body: "string <= 200000" });
 
 export const EntryDateRange = type({ from: EntryDate, to: EntryDate });
 
-export const SearchQuery = type("string.trim").to("1 <= string <= 200");
+export const SearchParams = type({ q: type("string.trim").to("1 <= string <= 200") });
 
 export interface SearchHit {
   date: string;

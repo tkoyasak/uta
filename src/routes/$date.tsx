@@ -1,18 +1,32 @@
-import { createFileRoute, useNavigate } from "@tanstack/solid-router";
-import { useServerFn } from "@tanstack/solid-start";
+import { createFileRoute, redirect, useNavigate } from "@tanstack/solid-router";
 import { Show, untrack } from "solid-js";
-import { loadEntryPage, searchEntryBodies } from "../entities/entries/entries.functions";
+import { fetch } from "void/client";
 import type { SavedEntry } from "../entities/entries/entries";
 import { CalendarPopup } from "../features/calendar/CalendarPopup";
 import { EntryEditor } from "../features/editor/EntryEditor";
 import type { EditorHandle } from "../features/editor/MarkdownEditor";
 import { CommandPalette } from "../features/palette/CommandPalette";
 import type { PaletteCommand } from "../features/palette/palette";
-import { formatEntryDate } from "../libraries/date";
+import { formatEntryDate, isEntryDate, isOpenableDate } from "../libraries/date";
 import "./$date.css";
 
 export const Route = createFileRoute("/$date")({
-  loader: ({ params }) => loadEntryPage({ data: params.date }),
+  // Only the format: whether a date is in the future is the Worker's call, made in the loader.
+  beforeLoad: ({ params }) => {
+    if (!isEntryDate(params.date)) {
+      throw redirect({ to: "/" });
+    }
+  },
+  loader: async ({ params, abortController }) => {
+    const { today, entry } = await fetch("/api/entries/[date]", {
+      params: { date: params.date },
+      signal: abortController.signal,
+    });
+    if (!isOpenableDate(params.date, today)) {
+      throw redirect({ to: "/$date", params: { date: today } });
+    }
+    return { date: params.date, today, entry };
+  },
   // Never reuse a visited date's data: the editor opens from it, and the entry changes without the router knowing.
   gcTime: 0,
   head: ({ loaderData }) => ({
@@ -23,14 +37,13 @@ export const Route = createFileRoute("/$date")({
 
 function EntryPage() {
   const page = Route.useLoaderData();
-  const searchEntryBodiesFn = useServerFn(searchEntryBodies);
   const navigate = useNavigate();
 
   const search = async (
     query: string,
     { signal }: { signal: AbortSignal },
   ): Promise<Array<PaletteCommand>> => {
-    const hits = await searchEntryBodiesFn({ data: query, signal });
+    const hits = await fetch("/api/search", { query: { q: query }, signal });
     return hits.map((hit) => ({
       value: `entry:${hit.date}`,
       label: `${formatEntryDate(hit.date)}  ${hit.snippet}`,

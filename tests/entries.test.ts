@@ -2,9 +2,10 @@ import { type } from "arktype";
 import { describe, expect, it } from "vite-plus/test";
 import {
   EntryDateRange,
+  EntryParams,
   planSave,
-  SaveEntryInput,
-  SearchQuery,
+  SaveEntryBody,
+  SearchParams,
   snippetAround,
 } from "../src/entities/entries/entries";
 
@@ -19,14 +20,17 @@ describe("EntryDateRange", () => {
   });
 });
 
-describe("SaveEntryInput", () => {
+describe("SaveEntryBody", () => {
   it("caps the body at 200,000 characters", () => {
-    expect(SaveEntryInput.allows({ date: "2026-12-08", body: "a".repeat(200_000) })).toBe(true);
-    expect(SaveEntryInput.allows({ date: "2026-12-08", body: "a".repeat(200_001) })).toBe(false);
+    expect(SaveEntryBody.allows({ body: "a".repeat(200_000) })).toBe(true);
+    expect(SaveEntryBody.allows({ body: "a".repeat(200_001) })).toBe(false);
   });
+});
 
+describe("EntryParams", () => {
   it("rejects a malformed date before the handler runs", () => {
-    expect(SaveEntryInput.allows({ date: "2026-12-8", body: "a" })).toBe(false);
+    expect(EntryParams.allows({ date: "2026-12-08" })).toBe(true);
+    expect(EntryParams.allows({ date: "2026-12-8" })).toBe(false);
   });
 });
 
@@ -41,11 +45,11 @@ describe("planSave", () => {
   });
 });
 
-describe("SearchQuery", () => {
+describe("SearchParams", () => {
   it("trims the query and rejects a blank or oversized one", () => {
-    expect(SearchQuery("  映画 ")).toBe("映画");
-    expect(SearchQuery("   ")).toBeInstanceOf(type.errors);
-    expect(SearchQuery("a".repeat(201))).toBeInstanceOf(type.errors);
+    expect(SearchParams({ q: "  映画 " })).toEqual({ q: "映画" });
+    expect(SearchParams({ q: "   " })).toBeInstanceOf(type.errors);
+    expect(SearchParams({ q: "a".repeat(201) })).toBeInstanceOf(type.errors);
   });
 });
 

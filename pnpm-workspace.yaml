@@ -28,8 +28,6 @@ permissions:
     skills: true
   "@tanstack/solid-router":
     skills: true
-  "@tanstack/solid-start":
-    skills: true
   "@ui-sdk/core":
     skills: true
   arktype:

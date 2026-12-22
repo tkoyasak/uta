@@ -1,13 +1,13 @@
 {
-  "contentMappers": [{ "package": "reylo", "extensions": [".sql"] }],
-  "include": ["src", "tests", "lint", "*.ts", ".cloudflare/types/index.d.ts"],
+  "extends": "./.void/tsconfig.json",
+  "include": ["src", "routes", "db", "tests", "lint", "*.ts", ".void/*.d.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web",
     "module": "ESNext",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["vite/client", "node"],
+    "types": ["vite/client", "node", "void/env"],
 
     /* Bundler mode */
     "moduleResolution": "bundler",
