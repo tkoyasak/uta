@@ -12,9 +12,10 @@ Terms are defined in [glossary.md](glossary.md).
 
 ## Search
 
-Body search is a full scan with `instr(body, :query) > 0` (see
-`search_entries.sql`). One user and one entry per day keep the table near 3,650
-rows after ten years, so no index is needed. The alternatives fail on D1:
+Body search is a full scan with `instr(body, query) > 0` (see
+`searchEntries` in `entries.server.ts`). One user and one entry per day keep
+the table near 3,650 rows after ten years, so no index is needed. The
+alternatives fail on D1:
 
 - FTS5: any FTS5 virtual table blocks D1's database export, and its default
   tokenizer cannot split Japanese.
@@ -24,8 +25,10 @@ rows after ten years, so no index is needed. The alternatives fail on D1:
 
 ## Dates
 
-- "Today" is computed on the server in the fixed time zone `Asia/Tokyo`,
-  regardless of where the device is.
+- "Today" is computed by the Worker in the fixed time zone `Asia/Tokyo`,
+  regardless of where the device is or what its clock says. `/` asks
+  `GET /api/today`, and the entry page gets it with the entry from
+  `GET /api/entries/[date]`. The calendar and the palette use that value.
 - There is no day-boundary offset: midnight in `Asia/Tokyo` starts a new day.
   To file a late-night entry under the previous day, pick that day in the
   calendar.

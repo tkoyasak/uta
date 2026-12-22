@@ -8,7 +8,6 @@ behind it.
 
 - A Cloudflare Access self-hosted application covers the whole hostname
   `uta.tkoyasak.dev` (no path restriction).
-- Access also protects the Worker's `*.workers.dev` URL.
 - Login: One-time PIN to the owner's email. Session duration: 1 month (the
   iPhone home-screen app keeps cookies separate from Safari, so short sessions
   mean frequent logins).
@@ -17,15 +16,14 @@ behind it.
 
 ## No way around Access
 
-`worker` in `cloudflare.config.ts` leaves `workersDev` and `previewUrls` at
-their defaults (`true` and `false`), so the Worker answers on the Custom Domain
-and on `*.workers.dev`, both behind Access. `domains` holds exactly one Custom
-Domain, `uta.tkoyasak.dev`, and there are no routes.
+`cloudflare` in `void.config.ts` turns off `workers_dev` and `preview_urls`, so
+the Worker answers only on its Custom Domain. `routes` holds exactly one entry,
+the Custom Domain `uta.tkoyasak.dev`.
 
-Adding a route or domain, turning on preview URLs, or removing either Access
-protection exposes the diary without login. `tests/entrance.test.ts` pins the
-config side; Access itself lives in the Cloudflare dashboard and is not checked
-by any test.
+Adding a route or domain, turning on `workers_dev` or preview URLs, or
+removing the Access application exposes the diary without login.
+`tests/entrance.test.ts` pins the config side. Access itself lives in the
+Cloudflare dashboard and is not checked by any test.
 
 ## Local
 
@@ -33,11 +31,18 @@ by any test.
 
 ## Deploying behind Access
 
-`cf deploy` makes no request to the hostname, so Access does not get in its
-way. No service token exists: it would be a long-lived way into the diary that
-skips login. To reach the deployed app from a script, use the owner's own
-Access login (cf manages `cloudflared` itself):
+`void deploy` checks that the new version starts by requesting
+`/__void/ready` on the Custom Domain, so the check has to pass Access. No
+service token exists: it would be a long-lived way into the diary that skips
+login. Give the check the owner's own short-lived Access session instead
+(Void docs, `integrations/cloudflare.md`):
 
 ```sh
-vpx cf access curl https://uta.tkoyasak.dev/
+export CF_ACCESS_TOKEN="$(cloudflared access token --app=https://uta.tkoyasak.dev)"
+export CF_ACCESS_READINESS_ORIGIN="https://uta.tkoyasak.dev"
+vpr deploy
 ```
+
+`cloudflared` is not pinned in `mise.toml`, so install it yourself. Void sends
+the token only to that origin and does not save it. The first deploy has not happened yet, so this path is
+unproven.
