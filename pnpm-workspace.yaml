@@ -79,6 +79,10 @@ minimumReleaseAgeExclude:
   - typescript
   - vite-plus
 
+trustPolicy: no-downgrade
+
+savePrefix: ""
+
 registries:
   https://npm.flatt.tech/:
     scopes: ["@"]
