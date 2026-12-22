@@ -10,6 +10,11 @@ export default defineConfig({
     account_id: "38035c548aec8b9f948bc536e211c678",
     workers_dev: false,
     preview_urls: false,
-    routes: [{ pattern: "uta.tkoyasak.dev", custom_domain: true }],
+    routes: [
+      {
+        pattern: "uta.tkoyasak.dev",
+        custom_domain: true,
+      },
+    ],
   },
 });
