@@ -11,6 +11,8 @@ overrides:
   vite@*: "catalog:"
   vitest@*: "catalog:"
 
+ignoreScripts: false
+
 allowBuilds:
   esbuild: true
   lightningcss: true
@@ -35,38 +37,22 @@ permissions:
   solid-js:
     skills: true
 
-ignoreScripts: false
+minimumReleaseAgeExcludePrune: true
 
 minimumReleaseAge: 10080
+
 minimumReleaseAgeExclude:
-  - void
-  - "@void/*"
-  - vite-plus
-  - "@voidzero-dev/*"
-  - vitest
-  - "@vitest/*"
-  - "@cloudflare/*"
-  - cf
-  - miniflare
-  - workerd
-  - hono
-  - typescript
-  - "@typescript/*"
-  - tsrs
   - "@tsrs/*"
-  - oxlint
-  - oxfmt
-  - "@oxlint/*"
-  - "@oxfmt/*"
-  - "@oxc-project/*"
-  - oxc-parser
-  - oxc-resolver
-  - "@oxc-parser/*"
-  - "@oxc-resolver/*"
+  - "@typescript/*"
+  - "@voidzero-dev/*"
+  - tsrs
+  - typescript
+  - vite-plus
 
 registries:
   https://npm.flatt.tech/:
     scopes: ["@"]
 
 runtimeOnFail: ignore
+
 pmOnFail: ignore
