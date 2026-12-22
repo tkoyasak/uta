@@ -71,7 +71,7 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   before it and 40 after (`snippetAround`). A row is one line, cut with … at
   the right edge, so the short lead-in keeps the match on a phone screen.
   Choosing a row opens that date. The rows come from the `search` prop of
-  `CommandPalette` (the entry page passes `searchEntryBodies`), loaded through
+  `CommandPalette` (the entry page passes a `search` that calls `GET /api/search`), loaded through
   ui-sdk's `useAsyncOptions`: requested 200 ms after the last keystroke, a
   newer query aborts the older request, and the previous rows stay until the
   next ones land. Meanwhile a muted "Searching…" line shows under the input

@@ -1,6 +1,6 @@
 # Uta
 
-Personal, single-user diary web app (TanStack Start + Solid 2 + ui-sdk + Cloudflare D1).
+Personal, single-user diary web app (Void + Solid 2 + TanStack Router + ui-sdk + Cloudflare D1).
 
 ## Project docs
 
@@ -15,9 +15,8 @@ Read the relevant doc in `docs/agents/` before touching the code.
 
 ## Rules
 
-- Cloudflare CLI is `cf` (`vpx cf`), not wrangler.
-- Schema changes: edit `db/schema.sql`, then `vpr db:new <name>` and `vpr db:dev`. Never rename, reorder or edit a migration that `db/reylo.lock` lists: D1 records each migration by its file name, so a renamed one is applied again.
-- Queries are `.sql` files imported through Reylo; read https://reylo.dev/docs/sqlite before writing one.
-- After changing any `.sql` file, run `vpr db:analyze`: `vp check` reports nothing for a broken query, and jj commits skip the pre-commit hook that would.
+- Void builds, serves and deploys the app (`vpx void`); read `node_modules/void/docs/` before using a Void API. Don't run `wrangler` or `cf`: Void writes the Cloudflare config from `void.config.ts`.
+- Put every Void route under `routes/api/`. Don't add `middleware/`, `pages/`, a route outside `/api`, Void edge rules or `void/live`: any of them makes every page request run the Worker. `tests/asset-routing.test.ts` checks for each of them.
+- Schema changes: edit `db/schema.ts`, then `vpr db:generate` and `vpr db:migrate`. Never rename, reorder or edit a migration in `db/migrations/`: Void records each applied migration by its file name in `_void_migrations`, so a renamed one is applied again.
 - After changing `src/features/editor/autosave.ts`, run `vpx oracle-gaps --package . --source src/features/editor/autosave.ts` and account for every gap it reports: `vp test run` stays green on mutants that no law catches.
 - `packages/tidy-markdown/tidy_markdown*` files are generated and ignored. `vpr wasm` builds them, and `vpr dev`, `vpr build`, `vpr test`, `vpr check` and `vpr deploy` run it first; it needs the Rust toolchain that `rust-toolchain.toml` names and the wasm-bindgen-cli that `mise.toml` pins. The built-in `vp check` and `vp test` read those files without building them, so run `vpr wasm` before them on a fresh checkout or after changing the Rust code.
