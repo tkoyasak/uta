@@ -21,4 +21,4 @@ dist/
 
 # cargo
 /target
-/packages/tidy-markdown/tidy_markdown*
+/packages/tidy-markdown/pkg/

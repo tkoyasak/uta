@@ -31,7 +31,7 @@ export default defineConfig({
       "src/routeTree.gen.ts",
       ".cloudflare/**",
       ".void/**",
-      "packages/tidy-markdown/tidy_markdown*",
+      "packages/tidy-markdown/pkg/**",
     ],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
@@ -88,7 +88,7 @@ export default defineConfig({
       "src/routeTree.gen.ts",
       "db/migrations/**",
       ".void/**",
-      "packages/tidy-markdown/tidy_markdown*",
+      "packages/tidy-markdown/pkg/**",
     ],
   },
   staged: {
