@@ -11,9 +11,10 @@ dist/
 # local agent skills
 .claude/skills
 
-# reylo
-/db/dev.sqlite*
-/db/.cache
+# void
+.void/
+.void-wrangler.jsonc
+.wrangler/
 
 # misc
 .DS_Store

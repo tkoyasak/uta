@@ -1,34 +1,24 @@
 import { precompile } from "@ark/aot/unplugin";
-import { cloudflare } from "@cloudflare/vite-plugin";
-import { devtools } from "@tanstack/devtools-vite";
 import cloudflareLint from "@cloudflare/oxlint-config/vite-plus";
-import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
 import solid from "@solidjs/vite-plugin";
-import reylo from "reylo/vite";
+import { devtools } from "@tanstack/devtools-vite";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
+import { voidPlugin } from "void";
 import { defineConfig, lazyPlugins } from "vite-plus";
-
-// tsrs runs content mappers (reylo's .sql imports) only with this; oxlint gives it no flag.
-process.env.TSRS_LINT_RUN_EXTERNAL_CODE = "1";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
   // @ui-sdk/solid must share the app's copy of the core, or its components throw in dev.
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
-  environments: {
-    ssr: {
-      optimizeDeps: { include: ["@solidjs/web"] },
-    },
-  },
   plugins: lazyPlugins(() =>
     // The tests cover pure logic and must not boot the Workers runtime.
     process.env.VITEST
       ? [precompile.vite()]
       : [
           devtools(),
-          reylo(),
-          cloudflare({ viteEnvironment: { name: "ssr" } }),
-          tanstackStart(),
-          solid({ ssr: true }),
+          tanstackRouter({ target: "solid", autoCodeSplitting: true }),
+          voidPlugin(),
+          solid(),
           precompile.vite({ prune: false }),
         ],
   ),
@@ -40,6 +30,7 @@ export default defineConfig({
       ...cloudflareLint.ignorePatterns,
       "src/routeTree.gen.ts",
       ".cloudflare/**",
+      ".void/**",
       "packages/tidy-markdown/tidy_markdown*",
     ],
     jsPlugins: [
@@ -59,6 +50,19 @@ export default defineConfig({
       "vite-plus/prefer-vite-plus-imports": "error",
 
       "uta/layers": "error",
+      // Void's client build swaps void/db for an empty stub and bundles *.server.ts without an error, so a page
+      // that reaches D1 fails only at runtime. TanStack Start's import protection refused it at build time.
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["**/*.server", "void/db"],
+              message: "Only routes/api/ reaches D1. Call the API through void/client instead.",
+            },
+          ],
+        },
+      ],
 
       "@tanstack/router/create-route-property-order": "error",
       "@tanstack/router/route-param-names": "error",
@@ -66,8 +70,12 @@ export default defineConfig({
     overrides: [
       {
         // TanStack Router redirects by throwing `redirect()`, which is not an Error.
-        files: ["src/entities/*/*.functions.ts"],
+        files: ["src/routes/**"],
         rules: { "typescript/only-throw-error": "off" },
+      },
+      {
+        files: ["routes/api/**", "**/*.server.ts"],
+        rules: { "no-restricted-imports": "off" },
       },
     ],
     options: {
@@ -79,6 +87,7 @@ export default defineConfig({
     ignorePatterns: [
       "src/routeTree.gen.ts",
       "db/migrations/**",
+      ".void/**",
       "packages/tidy-markdown/tidy_markdown*",
     ],
   },
@@ -87,6 +96,5 @@ export default defineConfig({
       "vp check --fix",
       () => "betterleaks git --pre-commit --staged --redact --verbose --no-banner",
     ],
-    "src/**/*.sql": "reylo analyze",
   },
 });

@@ -1,0 +1,13 @@
+{
+  "version": "7",
+  "dialect": "sqlite",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "6",
+      "when": 1797904437440,
+      "tag": "20261222015357_careful_scourge",
+      "breakpoints": true
+    }
+  ]
+}

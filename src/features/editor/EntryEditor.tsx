@@ -7,9 +7,8 @@ import {
   AlertDialogTitle,
   createAlertDialogController,
 } from "@ui-sdk/solid/alert-dialog";
-import { useServerFn } from "@tanstack/solid-start";
 import { Show, createSignal, onSettled } from "solid-js";
-import { saveEntryBody } from "../../entities/entries/entries.functions";
+import { FetchError, fetch } from "void/client";
 import type { SavedEntry } from "../../entities/entries/entries";
 import { createAutosave } from "./autosave";
 import { clearDraft, readDraft, shouldOfferRestore, writeDraft } from "./draft";
@@ -27,15 +26,25 @@ export function EntryEditor(props: EntryEditorProps) {
   const [body, setBody] = createSignal(() => props.opened?.body ?? "");
   const [saveError, setSaveError] = createSignal<string | null>(null);
   const restoreDialog = createAlertDialogController();
-  const saveEntryBodyFn = useServerFn(saveEntryBody);
 
   const autosave = createAutosave({
     initial: props.opened?.body ?? "",
-    save: (text) => saveEntryBodyFn({ data: { date: props.date, body: text } }),
+    save: async (text) => {
+      await fetch("/api/entries/[date]", {
+        method: "PUT",
+        params: { date: props.date },
+        body: { body: text },
+      });
+    },
     onStatus: (next, error) => {
-      setSaveError(
-        next === "error" ? (error instanceof Error ? error.message : String(error)) : null,
-      );
+      if (next !== "error") {
+        setSaveError(null);
+      } else if (error instanceof FetchError && typeof error.data === "string") {
+        // The Worker's own words, such as a refused date; FetchError's message is only method, URL and status.
+        setSaveError(error.data);
+      } else {
+        setSaveError(error instanceof Error ? error.message : String(error));
+      }
     },
     onSaved: (saved) => {
       if (body() === saved) {

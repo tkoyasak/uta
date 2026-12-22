@@ -9,14 +9,10 @@
     "preview": "vp preview",
     "test": "vpr wasm && vp test run",
     "check": "vpr wasm && vp check",
-    "db:new": "reylo migrate new",
-    "db:dev": "reylo migrate dev",
-    "db:analyze": "reylo analyze src > /dev/null",
-    "db:migrate:local": "cf d1 migrations apply d8dd601e-d8f9-4f64-9c2a-4a5af9f51434 --dir db/migrations --local",
-    "db:migrate": "cf d1 migrations apply d8dd601e-d8f9-4f64-9c2a-4a5af9f51434 --dir db/migrations",
-    "deploy": "vpr wasm && vpr db:migrate && cf deploy",
-    "postinstall": "cf workers types",
-    "prepare": "vp config"
+    "db:generate": "void db generate",
+    "db:migrate": "void db migrate",
+    "deploy": "vpr wasm && void deploy --platform cloudflare",
+    "prepare": "vp config && void prepare"
   },
   "dependencies": {
     "@codemirror/commands": "6.11.2",
@@ -28,32 +24,30 @@
     "@solidjs/web": "2.0.5",
     "@tanstack/solid-hotkeys": "0.36.0",
     "@tanstack/solid-router": "2.0.0-rc.12",
-    "@tanstack/solid-start": "2.0.0-rc.12",
     "@ui-sdk/core": "0.1.0-beta.25",
     "@ui-sdk/solid": "0.1.0-beta.25",
     "@uta/tidy-markdown": "workspace:*",
     "arktype": "3.0.6",
-    "reylo": "0.11.1",
     "solid-js": "2.0.5"
   },
   "devDependencies": {
     "@ark/aot": "3.0.6",
     "@cloudflare/oxlint-config": "0.3.0",
-    "@cloudflare/vite-plugin": "2.0.3",
     "@solidjs/vite-plugin": "3.0.1",
     "@tanstack/devtools-vite": "0.8.7",
     "@tanstack/eslint-plugin-router": "1.163.0",
     "@tanstack/oracles": "0.0.7",
+    "@tanstack/router-plugin": "1.169.0",
     "@tanstack/solid-devtools": "0.9.0",
     "@tanstack/solid-hotkeys-devtools": "0.14.23",
     "@tanstack/solid-router-devtools": "2.0.0-rc.9",
     "@types/node": "26.6.12",
-    "cf": "1.1.0",
     "fast-check": "4.11.0",
     "typescript": "7.1.2",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "void": "1.17.1"
   },
   "devEngines": {
     "runtime": {
