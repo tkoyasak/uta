@@ -46,8 +46,8 @@ export function EntryEditor(props: EntryEditorProps) {
       } else {
         setSaveError(error instanceof Error ? error.message : String(error));
       }
-      // Not onSaved: "saved" also fires when the text is edited back to the server's body, where no save runs.
-      // It fires from a flush with nothing typed too, so a draft the dialog still asks about must survive it.
+      // "saved" also fires when the text is edited back to the server's body, where no save runs.
+      // It fires from a flush with nothing typed as well, so a draft the dialog still asks about must survive it.
       if (next === "saved" && !draftUnanswered) {
         clearDraft(props.date);
       }

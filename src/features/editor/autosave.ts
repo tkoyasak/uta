@@ -11,8 +11,6 @@ export interface AutosaveOptions {
   initial: string;
   save: (body: string) => Promise<void>;
   onStatus: (status: AutosaveStatus, error?: unknown) => void;
-  /** Called after each successful save with the body that was saved. */
-  onSaved?: (body: string) => void;
   delayMs?: number;
 }
 
@@ -20,11 +18,11 @@ export interface AutosaveOptions {
  * Debounced saving of one body. At most one save is in flight; edits made meanwhile are saved by a
  * follow-up save. A failed save stops (no retry loop); the next change retries.
  *
- * `onStatus` and `onSaved` must return without throwing and without calling `change` or `flush`:
- * they run while a save is being settled, and autosave does not guard against re-entry.
+ * `onStatus` must return without throwing and without calling `change` or `flush`: it runs while a
+ * save is being settled, and autosave does not guard against re-entry.
  */
 export function createAutosave(options: AutosaveOptions): Autosave {
-  const { save, onStatus, onSaved, delayMs = 1000 } = options;
+  const { save, onStatus, delayMs = 1000 } = options;
   let saved = options.initial;
   let latest = options.initial;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -47,7 +45,6 @@ export function createAutosave(options: AutosaveOptions): Autosave {
         return;
       }
       saved = body;
-      onSaved?.(body);
     }
     saving = false;
     onStatus("saved");
