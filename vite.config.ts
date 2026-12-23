@@ -25,8 +25,8 @@ export default defineConfig({
         ],
   ),
   test: {
-    // The Worker test starts and kills a dev server, so it runs only when asked for.
-    include: [process.env.TEST_WORKER ? "tests/**/*.worker.ts" : "tests/**/*.test.ts"],
+    // These two start a dev server, so they run only when asked for.
+    include: [`tests/**/*.${testKind()}.ts`],
     // Node has no such module, and both the config and the Durable Object import it.
     alias: {
       "cloudflare:workers": path.resolve(import.meta.dirname, "tests/cloudflare-workers.ts"),
@@ -81,3 +81,10 @@ export default defineConfig({
     ],
   },
 });
+
+function testKind(): string {
+  if (process.env.TEST_WORKER) {
+    return "worker";
+  }
+  return process.env.TEST_BROWSER ? "browser" : "test";
+}

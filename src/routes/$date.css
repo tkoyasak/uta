@@ -1,0 +1,25 @@
+.entry {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+}
+
+.entry-header {
+  align-items: center;
+  display: flex;
+  padding-left: calc(env(safe-area-inset-left) + 16px);
+  padding-right: calc(env(safe-area-inset-right) + 8px);
+  padding-top: calc(env(safe-area-inset-top) + 8px);
+}
+
+.entry-heading {
+  margin: 0;
+  flex: 1;
+  font-family: inherit;
+  font-size: max(16px, 1rem);
+  font-weight: inherit;
+}
+
+.entry-heading-mark {
+  color: var(--muted);
+}

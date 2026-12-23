@@ -2,21 +2,24 @@
 
 Mobile-first (iPhone Safari), also used on a Mac browser.
 
-Only a page with today's date exists so far. The rest of this page is what the app
-had before the redesign and gets back: the entry page in stage 3 of
-[the plan](../plan.md), the calendar and the palette in stage 6.
+The calendar popup and the search palette are not built yet. The sections about them
+describe the app before the redesign, and stage 6 of [the plan](../plan.md) brings them
+back.
 
 ## Routes
 
-- `/` → redirect to today's entry page (`Asia/Tokyo`).
-- `/$date` (`YYYY-MM-DD`) → the entry page for that date. Malformed or future
-  dates redirect to today.
+- `/` → redirect to today's entry page (`Asia/Tokyo`). The server says which day that is
+  and sends its entry in the same answer. After 3 seconds without an answer, the
+  device's clock decides.
+- `/$date` (`YYYY-MM-DD`) → the entry page for that date. A malformed date
+  redirects to today. So does a date that the server refuses because it is later than
+  today, unless the device has unsent text for it.
 
 ## Entry page
 
 - At the top, the date as a display-only `###### YYYY-MM-DD Day` heading (not
-  part of the stored body), with the search button and the calendar button at the
-  right of the same row.
+  part of the stored body). Stage 6 adds the search button and the calendar button at
+  the right of the same row.
 - Below it, a full-height editor showing the raw body with Markdown syntax
   highlighting only: headings and strong bold, emphasis italic; syntax marks,
   URLs and quotes muted. No rendering, preview, lint or completion. The
@@ -25,6 +28,18 @@ had before the redesign and gets back: the entry page in stage 3 of
   `packages/tidy-markdown` and fetched when the editor mounts. It is an ordinary edit: undoable, and saved by
   autosave. The palette's "Format entry" command does the same, for iPhone, which
   has no such shortcut.
+
+- Saving has no button and no indicator. Two messages appear above the editor when it
+  fails: unsent text has waited for 30 seconds or was refused, or the device cannot keep
+  the text.
+- The editor is read-only while the body loads, for at most 3 seconds. Then the user can
+  type without it, and a message says that the text will be added to the end of that day.
+- Text from the server waits while the user converts Japanese input
+  (`src/features/editor/conversion.ts`). So does the automatic save, except when the user
+  leaves the page.
+- `src/features/editor/binding.ts` passes edits between CodeMirror and Yjs. Don't replace
+  it with `y-codemirror.next`, which breaks characters that take two UTF-16 units, such
+  as 𠮷 and emoji.
 
 ## Calendar popup
 

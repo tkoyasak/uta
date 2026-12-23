@@ -10,8 +10,7 @@ Terms are defined in [glossary.md](glossary.md).
 ## Dates
 
 - "Today" is computed by the Worker in the fixed time zone `Asia/Tokyo`,
-  regardless of where the device is. The page shows the device's own reading of it
-  until stage 3 of [the plan](../plan.md).
+  regardless of where the device is. Without a connection, the device's clock decides.
 - There is no day-boundary offset: midnight in `Asia/Tokyo` starts a new day.
   To file a late-night entry under the previous day, pick that day in the
   calendar.

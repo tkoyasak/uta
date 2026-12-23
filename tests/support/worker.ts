@@ -9,11 +9,12 @@ import { SyncReply, decodeBytes } from "../../src/entities/entries/protocol";
 import { readRequest } from "../../src/entities/entries/session";
 import type { Post } from "../../src/entities/entries/session";
 
-const PORT = 5613;
+/** The browser test has its own, so that both can run at once. */
+const PORT = process.env.TEST_BROWSER ? 5614 : 5613;
+export const ORIGIN = `http://localhost:${PORT}`;
 const HEADERS = { "content-type": "application/json", "sec-fetch-site": "same-origin" };
 
-export const request = (path: string, init: RequestInit = {}) =>
-  fetch(`http://localhost:${PORT}${path}`, init);
+export const request = (path: string, init: RequestInit = {}) => fetch(ORIGIN + path, init);
 
 export const post: Post = async (target, body) => {
   try {
@@ -55,7 +56,7 @@ export async function startWorker() {
   };
 
   async function start(): Promise<ChildProcess> {
-    const { TEST_WORKER: _test, VITEST: _vitest, ...env } = process.env;
+    const { TEST_WORKER: _worker, TEST_BROWSER: _browser, VITEST: _vitest, ...env } = process.env;
     const child = spawn("vp", ["dev", "--port", String(PORT), "--strictPort"], {
       // A group of its own, so that the kill reaches workerd too.
       detached: true,

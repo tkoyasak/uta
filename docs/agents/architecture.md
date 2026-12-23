@@ -40,6 +40,10 @@ three devices against the real Durable Object class on Node's SQLite. `RUNS=3000
 it for longer. `vpr test:worker` runs the same steps against the real local Worker, and
 kills it during saves. It takes about a minute and is not part of `vpr test`.
 
+`vpr test:browser` drives headless Chromium through typing, conversion, lost connections
+and several tabs. It uses the browser that `playwright-core` finds in its cache. Don't
+run it together with `vpr test:worker` or `vpr dev`: a second dev server does not start.
+
 The page is a client-only SPA. The device runs the routes in `src/routes/`
 (TanStack Router), their redirects and their loaders.
 
