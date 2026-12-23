@@ -159,17 +159,33 @@ same rules apply to every date.
 
 ## Chosen approach for saving
 
-This section records a design choice, not a requirement. The Yjs exchange passed a
-simulation with lost replies, crashes and two tabs. Nothing has run in a browser
-or on Cloudflare yet, and the single Durable Object is untested.
+This section records a design choice, not a requirement. A throwaway prototype
+tested it on a Mac, with Void's local server and headless Chromium:
+
+- 20,500 random runs with lost replies, crashes, deletions and three devices lost
+  and doubled nothing, and every editor ended with the same body.
+- After the server was killed in the middle of saves, three times, every confirmed
+  edit was still there.
+- Text from another tab waited until the Japanese conversion ended.
+- A search without a match over 11,000 entries took about 0.15 seconds.
+
+Not tested yet: Safari and the Japanese keyboard on a real iPhone, the deployed app
+on Cloudflare behind Access, and opening the page without a connection.
+
+The design is:
 
 - [Yjs](https://docs.yjs.dev/) merges the edits. The app does not define its own
   merge, versions or conflict detection.
 - The device sends edits over plain HTTP, and the reply is the confirmation in S5.
-  Live updates are out of scope, so there is no WebSocket.
+  Live updates are out of scope, so there is no WebSocket. A save sends only what
+  changed. The whole document is sent when the device does not know what the server
+  has, or when edits made apart are merged, because K2 needs the device's body.
 - One Durable Object holds the whole diary: the Yjs documents, the plain text for
   search and the calendar, and the history. There is one user, so one object is
   enough, and nothing has to be copied to a second database.
+- The Yjs documents and the plain text are in separate tables. A search then does
+  not read past the Yjs data, which made it about 2.5 times faster. Typed through
+  a Japanese input method, a document takes about 2.5 times the bytes of its body.
 - Its SQLite storage and the Yjs merge are both synchronous. As long as a save does
   not await anything between its read and its write, no other save runs in between.
 - K4 is met by
