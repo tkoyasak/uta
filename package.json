@@ -29,12 +29,14 @@
     "@vitejs/plugin-react": "catalog:",
     "arktype": "catalog:",
     "cf": "catalog:",
+    "fast-check": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-plus": "catalog:",
-    "vitest": "catalog:"
+    "vitest": "catalog:",
+    "yjs": "catalog:"
   },
   "devEngines": {
     "runtime": {

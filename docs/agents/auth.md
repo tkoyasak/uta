@@ -23,6 +23,12 @@ removing the Access application exposes the diary without login.
 `tests/entrance.test.ts` pins the config side. Access itself lives in the
 Cloudflare dashboard and is not checked by any test.
 
+## Other websites
+
+Access lets the owner's browser in even when another website made it send the request.
+The Worker therefore answers only requests that the browser marks as `same-origin` in
+`Sec-Fetch-Site`, and `public/_headers` forbids showing the app in a frame.
+
 ## Local
 
 `vpr dev` and `vpr preview` run without Access and serve everything.
