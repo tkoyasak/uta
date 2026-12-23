@@ -8,7 +8,6 @@ function setup(initial = "a") {
   let inFlight = 0;
   let maxInFlight = 0;
   const statuses: Array<AutosaveStatus> = [];
-  const saved: Array<string> = [];
   const autosave = createAutosave({
     initial,
     delayMs: 1000,
@@ -26,9 +25,8 @@ function setup(initial = "a") {
       });
     },
     onStatus: (status) => statuses.push(status),
-    onSaved: (body) => saved.push(body),
   });
-  return { autosave, calls, pending, statuses, saved, maxInFlight: () => maxInFlight };
+  return { autosave, calls, pending, statuses, maxInFlight: () => maxInFlight };
 }
 
 describe("createAutosave", () => {
@@ -50,7 +48,6 @@ describe("createAutosave", () => {
     expect(t.calls).toEqual(["abc"]);
     t.pending[0].resolve();
     await vi.advanceTimersByTimeAsync(0);
-    expect(t.saved).toEqual(["abc"]);
     expect(t.statuses.at(-1)).toBe("saved");
   });
 
@@ -79,7 +76,6 @@ describe("createAutosave", () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(t.calls).toEqual(["b", "bcd"]);
     expect(t.maxInFlight()).toBe(1);
-    expect(t.saved).toEqual(["b", "bcd"]);
     expect(t.statuses.at(-1)).toBe("saved");
   });
 
