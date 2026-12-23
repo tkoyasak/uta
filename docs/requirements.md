@@ -2,8 +2,14 @@
 
 This page lists what Uta must do, independent of the current code. It is the
 target for the redesign. The pages in `docs/agents/` describe the app as it runs
-today, and where the two differ, this page is the goal. Terms are defined in
-the [glossary](agents/glossary.md).
+today, and where the two differ, this page is the goal.
+
+"Entry", "entry date" and "body" have the meanings in the
+[glossary](agents/glossary.md). Two more terms are used here:
+
+- **Unsent text** is text that the user typed and the server has not confirmed.
+- **Edits made apart** are edits to the same date from two editors, on two
+  devices or in two tabs, where neither had received the other's edit.
 
 ## Priorities
 
@@ -24,6 +30,8 @@ When two requirements conflict, the earlier one wins:
   the app shows the Access login page and not a cached copy of the app.
 - U4. Cloudflare may hold the diary in readable form. The app does not encrypt it
   on the device.
+- U5. A page on another website cannot read or change the diary through the owner's
+  browser.
 
 ## Entries
 
@@ -35,27 +43,37 @@ When two requirements conflict, the earlier one wins:
 
 ## Writing
 
-- W1. Opening the app shows today, ready to type.
-- W2. An app that was opened on today and comes back to the front on
-  a later day moves to the new today, after it hands over any unsent text.
-- W3. Saving is automatic. There is no save button and no indicator while saving
+- W1. Opening the app shows today, ready to type. On an iPhone, one tap brings up the
+  keyboard.
+- W2. An app that was opened on today moves to the new today when it comes back to
+  the front on a later day, if nothing was typed for at least 1 hour. Unsent text
+  of the earlier day is kept and sent.
+- W3. Saving is automatic, about 1 second after typing stops and at once when the
+  user leaves the page. There is no save button and no indicator while saving
   works.
 - W4. The editor colors Markdown syntax. It has no preview. Formatting the body
   is a command that the user runs, and it can be undone.
-- W5. Undo works while the page stays open.
-- W6. When a page comes back to the front with nothing unsent, it shows the
-  server's current body.
+- W5. Undo works while the page stays open. It takes back only what the user did in
+  this editor, never text that arrived from the server.
+- W6. When a page comes back to the front, it brings in edits from other devices.
+  The cursor keeps its place in the text.
+- W7. Text that arrives from the server waits while the user is converting Japanese
+  input. It never breaks or doubles the text being converted.
 
 ## Without a connection
 
 No connection means that the server gives no usable answer, whatever the reason:
-no network, a server error, an expired login, or no answer within 3 seconds. The same rules apply to every date.
+no network, a server error, an expired login, or no answer within 3 seconds. The
+same rules apply to every date.
 
 - N1. The app opens without a connection, on any date.
-- N2. A date opened without its body shows an empty editor and says that the text
+- N2. While a date's body is loading, the editor takes no typing. This lasts at most
+  3 seconds, and there is no wait when the device knows that it is offline. After
+  that the editor opens with that date's unsent text, so the user can go on with
+  it. If the device does not have the body either, the editor says that the text
   will be added to the end of that day.
-- N3. That text is added to the end of the entry, after a blank line. If the date
-  has no entry, the text becomes the entry.
+- N3. Text typed without the body is added to the end of the entry, after a blank
+  line. If the date has no entry, the text becomes the entry.
 - N4. If the page is still open when the body arrives, the body appears above the
   text, and the cursor keeps its place in the text.
 - N5. If the connection drops after the body was loaded, the user keeps editing
@@ -69,27 +87,34 @@ no network, a server error, an expired login, or no answer within 3 seconds. The
 
 ## Text on the device
 
-- D1. The device keeps text that the server has not confirmed, and deletes it
-  after the server confirms it. It keeps no other diary text.
-- D2. After an edit to a loaded body, the unsent text is that day's whole body.
-  A changed part alone could not be recovered after a conflict.
+- D1. The device keeps unsent text and deletes it after the server confirms it.
+- D2. For a date with unsent edits to a loaded body, the device also keeps that
+  day's body until the server confirms the edits. It keeps no other diary text, and
+  neither does the browser's cache.
 - D3. Unsent text survives closing the tab, a crash and a restart. It comes back
-  without a question unless there is a conflict.
+  without a question.
 - D4. Two tabs on the same date never overwrite each other's unsent text.
 - D5. The app asks the browser not to clear its storage. If the storage fails, the
-  app still edits and sends.
+  app still edits and sends, and says that closing it would lose unsent text.
+- D6. A new version of the app can read the unsent text that an older version left.
 
-## Saving and conflicts
+## Saving and merging
 
-- S1. The server never replaces a body that the editor has not seen.
-- S2. If an editor changed a body that was also changed elsewhere, the app shows
-  both texts and asks. It does not merge edits to a loaded body by itself.
-- S3. The user picks one of three results: this device's text, the other text, or
-  the other text with what was written here added to the end.
-- S4. Sending the same change again has no further effect, even when the reply was
-  lost, the app closed, or another device saved in between.
-- S5. No decision about which text is newer depends on a clock.
-- S6. The app says so when unsent text cannot be sent for a while or is refused,
+- S1. Edits made apart are merged without asking. Text that either side added stays
+  in the entry.
+- S2. If both sides changed the same words, the merge can mix or double them. This
+  is accepted, because K2 keeps both texts. For example:
+  - 10:30 changed to 11:30 on one device and to 10:45 on the other becomes 11:45.
+  - 晴でし corrected to 晴でした on both devices becomes 晴でしたた.
+  - Formatting the same body on both devices can repeat lines.
+- S3. Every editor of a date ends with the same body once all edits have been sent
+  and received, in whatever order they arrived.
+- S4. Sending the same edit again has no further effect, even when the reply was
+  lost, the app closed, another device saved in between, or a second tab sent it
+  too.
+- S5. The server confirms an edit only after it is stored.
+- S6. No merge depends on comparing clocks.
+- S7. The app says so when unsent text cannot be sent for 30 seconds or is refused,
   including text of a date that is not open. The message suggests reopening the
   app.
 
@@ -97,18 +122,20 @@ no network, a server error, an expired login, or no answer within 3 seconds. The
 
 - F1. A calendar marks the days that have an entry.
 - F2. Body search finds any literal text, including one or two Japanese
-  characters.
-- F3. Every match can be reached, newest first. The current app shows
-  only the newest 20.
+  characters. English letters match in upper and lower case.
+- F3. Every match can be reached, newest first.
 - F4. Changing the date, searching and formatting all work from the keyboard.
 
 ## Keeping the diary
 
-- K1. The server keeps the full body from before an edit: about every 10 minutes
-  of editing, and always before a deletion or before one text replaces another
-  in a conflict.
-- K2. The app has no screen for this history. The owner reads or deletes it in the
-  database. Text deleted from the diary therefore stays in the history.
+- K1. The server keeps earlier bodies of each entry in full: about every 10 minutes
+  of editing, and always before a deletion.
+- K2. When the server merges edits made apart, it also keeps the body of each side
+  from before the merge.
+- K3. The app has no screen for this history. The owner reads or deletes it on the
+  server. Text deleted from the diary therefore stays in the history.
+- K4. The owner can download a full copy of the diary with a tool that Cloudflare
+  provides. The app needs no feature for this.
 
 ## Size and speed
 
@@ -128,6 +155,37 @@ no network, a server error, an expired login, or no answer within 3 seconds. The
 - Images and Markdown export. They may come later, so the design must not rule
   them out.
 - Reading saved entries, searching, or seeing marks without a connection.
-- Live updates between two open devices, and automatic merging of their edits.
+- Live updates between two devices that are both open.
 - A history screen, a native app, sharing, notifications, tags, mood records, AI
   features, and import from other diaries.
+
+## Chosen approach for saving
+
+This section records a design choice, not a requirement. The Yjs exchange passed a
+simulation with lost replies, crashes and two tabs. Nothing has run in a browser
+or on Cloudflare yet, and the single Durable Object is untested.
+
+- [Yjs](https://docs.yjs.dev/) merges the edits. The app does not define its own
+  merge, versions or conflict detection.
+- The device sends edits over plain HTTP, and the reply is the confirmation in S5.
+  Live updates are out of scope, so there is no WebSocket.
+- One Durable Object holds the whole diary: the Yjs documents, the plain text for
+  search and the calendar, and the history. There is one user, so one object is
+  enough, and nothing has to be copied to a second database.
+- Its SQLite storage and the Yjs merge are both synchronous. As long as a save does
+  not await anything between its read and its write, no other save runs in between.
+- K4 is met by
+  [`cf durable-objects export`](https://developers.cloudflare.com/changelog/post/2026-12-22-durable-objects-export/),
+  which writes a SQLite file of the object as it is now or was in the last 30 days.
+  The newest writes can be missing from it.
+
+These alternatives were rejected:
+
+- Asking the user which text to keep. The app would have to define its own
+  protocol, and simulations of three drafts of one found lost or doubled text.
+- `@codemirror/collab`. Editors ended with different text in the simulation when
+  they received updates in smaller batches.
+- The same tables in D1. Void's database commands would work on them, but the app
+  would need its own check and retry for two saves at once.
+- Zero does not accept writes without a connection. LiveStore expects all data to
+  fit on the device, which D2 rules out.
