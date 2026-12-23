@@ -278,7 +278,13 @@ overrides:
 importers:
 
   .:
-    dependencies:
+    devDependencies:
+      '@ark/aot':
+        specifier: 'catalog:'
+        version: 3.0.6(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1))(arktype@3.0.6)(esbuild@0.28.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(typescript@7.1.2)
+      '@cloudflare/oxlint-config':
+        specifier: 'catalog:'
+        version: 0.3.0(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(oxlint@1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1)))(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1))
       '@codemirror/commands':
         specifier: 'catalog:'
         version: 6.11.2
@@ -297,40 +303,12 @@ importers:
       '@lezer/highlight':
         specifier: 'catalog:'
         version: 1.2.5
-      '@solidjs/web':
-        specifier: 'catalog:'
-        version: 2.0.5(solid-js@2.0.5)
-      '@tanstack/solid-hotkeys':
-        specifier: 'catalog:'
-        version: 0.36.0(solid-js@2.0.5)
-      '@tanstack/solid-router':
-        specifier: 'catalog:'
-        version: 2.0.0-rc.12(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
-      '@ui-sdk/core':
-        specifier: 'catalog:'
-        version: 0.1.0-beta.25
-      '@ui-sdk/solid':
-        specifier: 'catalog:'
-        version: 0.1.0-beta.25(@solidjs/web@2.0.5(solid-js@2.0.5))(@ui-sdk/core@0.1.0-beta.25)(solid-js@2.0.5)
-      '@uta/tidy-markdown':
-        specifier: workspace:*
-        version: link:packages/tidy-markdown
-      arktype:
-        specifier: 'catalog:'
-        version: 3.0.6
-      solid-js:
-        specifier: 'catalog:'
-        version: 2.0.5
-    devDependencies:
-      '@ark/aot':
-        specifier: 'catalog:'
-        version: 3.0.6(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1))(arktype@3.0.6)(esbuild@0.28.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(typescript@7.1.2)
-      '@cloudflare/oxlint-config':
-        specifier: 'catalog:'
-        version: 0.3.0(eslint@10.16.0(jiti@2.7.0)(supports-color@10.2.2))(oxlint@1.98.0(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1)))(vite-plus@1.11.1(@types/node@26.6.12)(@vitest/ui@5.1.2)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1))
       '@solidjs/vite-plugin':
         specifier: 'catalog:'
         version: 3.0.1(@babel/core@7.29.19(supports-color@10.2.2))(@solidjs/web@2.0.5(solid-js@2.0.5))(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1))(solid-js@2.0.5)
+      '@solidjs/web':
+        specifier: 'catalog:'
+        version: 2.0.5(solid-js@2.0.5)
       '@tanstack/devtools-vite':
         specifier: 'catalog:'
         version: 0.8.7(@emnapi/core@1.11.3)(@emnapi/runtime@1.11.3)(@voidzero-dev/vite-plus-core@8.4.4001(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.16)(typescript@7.1.2)(yaml@2.9.1))
@@ -346,18 +324,39 @@ importers:
       '@tanstack/solid-devtools':
         specifier: 'catalog:'
         version: 0.9.0(csstype@3.2.4)(solid-js@2.0.5)
+      '@tanstack/solid-hotkeys':
+        specifier: 'catalog:'
+        version: 0.36.0(solid-js@2.0.5)
       '@tanstack/solid-hotkeys-devtools':
         specifier: 'catalog:'
         version: 0.14.23(@solidjs/web@2.0.5(solid-js@2.0.5))(@tanstack/hotkeys@0.49.0)(@tanstack/solid-devtools@0.9.0(csstype@3.2.4)(solid-js@2.0.5))(csstype@3.2.4)(solid-js@2.0.5)
+      '@tanstack/solid-router':
+        specifier: 'catalog:'
+        version: 2.0.0-rc.12(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@tanstack/solid-router-devtools':
         specifier: 'catalog:'
         version: 2.0.0-rc.9(@solidjs/web@2.0.5(solid-js@2.0.5))(@tanstack/router-core@1.171.39)(@tanstack/solid-router@2.0.0-rc.12(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5))(csstype@3.2.4)(solid-js@2.0.5)
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
+      '@ui-sdk/core':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.25
+      '@ui-sdk/solid':
+        specifier: 'catalog:'
+        version: 0.1.0-beta.25(@solidjs/web@2.0.5(solid-js@2.0.5))(@ui-sdk/core@0.1.0-beta.25)(solid-js@2.0.5)
+      '@uta/tidy-markdown':
+        specifier: workspace:*
+        version: link:packages/tidy-markdown
+      arktype:
+        specifier: 'catalog:'
+        version: 3.0.6
       fast-check:
         specifier: 'catalog:'
         version: 4.11.0
+      solid-js:
+        specifier: 'catalog:'
+        version: 2.0.5
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
