@@ -25,12 +25,10 @@ When two requirements conflict, the earlier one wins:
 - U1. The owner is the only user. They write from a Mac browser and from Safari on
   an iPhone.
 - U2. Nobody else can read the diary. Cloudflare Access does all of the login.
-  The app has no login screen, no login state and no login settings.
-- U3. The owner logs in about once a month. When the login has expired, opening
-  the app shows the Access login page and not a cached copy of the app.
-- U4. Cloudflare may hold the diary in readable form. The app does not encrypt it
+  The app takes no part in it and has no code for it.
+- U3. Cloudflare may hold the diary in readable form. The app does not encrypt it
   on the device.
-- U5. A page on another website cannot read or change the diary through the owner's
+- U4. A page on another website cannot read or change the diary through the owner's
   browser.
 
 ## Entries
@@ -60,10 +58,11 @@ When two requirements conflict, the earlier one wins:
 ## Without a connection
 
 No connection means that the server gives no usable answer, whatever the reason:
-no network, a server error, an expired login, or no answer within 3 seconds. The
-same rules apply to every date.
+no network, a server error, or no answer within 3 seconds. The same rules apply to
+every date.
 
-- N1. The app opens without a connection, on any date.
+- N1. The app opens without a connection, on any date. If the network does not answer
+  within 3 seconds, the page opens from the files on the device.
 - N2. While a date's body is loading, the editor takes no typing. This lasts at most
   3 seconds, and there is no wait when the device knows that it is offline. After
   that the editor opens with that date's unsent text, so the user can go on with
@@ -126,7 +125,8 @@ same rules apply to every date.
 ## Keeping the diary
 
 - K1. The server keeps earlier bodies of each entry in full: about every 10 minutes
-  of editing, and always before a deletion.
+  of editing, always before a deletion, and before a save that removes 100 characters
+  or more.
 - K2. When the server merges edits made apart, it also keeps the body of each side
   from before the merge.
 - K3. The app has no screen for this history. The owner reads or deletes it on the
@@ -145,6 +145,7 @@ same rules apply to every date.
 - P1. The layout is made for the iPhone first and also fits a Mac browser. It
   follows the system's light or dark mode.
 - P2. Cloudflare hosts the app. Every other technology is open to change.
+- P3. The interface is in English, as it is today.
 
 ## Out of scope
 
@@ -160,13 +161,17 @@ same rules apply to every date.
 ## Chosen approach for saving
 
 This section records a design choice, not a requirement. A throwaway prototype
-tested it on a Mac, with Void's local server and headless Chromium:
+tested it on a Mac, with a local server and headless Chromium:
 
 - 20,500 random runs with lost replies, crashes, deletions and three devices lost
   and doubled nothing, and every editor ended with the same body.
 - After the server was killed in the middle of saves, three times, every confirmed
   edit was still there.
 - Text from another tab waited until the Japanese conversion ended.
+- Changing 𠮷 to 𠮟, or one emoji to another, first stored a broken character while the
+  editor looked right. The random runs had missed it, because they typed only
+  characters that take one UTF-16 unit. The design below includes the fix, which
+  passed 60,000 random edits with such characters.
 - A search without a match over 11,000 entries took about 0.15 seconds.
 
 Not tested yet: Safari and the Japanese keyboard on a real iPhone, the deployed app
@@ -176,6 +181,9 @@ The design is:
 
 - [Yjs](https://docs.yjs.dev/) merges the edits. The app does not define its own
   merge, versions or conflict detection.
+- The app passes edits from CodeMirror to Yjs itself, in about 40 lines, and always as
+  whole characters. The ready-made `y-codemirror.next` can split a character, and Yjs
+  then replaces both halves.
 - The device sends edits over plain HTTP, and the reply is the confirmation in S5.
   Live updates are out of scope, so there is no WebSocket. A save sends only what
   changed. The whole document is sent when the device does not know what the server
