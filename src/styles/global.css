@@ -1,5 +1,3 @@
-@import "@ui-sdk/core/layer.css";
-
 :root {
   --bg: light-dark(#faf8f4, #1b1a20);
   --fg: light-dark(#24222b, #ece8df);

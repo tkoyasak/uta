@@ -1,10 +1,10 @@
-import { createFileRoute, redirect } from "@tanstack/solid-router";
-import { fetch } from "void/client";
+import { createFileRoute } from "@tanstack/react-router";
+import { formatEntryDate, todayIn } from "../libraries/date";
 
 export const Route = createFileRoute("/")({
-  // Asks the Worker: a device clock behind it at midnight would otherwise open yesterday.
-  loader: async ({ abortController }) => {
-    const { today } = await fetch("/api/today", { signal: abortController.signal });
-    throw redirect({ to: "/$date", params: { date: today } });
-  },
+  component: TodayPage,
 });
+
+function TodayPage() {
+  return <h1>{formatEntryDate(todayIn())}</h1>;
+}

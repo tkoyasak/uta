@@ -1,19 +1,23 @@
-import { render } from "@solidjs/web";
-import { RouterProvider, createRouter } from "@tanstack/solid-router";
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import "./styles/global.css";
 
-const router = createRouter({
-  routeTree,
-  scrollRestoration: true,
-  defaultPreload: "intent",
-  defaultPreloadStaleTime: 0,
-});
+const router = createRouter({ routeTree });
 
-declare module "@tanstack/solid-router" {
+declare module "@tanstack/react-router" {
   interface Register {
     router: typeof router;
   }
 }
 
-render(() => <RouterProvider router={router} />, document.body);
+const root = document.querySelector("#root");
+if (root === null) {
+  throw new Error("index.html has no #root");
+}
+createRoot(root).render(
+  <StrictMode>
+    <RouterProvider router={router} />
+  </StrictMode>,
+);

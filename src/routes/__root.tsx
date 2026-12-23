@@ -1,7 +1,6 @@
-import { TanStackDevtools } from "@tanstack/solid-devtools";
-import { hotkeysDevtoolsPlugin } from "@tanstack/solid-hotkeys-devtools";
-import { HeadContent, Outlet, createRootRoute } from "@tanstack/solid-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/solid-router-devtools";
+import { TanStackDevtools } from "@tanstack/react-devtools";
+import { HeadContent, Outlet, createRootRoute } from "@tanstack/react-router";
+import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
 
 export const Route = createRootRoute({
   component: RootLayout,
@@ -13,10 +12,7 @@ function RootLayout() {
       <HeadContent />
       <Outlet />
       <TanStackDevtools
-        plugins={[
-          { name: "TanStack Router", render: () => <TanStackRouterDevtoolsPanel /> },
-          hotkeysDevtoolsPlugin(),
-        ]}
+        plugins={[{ name: "TanStack Router", render: <TanStackRouterDevtoolsPanel /> }]}
       />
     </>
   );
