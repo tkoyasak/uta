@@ -17,12 +17,16 @@ export default defineConfig({
           devtools(),
           tanstackRouter({ target: "react", autoCodeSplitting: true }),
           react(),
-          cloudflare(),
+          // The Worker test sets its own folder, so that it never touches the local diary.
+          cloudflare(
+            process.env.DIARY_STATE ? { persistState: { path: process.env.DIARY_STATE } } : {},
+          ),
           precompile.vite({ prune: false }),
         ],
   ),
   test: {
-    include: ["tests/**/*.test.ts"],
+    // The Worker test starts and kills a dev server, so it runs only when asked for.
+    include: [process.env.TEST_WORKER ? "tests/**/*.worker.ts" : "tests/**/*.test.ts"],
     // Node has no such module, and both the config and the Durable Object import it.
     alias: {
       "cloudflare:workers": path.resolve(import.meta.dirname, "tests/cloudflare-workers.ts"),

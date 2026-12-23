@@ -118,7 +118,7 @@ The first match gives the `reason`:
 | ------------------------------ | ------------------------------------------------- |
 | `merge-server`, `merge-device` | Edits made apart are merged. Both sides are kept. |
 | `delete`                       | The new body is empty.                            |
-| `shrink`                       | The new body is at least 100 characters shorter.  |
+| `shrink`                       | The save removes at least 100 characters.         |
 | `interval`                     | The date's last row is at least 10 minutes old.   |
 
 Nothing deletes rows. The owner reads and deletes them in Cloudflare's Data Studio, or
