@@ -203,3 +203,21 @@ These alternatives were rejected:
   would need its own check and retry for two saves at once.
 - Zero does not accept writes without a connection. LiveStore expects all data to
   fit on the device, which D2 rules out.
+
+## Chosen stack
+
+This section also records a design choice. Each option was built with the same
+features in a scratch copy and driven through the same steps.
+
+- **React for the page.** Solid was slightly ahead: its JavaScript was 282 KB
+  instead of 323 KB (gzip), and the editor appeared 0.05 seconds sooner on a CPU
+  slowed to a quarter. Both are far inside Z2, so upkeep decides. TanStack Router
+  for Solid 2 is still a release candidate, and the shared lint rules only
+  understand React.
+- **Cloudflare's own tools instead of Void.** Void was chosen for its D1 schema,
+  migrations and deploy, and D1 is no longer used. Void has no migrations for a
+  Durable Object's tables either. Without it, one setting says which requests run
+  the Worker, and pages can carry security headers without running the Worker. The
+  app loses Void's typed `fetch` and types its few API calls itself. A deploy with
+  `cf` has not been tried yet.
+- Vite+, TanStack Router, ui-sdk and CodeMirror stay.
