@@ -8,6 +8,7 @@
     "build": "vpr wasm && vp build",
     "preview": "vp preview",
     "test": "vpr wasm && vp test run",
+    "test:worker": "TEST_WORKER=1 vp test run",
     "check": "vpr wasm && vp check",
     "deploy": "vpr wasm && cf deploy",
     "prepare": "vp config && cf workers types"

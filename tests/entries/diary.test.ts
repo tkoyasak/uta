@@ -76,6 +76,18 @@ describe("the server's diary", () => {
     ]);
   });
 
+  it("keeps a long text that another text of the same length replaces", () => {
+    const { send, history } = setUp();
+    const mac = write(documentFrom(undefined), "short");
+    send(mac);
+    send(write(mac, "a".repeat(150)));
+    send(write(mac, "b".repeat(150)));
+    expect(history()).toEqual([
+      { reason: "interval", body: "short" },
+      { reason: "shrink", body: "a".repeat(150) },
+    ]);
+  });
+
   it("changes nothing when the same edits come again", () => {
     const { send, entries, history } = setUp();
     const mac = write(documentFrom(undefined), "once");
@@ -89,15 +101,17 @@ describe("the server's diary", () => {
 const minutes = (count: number) => count * 60_000;
 
 describe("the bodies kept before a save", () => {
-  const saved = { before: "a".repeat(200), device: undefined, lastKeptAt: 0 };
+  const saved = { before: "diary", device: undefined, lastKeptAt: 0 };
 
   it.each([
-    ["nothing within 10 minutes of the last kept body", "a".repeat(201), minutes(9), []],
-    ["the old body after 10 minutes", "a".repeat(201), minutes(10), ["interval"]],
-    ["nothing when 99 characters go", "a".repeat(101), minutes(1), []],
-    ["the old body when 100 characters go", "a".repeat(100), minutes(1), ["shrink"]],
-    ["the old body when all of it goes", "", minutes(1), ["delete"]],
-  ])("keeps %s", (_, after, now, reasons) => {
-    expect(bodiesToKeep({ ...saved, after, now }).map(({ reason }) => reason)).toEqual(reasons);
+    ["nothing within 10 minutes of the last kept body", "diary!", 0, minutes(9), []],
+    ["the old body after 10 minutes", "diary!", 0, minutes(10), ["interval"]],
+    ["nothing when 99 characters go", "d", 99, minutes(1), []],
+    ["the old body when 100 characters go", "d", 100, minutes(1), ["shrink"]],
+    ["the old body when all of it goes", "", 5, minutes(1), ["delete"]],
+  ])("keeps %s", (_, after, removed, now, reasons) => {
+    expect(bodiesToKeep({ ...saved, after, removed, now }).map(({ reason }) => reason)).toEqual(
+      reasons,
+    );
   });
 });

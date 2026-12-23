@@ -7,9 +7,11 @@ export interface KeptBody {
   body: string;
 }
 
-interface Change {
+export interface Change {
   before: string;
   after: string;
+  /** How many characters of `before` the save removes. Not the difference in length: a paste can replace them all. */
+  removed: number;
   /** The device's own body, when it and the server had each changed without the other. */
   device: string | undefined;
   lastKeptAt: number | undefined;
@@ -21,7 +23,7 @@ const SHRINK = 100;
 
 /** The bodies that a save has to keep before it replaces `before`. */
 export function bodiesToKeep(change: Change): Array<KeptBody> {
-  const { before, after, device, lastKeptAt, now } = change;
+  const { before, after, removed, device, lastKeptAt, now } = change;
   return candidates().filter(({ body }) => !isBlank(body));
 
   function candidates(): Array<KeptBody> {
@@ -34,7 +36,7 @@ export function bodiesToKeep(change: Change): Array<KeptBody> {
     if (isBlank(after)) {
       return [{ reason: "delete", body: before }];
     }
-    if (before.length - after.length >= SHRINK) {
+    if (removed >= SHRINK) {
       return [{ reason: "shrink", body: before }];
     }
     return lastKeptAt === undefined || now - lastKeptAt >= INTERVAL

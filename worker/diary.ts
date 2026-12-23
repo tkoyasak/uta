@@ -13,6 +13,7 @@ import { TODAY, decodeBytes, encodeBytes } from "../src/entities/entries/protoco
 import type { SyncReply, SyncRequest, SyncTarget } from "../src/entities/entries/protocol";
 import { todayIn } from "../src/libraries/date";
 import { bodiesToKeep } from "./history";
+import type { Change } from "./history";
 import { upgradeTables } from "./tables";
 
 /** The whole diary: one object, because there is one user. */
@@ -37,6 +38,10 @@ export class Diary extends DurableObject {
       const edits = decodeBytes(request.edits.update);
       const before = bodyOf(document).toString();
       const had = snapshot(document);
+      let removed = 0;
+      bodyOf(document).observe(({ delta }) => {
+        removed = delta.reduce((sum, part) => sum + (part.delete ?? 0), 0);
+      });
       applyUpdate(document, edits);
       const has = snapshot(document);
 
@@ -52,7 +57,7 @@ export class Diary extends DurableObject {
       }
       if (changed) {
         const device = madeApart ? bodyOf(documentFrom(edits)).toString() : undefined;
-        this.store(date, document, { before, device });
+        this.store(date, document, { before, removed, device });
       }
     }
     return {
@@ -70,7 +75,7 @@ export class Diary extends DurableObject {
     return row && new Uint8Array(row.state);
   }
 
-  private store(date: string, document: Doc, from: { before: string; device: string | undefined }) {
+  private store(date: string, document: Doc, from: Pick<Change, "before" | "removed" | "device">) {
     const { sql } = this.ctx.storage;
     const body = bodyOf(document).toString();
     const now = new Date();

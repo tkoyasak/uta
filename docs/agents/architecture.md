@@ -21,13 +21,24 @@ Code that one feature uses stays in that feature. Move it down a layer when a
 second feature needs it.
 
 `worker/` is the server: `worker/index.ts` answers the HTTP API and
-`worker/diary.ts` is the Durable Object that will hold the whole diary. It may
+`worker/diary.ts` is the Durable Object that holds the whole diary. It may
 import from `src/entities/` and `src/libraries/`, and nothing in `src/` imports
 from it.
+
+`src/entities/entries/` is the device's half of saving: `session.ts` for one date in
+one tab, `outbox.ts` for all unsent text that a tab can send, `autosave.ts` for when it
+sends, and `device.ts` for the browser's storage, locks and `fetch`. The first three
+use the browser only through the interfaces that `device.ts` implements, so the tests
+can lose replies and end tabs.
 
 Inside a slice, decisions are pure functions that take what they read as
 arguments, such as `today` or `now`. Tests in `tests/` run in Node, where
 `tests/cloudflare-workers.ts` stands in for the `cloudflare:workers` module.
+
+`tests/entries/saving.property.test.ts` runs random edits, crashes and lost replies on
+three devices against the real Durable Object class on Node's SQLite. `RUNS=3000` runs
+it for longer. `vpr test:worker` runs the same steps against the real local Worker, and
+kills it during saves. It takes about a minute and is not part of `vpr test`.
 
 The page is a client-only SPA. The device runs the routes in `src/routes/`
 (TanStack Router), their redirects and their loaders.
