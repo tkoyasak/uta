@@ -31,9 +31,10 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
 
 ## Draft
 
-- While typing, the current text is kept in `localStorage` per date. A
-  successful save clears it, unless more was typed meanwhile.
-- On opening a date whose draft is newer than the server's `updated_at`, a
+- While typing, the current text is kept in `localStorage` per date. It is
+  cleared once the server holds the current text: after a successful save with
+  nothing typed meanwhile, or when the text is edited back to the saved body.
+- On opening a date whose draft differs from the server's body, a
   dialog asks Restore or Discard. Only those two answers close it, and only Discard
   clears the draft. Restoring counts as an edit, so autosave saves it.
 - Drafts are per device and never synced.

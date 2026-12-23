@@ -3,10 +3,7 @@ import type { SavedEntry } from "../../entities/entries/entries";
 
 const draftKey = (date: string) => `uta:draft:${date}`;
 
-const storedDraft = type("string.json.parse").to({
-  body: "string",
-  typedAt: "number.epoch",
-});
+const storedDraft = type("string.json.parse").to({ body: "string" });
 
 export type Draft = typeof storedDraft.infer;
 
@@ -23,14 +20,11 @@ export function shouldOfferRestore(draft: Draft | null, saved: SavedEntry | null
   if (draft === null) {
     return false;
   }
-  if (draft.body === (saved?.body ?? "")) {
-    return false;
-  }
-  return saved === null || draft.typedAt > Date.parse(saved.updatedAt);
+  return draft.body !== (saved?.body ?? "");
 }
 
 // The draft only backs up what autosave sends, so a full or blocked localStorage must not stop
-// editing or saving, nor throw from autosave's onSaved.
+// editing or saving, nor throw from autosave's onStatus.
 function withStorage<T>(use: (storage: Storage) => T, fallback: T): T {
   try {
     return use(localStorage);
@@ -43,8 +37,8 @@ export function readDraft(date: string): Draft | null {
   return withStorage((storage) => parseDraft(storage.getItem(draftKey(date))), null);
 }
 
-export function writeDraft(date: string, body: string, now: Date = new Date()): void {
-  const draft: Draft = { body, typedAt: now.getTime() };
+export function writeDraft(date: string, body: string): void {
+  const draft: Draft = { body };
   withStorage((storage) => storage.setItem(draftKey(date), JSON.stringify(draft)), undefined);
 }
 

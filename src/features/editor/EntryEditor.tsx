@@ -26,6 +26,7 @@ export function EntryEditor(props: EntryEditorProps) {
   const [body, setBody] = createSignal(() => props.opened?.body ?? "");
   const [saveError, setSaveError] = createSignal<string | null>(null);
   const restoreDialog = createAlertDialogController();
+  let draftUnanswered = false;
 
   const autosave = createAutosave({
     initial: props.opened?.body ?? "",
@@ -45,9 +46,9 @@ export function EntryEditor(props: EntryEditorProps) {
       } else {
         setSaveError(error instanceof Error ? error.message : String(error));
       }
-    },
-    onSaved: (saved) => {
-      if (body() === saved) {
+      // Not onSaved: "saved" also fires when the text is edited back to the server's body, where no save runs.
+      // It fires from a flush with nothing typed too, so a draft the dialog still asks about must survive it.
+      if (next === "saved" && !draftUnanswered) {
         clearDraft(props.date);
       }
     },
@@ -79,11 +80,14 @@ export function EntryEditor(props: EntryEditorProps) {
       clearDraft(props.date);
       return;
     }
+    draftUnanswered = true;
     const asking = new AbortController();
     void restoreDialog.open({ signal: asking.signal }).then((result) => {
       if (result.returnValue === "restore") {
+        draftUnanswered = false;
         edit(draft.body);
       } else if (result.returnValue === "discard") {
+        draftUnanswered = false;
         clearDraft(props.date);
       }
     });
