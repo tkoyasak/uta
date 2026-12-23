@@ -1,13 +1,11 @@
 {
-  "extends": "./.void/tsconfig.json",
-  "include": ["src", "routes", "db", "tests", "lint", "*.ts", ".void/*.d.ts"],
+  "include": ["src", "worker", "tests", "lint", "*.ts", ".cloudflare/types/index.d.ts"],
   "compilerOptions": {
     "target": "ES2022",
-    "jsx": "preserve",
-    "jsxImportSource": "@solidjs/web",
+    "jsx": "react-jsx",
     "module": "ESNext",
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    "types": ["vite/client", "node", "void/env"],
+    "types": ["vite/client", "node"],
 
     /* Bundler mode */
     "moduleResolution": "bundler",

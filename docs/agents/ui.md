@@ -1,6 +1,10 @@
 # UI
 
-Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
+Mobile-first (iPhone Safari), also used on a Mac browser.
+
+Only a page with today's date exists so far. The rest of this page is what the app
+had before the redesign and gets back: the entry page in stage 3 of
+[the plan](../plan.md), the calendar and the palette in stage 6.
 
 ## Routes
 
@@ -21,23 +25,6 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   `packages/tidy-markdown` and fetched when the editor mounts. It is an ordinary edit: undoable, and saved by
   autosave. The palette's "Format entry" command does the same, for iPhone, which
   has no such shortcut.
-- No save button and no saving indicator. Saving is automatic: about 1 s after
-  the last keystroke, and at once when the page is hidden or another date is
-  picked. One save runs at a time; edits made meanwhile go in a follow-up
-  save. A failed save shows an error alert and stops; the next edit retries.
-- A date with no entry opens an empty editor; the first save creates it.
-- The route keeps no cached loader data (`gcTime: 0`): the editor opens from
-  it, and a cached copy would be stale after the editor's own saves.
-
-## Draft
-
-- While typing, the current text is kept in `localStorage` per date. It is
-  cleared once the server holds the current text: after a successful save with
-  nothing typed meanwhile, or when the text is edited back to the saved body.
-- On opening a date whose draft differs from the server's body, a
-  dialog asks Restore or Discard. Only those two answers close it, and only Discard
-  clears the draft. Restoring counts as an edit, so autosave saves it.
-- Drafts are per device and never synced.
 
 ## Calendar popup
 
@@ -87,8 +74,3 @@ Mobile-first (iPhone Safari / home-screen web app), also used on a Mac browser.
   Mod-k hotkey is registered outside that scope, so it is suspended too and
   cannot close the palette. Escape does: the first press clears a non-empty
   query (ui-sdk Command), the next closes.
-
-## Home-screen install
-
-- A web app manifest in `public/app/` lets the app open full-screen
-  from the iPhone home screen. No service worker, no offline support.

@@ -11,7 +11,7 @@ dist/
 # local agent skills
 .claude/skills
 
-# void
+# left by Void in older checkouts: holds a local diary database and a token
 .void/
 .void-wrangler.jsonc
 .wrangler/

@@ -1,28 +1,33 @@
+import path from "node:path";
 import { precompile } from "@ark/aot/unplugin";
+import { cloudflare } from "@cloudflare/vite-plugin";
 import cloudflareLint from "@cloudflare/oxlint-config/vite-plus";
-import solid from "@solidjs/vite-plugin";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
-import { voidPlugin } from "void";
+import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
-  // @ui-sdk/solid must share the app's copy of the core, or its components throw in dev.
-  optimizeDeps: { exclude: ["@ui-sdk/core"] },
   plugins: lazyPlugins(() =>
     // The tests cover pure logic and must not boot the Workers runtime.
     process.env.VITEST
       ? [precompile.vite()]
       : [
           devtools(),
-          tanstackRouter({ target: "solid", autoCodeSplitting: true }),
-          voidPlugin(),
-          solid(),
+          tanstackRouter({ target: "react", autoCodeSplitting: true }),
+          react(),
+          cloudflare(),
           precompile.vite({ prune: false }),
         ],
   ),
-  test: { include: ["tests/**/*.test.ts"] },
+  test: {
+    include: ["tests/**/*.test.ts"],
+    // Node has no such module, and both the config and the Durable Object import it.
+    alias: {
+      "cloudflare:workers": path.resolve(import.meta.dirname, "tests/cloudflare-workers.ts"),
+    },
+  },
   lint: {
     extends: [cloudflareLint],
     env: cloudflareLint.env,
@@ -30,7 +35,6 @@ export default defineConfig({
       ...cloudflareLint.ignorePatterns,
       "src/routeTree.gen.ts",
       ".cloudflare/**",
-      ".void/**",
       "packages/tidy-markdown/pkg/**",
     ],
     jsPlugins: [
@@ -40,30 +44,9 @@ export default defineConfig({
       { name: "uta", specifier: "./lint/layers.ts" },
     ],
     rules: {
-      // The shared config assumes React; its rules misread Solid's JSX (class, kebab-case SVG attributes).
-      ...Object.fromEntries(
-        Object.keys(cloudflareLint.rules ?? {})
-          .filter((rule) => rule.startsWith("react/"))
-          .map((rule) => [rule, "off"]),
-      ),
-
       "vite-plus/prefer-vite-plus-imports": "error",
 
       "uta/layers": "error",
-      // Void's client build swaps void/db for an empty stub and bundles *.server.ts without an error, so a page
-      // that reaches D1 fails only at runtime. TanStack Start's import protection refused it at build time.
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            {
-              group: ["**/*.server", "void/db"],
-              message: "Only routes/api/ reaches D1. Call the API through void/client instead.",
-            },
-          ],
-        },
-      ],
-
       "@tanstack/router/create-route-property-order": "error",
       "@tanstack/router/route-param-names": "error",
     },
@@ -74,8 +57,9 @@ export default defineConfig({
         rules: { "typescript/only-throw-error": "off" },
       },
       {
-        files: ["routes/api/**", "**/*.server.ts"],
-        rules: { "no-restricted-imports": "off" },
+        // cf/config takes the Worker's entry as a namespace import.
+        files: ["cloudflare.config.ts"],
+        rules: { "import/no-namespace": "off" },
       },
     ],
     options: {
@@ -84,12 +68,7 @@ export default defineConfig({
     },
   },
   fmt: {
-    ignorePatterns: [
-      "src/routeTree.gen.ts",
-      "db/migrations/**",
-      ".void/**",
-      "packages/tidy-markdown/pkg/**",
-    ],
+    ignorePatterns: ["src/routeTree.gen.ts", "packages/tidy-markdown/pkg/**"],
   },
   staged: {
     "*": [
