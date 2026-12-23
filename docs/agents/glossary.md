@@ -4,7 +4,7 @@
 - **Entry date**: the calendar day (`YYYY-MM-DD`, `Asia/Tokyo`) an entry
   belongs to. Chosen by the user; not derived from when it was written.
 - **Today**: the current date in `Asia/Tokyo`, computed by the Worker. The
-  device's clock does not decide it.
+  device's clock decides it only without a connection.
 - **Body**: an entry's text, Markdown by convention.
 - **Unsent text**: text the user typed that the server has not confirmed. The device
   keeps it until then.

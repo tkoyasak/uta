@@ -1,10 +1,8 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { formatEntryDate, todayIn } from "../libraries/date";
+import { createFileRoute, redirect } from "@tanstack/react-router";
+import { askToday } from "../features/editor/saving";
 
 export const Route = createFileRoute("/")({
-  component: TodayPage,
+  loader: async () => {
+    throw redirect({ to: "/$date", params: { date: await askToday() }, replace: true });
+  },
 });
-
-function TodayPage() {
-  return <h1>{formatEntryDate(todayIn())}</h1>;
-}
