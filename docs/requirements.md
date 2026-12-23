@@ -22,8 +22,8 @@ When two requirements conflict, the earlier one wins:
 
 ## Users and access
 
-- U1. The owner is the only user. They write from a Mac browser and from an
-  iPhone home-screen web app.
+- U1. The owner is the only user. They write from a Mac browser and from Safari on
+  an iPhone.
 - U2. Nobody else can read the diary. Cloudflare Access does all of the login.
   The app has no login screen, no login state and no login settings.
 - U3. The owner logs in about once a month. When the login has expired, opening
@@ -45,19 +45,16 @@ When two requirements conflict, the earlier one wins:
 
 - W1. Opening the app shows today, ready to type. On an iPhone, one tap brings up the
   keyboard.
-- W2. An app that was opened on today moves to the new today when it comes back to
-  the front on a later day, if nothing was typed for at least 1 hour. Unsent text
-  of the earlier day is kept and sent.
-- W3. Saving is automatic, about 1 second after typing stops and at once when the
+- W2. Saving is automatic, about 1 second after typing stops and at once when the
   user leaves the page. There is no save button and no indicator while saving
   works.
-- W4. The editor colors Markdown syntax. It has no preview. Formatting the body
+- W3. The editor colors Markdown syntax. It has no preview. Formatting the body
   is a command that the user runs, and it can be undone.
-- W5. Undo works while the page stays open. It takes back only what the user did in
+- W4. Undo works while the page stays open. It takes back only what the user did in
   this editor, never text that arrived from the server.
-- W6. When a page comes back to the front, it brings in edits from other devices.
+- W5. When a page comes back to the front, it brings in edits from other devices.
   The cursor keeps its place in the text.
-- W7. Text that arrives from the server waits while the user is converting Japanese
+- W6. Text that arrives from the server waits while the user is converting Japanese
   input. It never breaks or doubles the text being converted.
 
 ## Without a connection
@@ -147,8 +144,7 @@ same rules apply to every date.
 
 - P1. The layout is made for the iPhone first and also fits a Mac browser. It
   follows the system's light or dark mode.
-- P2. The iPhone can install the app from Safari to the home screen.
-- P3. Cloudflare hosts the app. Every other technology is open to change.
+- P2. Cloudflare hosts the app. Every other technology is open to change.
 
 ## Out of scope
 
@@ -156,6 +152,8 @@ same rules apply to every date.
   them out.
 - Reading saved entries, searching, or seeing marks without a connection.
 - Live updates between two devices that are both open.
+- Installing the app on the iPhone home screen. It may come later.
+- Moving to the new day by itself. A page left open stays on its date.
 - A history screen, a native app, sharing, notifications, tags, mood records, AI
   features, and import from other diaries.
 
