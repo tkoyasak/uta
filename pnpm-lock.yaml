@@ -258,6 +258,9 @@ catalogs:
     fast-check:
       specifier: 4.11.0
       version: 4.11.0
+    hono:
+      specifier: 5.0.3
+      version: 5.0.3
     playwright-core:
       specifier: 1.66.0
       version: 1.66.0
@@ -366,6 +369,9 @@ importers:
       fast-check:
         specifier: 'catalog:'
         version: 4.11.0
+      hono:
+        specifier: 'catalog:'
+        version: 5.0.3
       playwright-core:
         specifier: 'catalog:'
         version: 1.66.0
@@ -2467,6 +2473,10 @@ packages:
   hashery@1.5.1:
     resolution: {integrity: sha512-iZyKG96/JwPz1N55vj2Ie2vXbhu440zfUfJvSwEqEbeLluk7NnapfGqa7LH0mOsnDxTF85Mx8/dyR6HfqcbmbQ==}
     engines: {node: '>=20'}
+
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
+    engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
@@ -4859,6 +4869,8 @@ snapshots:
   hashery@1.5.1:
     dependencies:
       hookified: 1.15.1
+
+  hono@5.0.3: {}
 
   hookified@1.15.1: {}
 

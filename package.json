@@ -41,6 +41,7 @@
     "arktype": "catalog:",
     "cf": "catalog:",
     "fast-check": "catalog:",
+    "hono": "catalog:",
     "playwright-core": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

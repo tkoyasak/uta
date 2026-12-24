@@ -1,4 +1,6 @@
 import { exports } from "cloudflare:workers";
+import { Hono } from "hono";
+import { validator } from "hono/validator";
 import { DatesRequest, SearchRequest, SyncRequest, TODAY } from "../src/entities/entries/protocol";
 import { isEntryDate } from "../src/libraries/date";
 
@@ -6,44 +8,48 @@ export { Diary } from "./diary";
 
 // Not "diary": that object holds the text written to try the first deploy.
 const DIARY_NAME = "owner";
+const diary = () => exports.Diary.getByName(DIARY_NAME);
 
-const refuse = (status: number, message: string) => new Response(message, { status });
-const answer = (reply: unknown) =>
-  Response.json(reply, { headers: { "cache-control": "no-store" } });
+const app = new Hono();
 
-export default {
-  async fetch(request): Promise<Response> {
-    // Access lets the owner's browser in even when another website sent the request.
-    if (request.headers.get("sec-fetch-site") !== "same-origin") {
-      return refuse(403, "Only the app may call this");
-    }
-    // Reading is a POST too: in a URL, the text of a search would end up in logs.
-    if (request.method !== "POST") {
-      return refuse(404, "Not found");
-    }
-    const { pathname } = new URL(request.url);
-    const body: unknown = await request.json().catch(() => undefined);
-    const diary = exports.Diary.getByName(DIARY_NAME);
+// Not hono/csrf: it lets GET through, and any POST whose body is not a form.
+app.use(async (c, next) => {
+  // Access lets the owner's browser in even when another website sent the request.
+  if (c.req.header("sec-fetch-site") !== "same-origin") {
+    return c.text("Only the app may call this", 403);
+  }
+  c.header("cache-control", "no-store");
+  return next();
+});
 
-    const target = /^\/api\/entries\/([^/]+)$/.exec(pathname)?.[1];
-    if (target !== undefined) {
-      if (target !== TODAY && !isEntryDate(target)) {
-        return refuse(400, "Not a date");
-      }
-      return SyncRequest.allows(body)
-        ? answer(await diary.sync(target, body))
-        : refuse(400, "Not a sync request");
+// Reading is a POST too: in a URL, the text of a search would end up in logs.
+// Not defineHandler of hono/handler: 5.0.3 mistypes ArkType's checks and awaits no Durable Object call by itself.
+app.post(
+  "/api/entries/:target",
+  validator("json", (body: unknown, c) =>
+    SyncRequest.allows(body) ? body : c.text("Not a sync request", 400),
+  ),
+  async (c) => {
+    const target = c.req.param("target");
+    if (target !== TODAY && !isEntryDate(target)) {
+      return c.text("Not a date", 400);
     }
-    if (pathname === "/api/dates") {
-      return DatesRequest.allows(body)
-        ? answer(await diary.dates(body))
-        : refuse(400, "Not a range of dates");
-    }
-    if (pathname === "/api/search") {
-      return SearchRequest.allows(body)
-        ? answer(await diary.search(body))
-        : refuse(400, "Not a search");
-    }
-    return refuse(404, "Not found");
+    return c.json(await diary().sync(target, c.req.valid("json")));
   },
-} satisfies ExportedHandler;
+);
+app.post(
+  "/api/dates",
+  validator("json", (body: unknown, c) =>
+    DatesRequest.allows(body) ? body : c.text("Not a range of dates", 400),
+  ),
+  async (c) => c.json(await diary().dates(c.req.valid("json"))),
+);
+app.post(
+  "/api/search",
+  validator("json", (body: unknown, c) =>
+    SearchRequest.allows(body) ? body : c.text("Not a search", 400),
+  ),
+  async (c) => c.json(await diary().search(c.req.valid("json"))),
+);
+
+export default app;

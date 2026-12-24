@@ -20,9 +20,9 @@ layer, never from a sibling slice or a higher layer. The `uta/layers` lint rule
 Code that one feature uses stays in that feature. Move it down a layer when a
 second feature needs it.
 
-`worker/` is the server: `worker/index.ts` answers the HTTP API and
-`worker/diary.ts` is the Durable Object that holds the whole diary, with its tables,
-history rules and search next to it. It may import from `src/entities/` and
+`worker/` is the server: `worker/index.ts` answers the HTTP API with
+Hono and `worker/diary.ts` is the Durable Object that holds the whole diary, with its
+tables, history rules and search next to it. It may import from `src/entities/` and
 `src/libraries/`, and nothing in `src/` imports from it.
 
 `src/entities/entries/` is the device's half of saving: `session.ts` for one date in
