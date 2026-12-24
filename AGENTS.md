@@ -14,7 +14,7 @@ Read the relevant doc in `docs/agents/` before touching the code.
 - [ui](docs/agents/ui.md) — routes, entry page, calendar popup, palette
 - [glossary](docs/agents/glossary.md) — domain terms
 
-[docs/requirements.md](docs/requirements.md) says what the app must do. Its codes, such as K2, are used in these docs.
+[docs/requirements.md](docs/requirements.md) says what the app must do, and [docs/plan.md](docs/plan.md) how it will be rebuilt for that. The docs above describe the app before the rebuild. Their codes, such as K2, point to the earlier requirements, which docs/requirements.md links to.
 
 ## Rules
 

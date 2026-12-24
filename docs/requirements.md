@@ -1,8 +1,8 @@
 # Requirements
 
 This page lists what Uta must do. It was rewritten on 2026-12-26 to drop writing without a
-connection, and the app is not rebuilt yet. Until it is, `docs/agents/` describes the app
-that runs now, and the codes there, such as K2, point to
+connection. The app is not rebuilt yet, and the [plan](plan.md) says how it will be. Until then,
+`docs/agents/` describes the app that runs now, and the codes there, such as K2, point to
 [the earlier requirements](https://github.com/tkoyasak/uta/blob/349f635/docs/requirements.md).
 
 "Entry", "entry date" and "body" have the meanings in the
