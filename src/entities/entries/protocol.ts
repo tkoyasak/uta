@@ -21,9 +21,10 @@ export const SyncReply = type({
   .or({ kind: "'refused'", reason: "'later-date'" });
 export type SyncReply = typeof SyncReply.infer;
 
-export type SyncTarget = string;
 /** Asks the server which day it is and for that day's entry, in one request. */
 export const TODAY = "today";
+export const SyncTarget = EntryDate.or(type.unit(TODAY));
+export type SyncTarget = typeof SyncTarget.infer;
 
 /** Asks which dates in a range have an entry. */
 export const DatesRequest = type({ from: EntryDate, to: EntryDate });

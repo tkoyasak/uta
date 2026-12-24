@@ -58,11 +58,16 @@ Rejected:
   and deploy, and D1 is no longer used. Void has no migrations for a Durable Object's
   tables. Without it, one setting says which requests run the Worker, and pages can carry
   security headers without running it.
-- **Hono 5 for the HTTP API.** It matches the paths and checks each body before its handler
-  runs. The check is `hono/validator` and not `defineHandler`, the newer way: in 5.0.3,
-  `defineHandler` awaits only a real `Promise`, so it answered with the text
-  `[object JsRpcPromise]` instead of the Durable Object's reply. It also adds ArkType's
-  errors to the type of a checked body.
+- **Hono 5 for the HTTP API.** It matches the paths, and `@hono/arktype-validator` checks
+  each request before its handler runs. `defineHandler`, Hono's newer way, was rejected. In
+  5.0.3 it adds ArkType's errors to the type of a checked body. It also awaits only a real
+  `Promise`, so a handler that returned a Durable Object call answered with the text
+  `[object JsRpcPromise]`.
+- **One copy of ArkType in the Worker.** `@hono/arktype-validator` recognizes a refusal with
+  `instanceof`. With a second copy of ArkType that test fails, and refused input reaches the
+  handler as if it were valid. The dev server made such a copy when it pre-bundled the
+  package, so `vite.config.ts` excludes it there. `ark.json` then lets `@ark/aot` accept it.
+  The refusals in `vpr test:worker` fail if this breaks.
 
 ## Known limits
 

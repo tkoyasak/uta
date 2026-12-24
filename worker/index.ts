@@ -1,8 +1,13 @@
 import { exports } from "cloudflare:workers";
+import { arktypeValidator } from "@hono/arktype-validator";
+import { type } from "arktype";
 import { Hono } from "hono";
-import { validator } from "hono/validator";
-import { DatesRequest, SearchRequest, SyncRequest, TODAY } from "../src/entities/entries/protocol";
-import { isEntryDate } from "../src/libraries/date";
+import {
+  DatesRequest,
+  SearchRequest,
+  SyncRequest,
+  SyncTarget,
+} from "../src/entities/entries/protocol";
 
 export { Diary } from "./diary";
 
@@ -26,30 +31,15 @@ app.use(async (c, next) => {
 // Not defineHandler of hono/handler: 5.0.3 mistypes ArkType's checks and awaits no Durable Object call by itself.
 app.post(
   "/api/entries/:target",
-  validator("json", (body: unknown, c) =>
-    SyncRequest.allows(body) ? body : c.text("Not a sync request", 400),
-  ),
-  async (c) => {
-    const target = c.req.param("target");
-    if (target !== TODAY && !isEntryDate(target)) {
-      return c.text("Not a date", 400);
-    }
-    return c.json(await diary().sync(target, c.req.valid("json")));
-  },
+  arktypeValidator("param", type({ target: SyncTarget })),
+  arktypeValidator("json", SyncRequest),
+  async (c) => c.json(await diary().sync(c.req.valid("param").target, c.req.valid("json"))),
 );
-app.post(
-  "/api/dates",
-  validator("json", (body: unknown, c) =>
-    DatesRequest.allows(body) ? body : c.text("Not a range of dates", 400),
-  ),
-  async (c) => c.json(await diary().dates(c.req.valid("json"))),
+app.post("/api/dates", arktypeValidator("json", DatesRequest), async (c) =>
+  c.json(await diary().dates(c.req.valid("json"))),
 );
-app.post(
-  "/api/search",
-  validator("json", (body: unknown, c) =>
-    SearchRequest.allows(body) ? body : c.text("Not a search", 400),
-  ),
-  async (c) => c.json(await diary().search(c.req.valid("json"))),
+app.post("/api/search", arktypeValidator("json", SearchRequest), async (c) =>
+  c.json(await diary().search(c.req.valid("json"))),
 );
 
 export default app;

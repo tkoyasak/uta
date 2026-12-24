@@ -26,6 +26,10 @@ export default defineConfig({
           serviceWorker(),
         ],
   ),
+  environments: {
+    // Not pre-bundled like the rest: its bundle has an ArkType of its own, which takes refused input for valid.
+    ssr: { optimizeDeps: { exclude: ["@hono/arktype-validator"] } },
+  },
   test: {
     // These two start a dev server, so they run only when asked for.
     include: [`tests/**/*.${testKind()}.ts`],

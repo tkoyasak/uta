@@ -23,6 +23,7 @@
     "@codemirror/language": "catalog:",
     "@codemirror/state": "catalog:",
     "@codemirror/view": "catalog:",
+    "@hono/arktype-validator": "catalog:",
     "@lezer/highlight": "catalog:",
     "@tanstack/devtools-vite": "catalog:",
     "@tanstack/eslint-plugin-router": "catalog:",
