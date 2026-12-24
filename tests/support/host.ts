@@ -34,7 +34,7 @@ export async function builtFiles(): Promise<Files> {
   );
 }
 
-/** The same app as another build would leave it: other file names and the title "Uta 2". */
+/** The same app as another build would leave it: other file names and a mark on the page. */
 export function anotherVersion(files: Files, number = 2): Files {
   // Only the names, because the files also refer to each other by relative paths.
   const names = [...files.keys()].flatMap((name) =>
@@ -43,7 +43,8 @@ export function anotherVersion(files: Files, number = 2): Files {
   const renamed = (text: string) =>
     names
       .reduce((result, name) => result.replaceAll(name, `${name}-${number}`), text)
-      .replaceAll("<title>Uta</title>", `<title>Uta ${number}</title>`);
+      // Not the title, which the app changes, and no quotes: the page is also inside a string in sw.js.
+      .replaceAll("<html ", `<html data-version=${number} `);
   return new Map(
     [...files].map(([name, { type, body }]) => [
       renamed(name),

@@ -52,6 +52,9 @@ const settled = (page: Page) =>
     }
   });
 
+const versionOf = (page: Page) =>
+  page.evaluate(() => Number(document.documentElement.dataset["version"] ?? 1));
+
 /** The paths that the service worker keeps. */
 const kept = (page: Page) =>
   page.evaluate(async () => {
@@ -120,7 +123,7 @@ describe.concurrent("the app without a connection", () => {
     const start = Date.now();
     const page = await visit("/2020-02-02");
     const took = Date.now() - start;
-    expect(await page.title()).toBe("Uta");
+    await ready(page);
     expect(took).toBeGreaterThan(2900);
     // Far above 3 seconds, because the other tests run at the same time.
     expect(took).toBeLessThan(10_000);
@@ -187,10 +190,10 @@ describe.concurrent("a new version of the app", () => {
     const { host, visit } = await setUp();
     host.deploy(anotherVersion(files));
     await settled(await visit("/2020-02-02"));
-    expect(await (await visit("/2020-02-02")).title()).toBe("Uta 2");
+    expect(await versionOf(await visit("/2020-02-02"))).toBe(2);
     host.fail(cut);
     const offline = await visit("/2020-02-02");
-    expect(await offline.title()).toBe("Uta 2");
+    expect(await versionOf(offline)).toBe(2);
     await ready(offline);
   });
 
@@ -261,7 +264,7 @@ describe.concurrent("a new version of the app", () => {
     await settled(first);
     host.fail(cut);
     const page = await visit("/2020-02-02");
-    expect(await page.title()).toBe("Uta 2");
+    expect(await versionOf(page)).toBe(2);
     await ready(page);
   });
 
@@ -287,7 +290,7 @@ describe.concurrent("a new version of the app", () => {
     });
     host.fail(cut);
     const page = await visit("/2020-02-02");
-    expect(await page.title()).toBe("Uta");
+    expect(await versionOf(page)).toBe(1);
     await ready(page);
   });
 });
