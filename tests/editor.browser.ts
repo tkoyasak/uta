@@ -309,7 +309,7 @@ describe.concurrent("a page that is hidden or waits while it opens", () => {
       history.pushState({}, "", "/2019-05-05");
     });
     answer();
-    await page.getByText("2019-05-05").waitFor();
+    await page.locator(".entry-heading", { hasText: "2019-05-05" }).waitFor();
     await setHidden(page, false);
     await ready(page);
     await page.keyboard.type("back again");
