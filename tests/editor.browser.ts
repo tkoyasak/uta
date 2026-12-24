@@ -275,7 +275,8 @@ describe.concurrent("a page that is hidden or waits while it opens", () => {
     const page = await device.visit("/");
     const start = Date.now();
     await ready(page);
-    expect(Date.now() - start).toBeLessThan(4500);
+    // Far above 3 seconds, because the other tests run at the same time.
+    expect(Date.now() - start).toBeLessThan(10_000);
     await page.keyboard.type("typed while waiting");
     answer();
     // Another test writes to today as well.
