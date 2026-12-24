@@ -2,12 +2,7 @@ import { exports } from "cloudflare:workers";
 import { arktypeValidator } from "@hono/arktype-validator";
 import { type } from "arktype";
 import { Hono } from "hono";
-import {
-  DatesRequest,
-  SearchRequest,
-  SyncRequest,
-  SyncTarget,
-} from "../src/entities/entries/protocol";
+import { DatesRequest, SearchRequest, SyncRequest, SyncTarget } from "../shared/protocol";
 
 export { Diary } from "./diary";
 

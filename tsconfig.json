@@ -1,5 +1,5 @@
 {
-  "include": ["src", "worker", "tests", "lint", "*.ts", ".cloudflare/types/index.d.ts"],
+  "include": ["src", "worker", "shared", "tests", "lint", "*.ts", ".cloudflare/types/index.d.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "jsx": "react-jsx",

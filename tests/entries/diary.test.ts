@@ -1,9 +1,9 @@
 import { applyUpdate, encodeSnapshot, encodeStateAsUpdate, snapshot } from "yjs";
 import type { Doc } from "yjs";
 import { describe, expect, it } from "vite-plus/test";
-import { bodyOf, documentFrom } from "../../src/entities/entries/document";
-import { TODAY, decodeBytes, encodeBytes } from "../../src/entities/entries/protocol";
-import { todayIn } from "../../src/libraries/date";
+import { bodyOf, documentFrom } from "../../shared/document";
+import { TODAY, decodeBytes, encodeBytes } from "../../shared/protocol";
+import { todayIn } from "../../shared/date";
 import { bodiesToKeep } from "../../worker/history";
 import { diaryOnNode } from "../support/sqlite";
 

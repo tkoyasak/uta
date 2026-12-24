@@ -4,7 +4,7 @@ import { ViewPlugin } from "@codemirror/view";
 import type { PluginValue, ViewUpdate, EditorView } from "@codemirror/view";
 import { transact } from "yjs";
 import type { Doc, Transaction as YTransaction, YTextEvent } from "yjs";
-import { bodyOf } from "../../entities/entries/document";
+import { bodyOf } from "../../../shared/document";
 
 type Body = ReturnType<typeof bodyOf>;
 

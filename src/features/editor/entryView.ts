@@ -1,9 +1,9 @@
 import { Compartment, EditorState } from "@codemirror/state";
 import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { bodyOf } from "../../entities/entries/document";
+import { bodyOf } from "../../../shared/document";
 import type { Session } from "../../entities/entries/session";
-import { todayIn } from "../../libraries/date";
+import { todayIn } from "../../../shared/date";
 import { arrived, boundTo, keepArrivedOutOfUndo } from "./binding";
 import { Conversion } from "./conversion";
 import { markdownEditor } from "./markdown";

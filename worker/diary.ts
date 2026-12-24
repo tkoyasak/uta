@@ -8,8 +8,8 @@ import {
   snapshot,
 } from "yjs";
 import type { Doc } from "yjs";
-import { bodyOf, documentFrom, isBlank } from "../src/entities/entries/document";
-import { TODAY, decodeBytes, encodeBytes } from "../src/entities/entries/protocol";
+import { bodyOf, documentFrom, isBlank } from "../shared/document";
+import { TODAY, decodeBytes, encodeBytes } from "../shared/protocol";
 import type {
   DatesRequest,
   SearchReply,
@@ -17,8 +17,8 @@ import type {
   SyncReply,
   SyncRequest,
   SyncTarget,
-} from "../src/entities/entries/protocol";
-import { todayIn } from "../src/libraries/date";
+} from "../shared/protocol";
+import { todayIn } from "../shared/date";
 import { bodiesToKeep } from "./history";
 import type { Change } from "./history";
 import { search } from "./search";

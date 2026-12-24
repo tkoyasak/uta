@@ -2,33 +2,40 @@ import path from "node:path";
 import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 import type { Context, ESTree } from "vite-plus/lint/plugins";
 
-const SRC = path.resolve(import.meta.dirname, "../src");
+const ROOT = path.resolve(import.meta.dirname, "..");
+
+/** Folders whose code runs in different places, and `shared`, which every one of them may use. */
+const PARTS = new Set(["src", "worker", "service-worker", "shared"]);
 
 interface Place {
-  layer: "shared" | "entities" | "features" | "app";
-  slice?: string;
+  part: string;
+  name: string;
+  /** A place may import only from a lower rank and from itself. */
+  rank: number;
 }
-
-const RANK: Record<Place["layer"], number> = { shared: 0, entities: 1, features: 2, app: 3 };
 
 function placeOf(file: string): Place | undefined {
-  const relative = path.relative(SRC, file);
-  if (relative.startsWith("..")) {
+  const [part = "", top = "", slice] = path.relative(ROOT, file).split(path.sep);
+  if (!PARTS.has(part)) {
     return undefined;
   }
-  const [top = "", slice] = relative.split(path.sep);
-  if (top === "entities" || top === "features") {
-    return slice === undefined ? { layer: top } : { layer: top, slice };
+  if (part !== "src") {
+    return { part, name: part, rank: 0 };
   }
-  return top === "routes" || slice === undefined ? { layer: "app" } : { layer: "shared" };
+  if (top === "entities" || top === "features") {
+    const name = slice === undefined ? top : `${top}/${slice}`;
+    return { part, name, rank: top === "entities" ? 1 : 2 };
+  }
+  return top === "routes" || slice === undefined
+    ? { part, name: "app", rank: 3 }
+    : { part, name: "libraries", rank: 0 };
 }
-
-const name = (place: Place) => (place.slice ? `${place.layer}/${place.slice}` : place.layer);
 
 const layers = defineRule({
   meta: {
     type: "problem",
     messages: {
+      part: "{{from}} may not import from {{to}}, which runs somewhere else. Move what both need to shared/.",
       upward:
         "{{from}} may not import from {{to}}, a higher layer. Move the shared part down, or compose in src/routes.",
       sibling:
@@ -45,10 +52,15 @@ const layers = defineRule({
       if (from === undefined || to === undefined) {
         return;
       }
-      if (RANK[to.layer] > RANK[from.layer]) {
-        context.report({ node, messageId: "upward", data: { from: name(from), to: name(to) } });
-      } else if (to.layer === from.layer && to.slice !== from.slice) {
-        context.report({ node, messageId: "sibling", data: { from: name(from), to: name(to) } });
+      const data = { from: from.name, to: to.name };
+      if (to.part !== from.part) {
+        if (to.part !== "shared") {
+          context.report({ node, messageId: "part", data });
+        }
+      } else if (to.rank > from.rank) {
+        context.report({ node, messageId: "upward", data });
+      } else if (to.rank === from.rank && to.name !== from.name) {
+        context.report({ node, messageId: "sibling", data });
       }
     };
     return {

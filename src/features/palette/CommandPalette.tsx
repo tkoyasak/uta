@@ -16,7 +16,8 @@ import {
   DialogTrigger,
 } from "@ui-sdk/react/dialog";
 import { useId, useState } from "react";
-import { formatEntryDate, todayIn } from "../../libraries/date";
+import { todayIn } from "../../../shared/date";
+import { formatEntryDate } from "../../libraries/date";
 import { parseDateQuery, previousDay } from "./dateQuery";
 import type { FoundCommands, PaletteCommand } from "./palette";
 import "./CommandPalette.css";

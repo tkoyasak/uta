@@ -1,4 +1,4 @@
-import { EntryDate } from "../../libraries/date";
+import { EntryDate } from "../../../shared/date";
 
 const pad = (value: string, length: number) => value.padStart(length, "0");
 

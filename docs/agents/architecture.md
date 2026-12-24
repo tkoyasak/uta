@@ -5,9 +5,15 @@ versions. This doc records what they don't explain.
 
 ## Code layout
 
+The code runs in three places: `src/` on the page, `worker/` on the server and
+`service-worker/` in the browser's background. They share code only through `shared/`,
+which holds the messages between the page and the Worker (`protocol.ts`), the Yjs document
+of an entry (`document.ts`) and the date rules (`date.ts`). It imports from none of the
+others. The `uta/layers` lint rule (`lint/layers.ts`) enforces these borders and the layers
+of `src/`.
+
 `src/` has four layers. A module imports from its own slice or from a lower
-layer, never from a sibling slice or a higher layer. The `uta/layers` lint rule
-(`lint/layers.ts`) enforces this.
+layer, never from a sibling slice or a higher layer.
 
 1. `src/routes/` and the files at the top of `src/`: route definitions and the
    pages that compose features.
@@ -22,8 +28,7 @@ second feature needs it.
 
 `worker/` is the server: `worker/index.ts` answers the HTTP API with
 Hono and `worker/diary.ts` is the Durable Object that holds the whole diary, with its
-tables, history rules and search next to it. It may import from `src/entities/` and
-`src/libraries/`, and nothing in `src/` imports from it.
+tables, history rules and search next to it.
 
 `src/entities/entries/` is the device's half of saving: `session.ts` for one date in
 one tab, `outbox.ts` for all unsent text that a tab can send, `autosave.ts` for when it

@@ -1,5 +1,5 @@
 import type { Claim, Device } from "./outbox";
-import { SyncReply } from "./protocol";
+import { SyncReply } from "../../../shared/protocol";
 import type { Post } from "./session";
 import type { Shelf } from "./unsent";
 

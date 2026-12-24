@@ -1,5 +1,5 @@
 import fc from "fast-check";
-import { bodyOf } from "../../src/entities/entries/document";
+import { bodyOf } from "../../shared/document";
 import { Outbox } from "../../src/entities/entries/outbox";
 import type { Claim } from "../../src/entities/entries/outbox";
 import type { Page, Post, Session } from "../../src/entities/entries/session";

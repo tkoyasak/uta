@@ -1,9 +1,9 @@
 import { type } from "arktype";
 import { applyUpdate, encodeStateAsUpdate } from "yjs";
 import type { Doc } from "yjs";
-import { EntryDate } from "../../libraries/date";
-import { addToEnd, documentFrom, gapAfter } from "./document";
-import { decodeBytes, encodeBytes } from "./protocol";
+import { EntryDate } from "../../../shared/date";
+import { bodyOf, documentFrom, isBlank } from "../../../shared/document";
+import { decodeBytes, encodeBytes } from "../../../shared/protocol";
 
 /** `write` answers whether the text is stored. */
 export interface Shelf {
@@ -94,6 +94,21 @@ export function listUnsent(shelf: Shelf): Array<{ key: string; date: string }> {
     }
     return [{ key, date }];
   });
+}
+
+/** The newlines that put `body` and a text added after it one blank line apart. */
+function gapAfter(body: string): string {
+  const trailing = /\n*$/.exec(body)?.[0].length ?? 0;
+  return isBlank(body) ? "" : "\n".repeat(Math.max(0, 2 - trailing));
+}
+
+/** Adds `text` at the end and returns what now stands above it. */
+export function addToEnd(document: Doc, text: string): string {
+  const body = bodyOf(document);
+  const before = body.toString();
+  const gap = text === "" ? "" : gapAfter(before);
+  body.insert(body.length, gap + text);
+  return before + gap;
 }
 
 /** One text from several that closed tabs left for the same date. */

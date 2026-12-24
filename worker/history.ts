@@ -1,4 +1,4 @@
-import { isBlank } from "../src/entities/entries/document";
+import { isBlank } from "../shared/document";
 
 export type Reason = "merge-server" | "merge-device" | "delete" | "shrink" | "interval";
 

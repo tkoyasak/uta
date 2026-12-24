@@ -1,8 +1,7 @@
 import { Doc, applyUpdate, encodeSnapshot, encodeStateAsUpdate, snapshot } from "yjs";
-import { addToEnd } from "./document";
-import { decodeBytes, encodeBytes } from "./protocol";
-import type { SyncReply, SyncRequest, SyncTarget } from "./protocol";
-import { decodeUnsent, encodeUnsent } from "./unsent";
+import { decodeBytes, encodeBytes } from "../../../shared/protocol";
+import type { SyncReply, SyncRequest, SyncTarget } from "../../../shared/protocol";
+import { addToEnd, decodeUnsent, encodeUnsent } from "./unsent";
 import type { Contents, Shelf } from "./unsent";
 
 /** Answers undefined when the server gave no usable answer, whatever the reason. */

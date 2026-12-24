@@ -1,5 +1,5 @@
 import { type } from "arktype";
-import { EntryDate } from "../../libraries/date";
+import { EntryDate } from "./date";
 
 /**
  * One request reads and saves a date. `has` is a Yjs snapshot of the device's document: what it holds, not the text.

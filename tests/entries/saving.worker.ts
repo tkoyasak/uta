@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { afterAll, beforeAll, expect, it } from "vite-plus/test";
-import { bodyOf } from "../../src/entities/entries/document";
+import { bodyOf } from "../../shared/document";
 import { Outbox } from "../../src/entities/entries/outbox";
 import { browser, page } from "../support/device";
 import { Steps, simulate } from "../support/simulation";

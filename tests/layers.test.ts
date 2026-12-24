@@ -6,7 +6,8 @@ import plugin from "../lint/layers";
 RuleTester.describe = describe;
 RuleTester.it = it;
 
-const file = (relative: string) => path.resolve(import.meta.dirname, "../src", relative);
+const at = (relative: string) => path.resolve(import.meta.dirname, "..", relative);
+const file = (relative: string) => at(`src/${relative}`);
 
 new RuleTester().run("layers", plugin.rules.layers, {
   valid: [
@@ -21,9 +22,12 @@ new RuleTester().run("layers", plugin.rules.layers, {
     },
     { filename: file("entities/entries/entries.ts"), code: 'import "../../libraries/date";' },
     { filename: file("libraries/date.ts"), code: 'import "../styles/global.css";' },
+    { filename: file("libraries/date.ts"), code: 'import "../../shared/date";' },
+    { filename: at("worker/diary.ts"), code: 'import "../shared/protocol";' },
+    { filename: at("worker/tables/first.ts"), code: 'import "../index";' },
     {
-      filename: path.resolve(import.meta.dirname, "x.test.ts"),
-      code: 'import "../src/routes/$date";',
+      filename: at("tests/x.test.ts"),
+      code: 'import "../src/routes/$date"; import "../worker/diary";',
     },
   ],
   invalid: [
@@ -42,16 +46,34 @@ new RuleTester().run("layers", plugin.rules.layers, {
       errors: [{ messageId: "upward", data: { from: "entities/entries", to: "features/editor" } }],
     },
     {
-      name: "shared code importing an entity",
+      name: "a library importing an entity",
       filename: file("libraries/date.ts"),
       code: 'const entries = import("../entities/entries/entries");',
-      errors: [{ messageId: "upward", data: { from: "shared", to: "entities/entries" } }],
+      errors: [{ messageId: "upward", data: { from: "libraries", to: "entities/entries" } }],
     },
     {
       name: "a feature importing a route",
       filename: file("features/palette/palette.ts"),
       code: 'export { Route } from "../../routes/$date";',
       errors: [{ messageId: "upward", data: { from: "features/palette", to: "app" } }],
+    },
+    {
+      name: "the Worker importing the page's code",
+      filename: at("worker/diary.ts"),
+      code: 'import type { Contents } from "../src/entities/entries/unsent";',
+      errors: [{ messageId: "part", data: { from: "worker", to: "entities/entries" } }],
+    },
+    {
+      name: "the page importing the Worker's code",
+      filename: file("routes/$date.tsx"),
+      code: 'import { Diary } from "../../worker/diary";',
+      errors: [{ messageId: "part", data: { from: "app", to: "worker" } }],
+    },
+    {
+      name: "shared code importing the page's code",
+      filename: at("shared/date.ts"),
+      code: 'import { formatEntryDate } from "../src/libraries/date";',
+      errors: [{ messageId: "part", data: { from: "shared", to: "libraries" } }],
     },
   ],
 });

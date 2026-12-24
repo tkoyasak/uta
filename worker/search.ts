@@ -1,4 +1,4 @@
-import type { SearchReply, SearchRequest } from "../src/entities/entries/protocol";
+import type { SearchReply, SearchRequest } from "../shared/protocol";
 
 const PAGE = 50;
 /** Shown on one line cut at the right edge: a long lead-in would push the match off a phone screen. */

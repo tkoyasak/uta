@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { PREFIX } from "../src/entities/entries/device";
-import { todayIn } from "../src/libraries/date";
+import { todayIn } from "../shared/date";
 import { launch, ready, textOf } from "./support/browser";
 import { builtFiles, cut, hang, anotherVersion, startHost } from "./support/host";
 import type { Files } from "./support/host";

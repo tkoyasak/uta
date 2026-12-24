@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { EntryDate, formatEntryDate, todayIn } from "../src/libraries/date";
+import { EntryDate, todayIn } from "../shared/date";
+import { formatEntryDate } from "../src/libraries/date";
 
 describe("todayIn", () => {
   it("uses Asia/Tokyo, so 15:00 UTC is already the next day", () => {

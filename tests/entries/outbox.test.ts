@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { bodyOf } from "../../src/entities/entries/document";
+import { bodyOf } from "../../shared/document";
 import { Outbox } from "../../src/entities/entries/outbox";
 import type { Post, Session } from "../../src/entities/entries/session";
 import { encodeUnsent } from "../../src/entities/entries/unsent";

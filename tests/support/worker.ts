@@ -4,8 +4,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { Doc, applyUpdate, encodeSnapshot, encodeStateAsUpdate, snapshot } from "yjs";
-import { bodyOf } from "../../src/entities/entries/document";
-import { SyncReply, decodeBytes, encodeBytes } from "../../src/entities/entries/protocol";
+import { bodyOf } from "../../shared/document";
+import { SyncReply, decodeBytes, encodeBytes } from "../../shared/protocol";
 import { readRequest } from "../../src/entities/entries/session";
 import type { Post } from "../../src/entities/entries/session";
 
