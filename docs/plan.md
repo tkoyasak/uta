@@ -4,7 +4,7 @@ This plan builds the app that [requirements.md](requirements.md) describes. The
 codes in brackets, such as S1, point to it. U1–U3, K3 and P2 need no work. Delete this page when the last stage is
 done.
 
-The new app replaces the current one on `main`. The app has never been deployed, so
+The new app replaces the current one on `main`. The old app was never deployed, so
 there is no diary to move and no old version to support. Entries in a local
 development database are not carried over.
 
@@ -67,7 +67,8 @@ and storage that fails.
 ### 4. First deploy
 
 The owner takes part in this stage. Nothing real is written in the diary until it
-has passed.
+has passed. Done on 2026-12-24: the owner reported no problem on the deployed app, and
+the exported file was whole, with every body equal to its Yjs document.
 
 - The owner sets up Cloudflare Access. Then deploy with `cf`.
 - On the iPhone in Safari: type Japanese with the on-screen keyboard, switch to

@@ -16,6 +16,9 @@ dist/
 .void-wrangler.jsonc
 .wrangler/
 
+# an exported diary
+*.sqlite
+
 # misc
 .DS_Store
 

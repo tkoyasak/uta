@@ -82,5 +82,10 @@ so, and `tests/entrance.test.ts` pins it.
 ## Deploy
 
 - Manual from the owner's machine: `vpr deploy` builds and uploads with `cf`. There
-  is no CI. It has not been run yet.
+  is no CI. First run on 2026-12-24.
 - Served only at `uta.tkoyasak.dev`; see [auth.md](auth.md).
+- The diary is the `Diary` object named `owner`. The object named `diary` holds only
+  text from trying the first deploy.
+- Download the whole diary as a SQLite file:
+  `vpx cf durable-objects export --worker uta --class Diary --name owner -o uta.sqlite`.
+  `.gitignore` keeps `*.sqlite` out of the repository, which is public.
