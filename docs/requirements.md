@@ -1,14 +1,17 @@
 # Requirements
 
-This page lists what Uta must do. How it does that is in `docs/agents/`, and why it was
-built this way is in [decisions.md](agents/decisions.md).
+This page lists what Uta must do. It was rewritten on 2026-12-26 to drop writing without a
+connection, and the app is not rebuilt yet. Until it is, `docs/agents/` describes the app
+that runs now, and the codes there, such as K2, point to
+[the earlier requirements](https://github.com/tkoyasak/uta/blob/349f635/docs/requirements.md).
 
 "Entry", "entry date" and "body" have the meanings in the
-[glossary](agents/glossary.md). Two more terms are used here:
+[glossary](agents/glossary.md). Three more terms are used here:
 
-- **Unsent text** is text that the user typed and the server has not confirmed.
-- **Edits made apart** are edits to the same date from two editors, on two
-  devices or in two tabs, where neither had received the other's edit.
+- **Unsaved text** is a body with changes that the server has not confirmed.
+- A **draft** is the copy of unsaved text that the device keeps.
+- A **conflict** is an attempt to save a body when the server's body has changed since the
+  editor loaded it.
 
 ## Priorities
 
@@ -35,7 +38,8 @@ When two requirements conflict, the earlier one wins:
 - E1. A date has at most one entry. Its body is plain text, Markdown by
   convention, and is stored exactly as typed.
 - E2. A date whose body is empty or only whitespace has no entry.
-- E3. A day starts at midnight in `Asia/Tokyo`, wherever the device is.
+- E3. A day starts at midnight in `Asia/Tokyo`, wherever the device is. The server's
+  clock decides which day is today.
 - E4. The user can write any date up to today, and no later date.
 
 ## Writing
@@ -49,69 +53,54 @@ When two requirements conflict, the earlier one wins:
   is a command that the user runs, and it can be undone.
 - W4. Undo works while the page stays open. It takes back only what the user did in
   this editor, never text that arrived from the server.
-- W5. When a page comes back to the front, it brings in edits from other devices.
-  The cursor keeps its place in the text.
+- W5. When a page without unsaved text comes back to the front, it shows the server's
+  current body. The cursor keeps its place in the text.
 - W6. Text that arrives from the server waits while the user is converting Japanese
   input. It never breaks or doubles the text being converted.
 
-## Without a connection
+## Connection
 
-No connection means that the server gives no usable answer, whatever the reason:
-no network, a server error, or no answer within 3 seconds. The same rules apply to
-every date.
+- C1. The app needs a connection to open, to show a date, to search and to mark the
+  calendar.
+- C2. The editor takes no typing until the date's body has loaded. If loading fails, the
+  app says so and tries again by itself until it works.
+- C3. If the connection drops after the body has loaded, the user keeps typing. The app
+  tries again to save until the server confirms the text.
+- C4. If an open page no longer works because a new version of the app was deployed, the
+  app reloads by itself. It first stores the draft and waits for a pause in typing. It
+  does not reload if the draft could not be stored, or again if the first reload did not
+  help.
 
-- N1. The app opens without a connection, on any date. If the network does not answer
-  within 3 seconds, the page opens from the files on the device.
-- N2. While a date's body is loading, the editor takes no typing. This lasts at most
-  3 seconds, and there is no wait when the device knows that it is offline. After
-  that the editor opens with that date's unsent text, so the user can go on with
-  it. If the device does not have the body either, the editor says that the text
-  will be added to the end of that day.
-- N3. Text typed without the body is added to the end of the entry, after a blank
-  line. If the date has no entry, the text becomes the entry.
-- N4. If the page is still open when the body arrives, the body appears above the
-  text, and the cursor keeps its place in the text.
-- N5. If the connection drops after the body was loaded, the user keeps editing
-  that body.
-- N6. Unsent text is sent without user action once there is a connection, for
-  every date and not only the open one. The app must be open for that.
-- N7. Search and the calendar's marks need a connection. Choosing a date does not.
-- N8. Without a connection, the device's clock decides which day is today. If the
-  server refuses the date because it is still ahead, the text stays on the
-  device and is sent again later.
+## Saving
 
-## Text on the device
+- S1. Each save sends the whole body and names the server's version that it started from.
+- S2. The server refuses a save that is a conflict and leaves the entry as it is. It
+  never replaces a body that the editor has not loaded, unless the user chooses that
+  in S3.
+- S3. On a conflict, the app says that the date was changed elsewhere and stops saving it.
+  The user's text stays in the editor and in the draft. The user either replaces the
+  server's body with this text or loads the server's body in its place. The text that the
+  user gives up is not kept. A conflict is the only error that asks the user to decide.
+- S4. A save whose reply was lost is not a conflict with the user's own next save, even if
+  the app was closed in between. Sending the same save again has no further effect.
+- S5. The server confirms a save only after it is stored.
+- S6. Finding a conflict does not depend on comparing clocks.
+- S7. The app says so when text could not be saved for 30 seconds. It keeps trying, and
+  the message goes away once the text is saved.
 
-- D1. The device keeps unsent text and deletes it after the server confirms it.
-- D2. For a date with unsent edits to a loaded body, the device also keeps that
-  day's body until the server confirms the edits. It keeps no other diary text, and
-  neither does the browser's cache.
-- D3. Unsent text survives closing the tab, a crash and a restart. It comes back
-  without a question.
-- D4. Two tabs on the same date never overwrite each other's unsent text.
-- D5. The app asks the browser not to clear its storage. If the storage fails, the
-  app still edits and sends, and says that closing it would lose unsent text.
-- D6. A new version of the app can read the unsent text that an older version left.
+## Drafts
 
-## Saving and merging
-
-- S1. Edits made apart are merged without asking. Text that either side added stays
-  in the entry.
-- S2. If both sides changed the same words, the merge can mix or double them. This
-  is accepted, because K2 keeps both texts. For example:
-  - 10:30 changed to 11:30 on one device and to 10:45 on the other becomes 11:45.
-  - 晴でし corrected to 晴でした on both devices becomes 晴でしたた.
-  - Formatting the same body on both devices can repeat lines.
-- S3. Every editor of a date ends with the same body once all edits have been sent
-  and received, in whatever order they arrived.
-- S4. Sending the same edit again has no further effect, even when the reply was
-  lost, the app closed, another device saved in between, or a second tab sent it
-  too.
-- S5. The server confirms an edit only after it is stored.
-- S6. No merge depends on comparing clocks.
-- S7. The app says so when unsent text cannot be sent for 30 seconds or is refused,
-  including text of a date that is not open. The message suggests reopening the
-  app.
+- D1. The device keeps a draft from the moment the user types until the server confirms
+  the text. It keeps no other diary text, and neither does the browser's cache.
+- D2. A draft survives closing the tab, a crash and a restart.
+- D3. Opening a date that has a draft puts the draft in the editor and saves it, without a
+  question. If the server's body has changed since, S3 applies.
+- D4. While the app is open, it also saves the drafts of dates that are not open. If one of
+  them is a conflict, the app names its date, and S3 applies once the user opens it.
+- D5. The device keeps one draft for each date. If two tabs have unsaved text for the same
+  date, only the text typed last is sure to survive closing both. This is accepted.
+- D6. If the device's storage fails, the app still edits and saves.
+- D7. A new version of the app can read the drafts that an older version left.
 
 ## Finding
 
@@ -123,14 +112,10 @@ every date.
 
 ## Keeping the diary
 
-- K1. The server keeps earlier bodies of each entry in full: about every 10 minutes
-  of editing, always before a deletion, and before a save that removes 100 characters
-  or more.
-- K2. When the server merges edits made apart, it also keeps the body of each side
-  from before the merge.
-- K3. The app has no screen for this history. The owner reads or deletes it on the
-  server. Text deleted from the diary therefore stays in the history.
-- K4. The owner can download a full copy of the diary with a tool that Cloudflare
+- K1. The server keeps only the current body of each entry, and no history. The only way
+  back to an earlier body is to restore the whole database with Cloudflare's own tool,
+  which reaches back 7 days on the free plan.
+- K2. The owner can download a full copy of the diary with a tool that Cloudflare
   provides. The app needs no feature for this.
 
 ## Size and speed
@@ -148,11 +133,12 @@ every date.
 
 ## Out of scope
 
+- Opening the app, reading or starting to write without a connection.
+- Merging edits from two devices, and live updates between two that are both open.
+- Entries written before the rebuild. The rebuilt app starts with an empty diary.
 - Images and Markdown export. They may come later, so the design must not rule
   them out.
-- Reading saved entries, searching, or seeing marks without a connection.
-- Live updates between two devices that are both open.
 - Installing the app on the iPhone home screen. It may come later.
 - Moving to the new day by itself. A page left open stays on its date.
-- A history screen, a native app, sharing, notifications, tags, mood records, AI
+- A history of earlier bodies, a native app, sharing, notifications, tags, mood records, AI
   features, and import from other diaries.
