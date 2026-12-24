@@ -6,13 +6,13 @@ import { EntryEditor } from "../features/editor/EntryEditor";
 import type { EditorHandle } from "../features/editor/EntryEditor";
 import { CommandPalette } from "../features/palette/CommandPalette";
 import type { FoundCommands, PaletteCommand } from "../features/palette/palette";
-import { formatEntryDate, isEntryDate } from "../libraries/date";
+import { EntryDate, formatEntryDate } from "../libraries/date";
 import "./$date.css";
 
 export const Route = createFileRoute("/$date")({
   // Only the format: whether a date is later than today is the server's call.
   beforeLoad: ({ params }) => {
-    if (!isEntryDate(params.date)) {
+    if (!EntryDate.allows(params.date)) {
       throw redirect({ to: "/" });
     }
   },
