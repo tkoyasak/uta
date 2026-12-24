@@ -25,5 +25,21 @@ export type SyncTarget = string;
 /** Asks the server which day it is and for that day's entry, in one request. */
 export const TODAY = "today";
 
+/** Asks which dates in a range have an entry. */
+export const DatesRequest = type({ from: EntryDate, to: EntryDate });
+export type DatesRequest = typeof DatesRequest.infer;
+
+export const DatesReply = EntryDate.array();
+
+/** `before` continues a search below the last date it has found. */
+export const SearchRequest = type({ text: "1 <= string <= 200", "before?": EntryDate });
+export type SearchRequest = typeof SearchRequest.infer;
+
+export const SearchReply = type({
+  hits: type({ date: EntryDate, snippet: "string" }).array(),
+  hasMore: "boolean",
+});
+export type SearchReply = typeof SearchReply.infer;
+
 export const encodeBytes = (bytes: Uint8Array): string => bytes.toBase64();
 export const decodeBytes = (text: string): Uint8Array => Uint8Array.fromBase64(text);

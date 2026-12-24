@@ -3,7 +3,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { PREFIX } from "../src/entities/entries/device";
 import { todayIn } from "../src/libraries/date";
 import { editor, inputMethod, launch, openDevice, pause, ready, textOf } from "./support/browser";
-import { bodyOnServer, startWorker } from "./support/worker";
+import { bodyOnServer, saveOnServer, startWorker } from "./support/worker";
 
 let browser: Browser;
 let worker: Awaited<ReturnType<typeof startWorker>>;
@@ -356,4 +356,193 @@ it("says that the text is not kept when the storage fails, and still sends it", 
   device.connect(true);
   await saved(date, "still here");
   await eventually(() => page.getByRole("alert").count(), 0);
+});
+
+const palette = (page: Page) => page.getByRole("combobox", { name: "Search" });
+const entryRows = (page: Page) => page.getByRole("option", { name: /^\d{4}-\d{2}-\d{2}/ });
+/** One page of search results holds 50 of these 60 entries. */
+const saveTwoPages = (year: number, body: string) =>
+  Promise.all(
+    Array.from({ length: 60 }, (_, day) =>
+      saveOnServer(new Date(Date.UTC(year, 0, day + 1)).toISOString().slice(0, 10), body),
+    ),
+  );
+const pathOf = (page: Page) => new URL(page.url()).pathname;
+
+describe.concurrent("the calendar", () => {
+  it("marks the days with an entry and opens the one that is picked", async () => {
+    const { device } = await setUp();
+    await Promise.all(["2018-02-01", "2018-02-28"].map((date) => saveOnServer(date, "entry")));
+    const page = await device.open("/2018-02-14");
+    await page.getByRole("button", { name: "Calendar" }).click();
+    await eventually(
+      () =>
+        page
+          .locator(".calendar-day-marked")
+          .evaluateAll((days) => days.map((day) => day.textContent)),
+      ["1", "28"],
+    );
+    await page.locator(".calendar-day", { hasText: /^28$/ }).click();
+    await eventually(() => pathOf(page), "/2018-02-28");
+    await shows(page, "entry");
+    await page.keyboard.type("typed after picking: ");
+    await saved("2018-02-28", "entrytyped after picking: ");
+  });
+
+  it("does not offer a day after today", async () => {
+    const { device } = await setUp();
+    const page = await device.open("/");
+    await page.getByRole("button", { name: "Calendar" }).click();
+    const next = page.getByRole("button", { name: "Next month" });
+    await next.waitFor();
+    expect(await next.isDisabled()).toBe(true);
+  });
+
+  it("opens any day without a connection", async () => {
+    const { device } = await setUp();
+    const page = await device.open("/2018-03-14");
+    device.connect(false);
+    await page.getByRole("button", { name: "Calendar" }).click();
+    await page.locator(".calendar-day", { hasText: /^15$/ }).click();
+    await eventually(() => pathOf(page), "/2018-03-15");
+    await ready(page);
+  });
+});
+
+describe.concurrent("the search", () => {
+  it("finds an entry and opens it, from the keyboard alone", async () => {
+    const { device } = await setUp();
+    await saveOnServer("2017-01-01", "The Kingfisher by the river");
+    const page = await device.open("/2017-05-05");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("kingfisher");
+    await page.getByRole("option", { name: /2017-01-01 Sun/ }).waitFor();
+    await page.keyboard.press("Enter");
+    await eventually(() => pathOf(page), "/2017-01-01");
+    await shows(page, "The Kingfisher by the river");
+    await page.keyboard.type("!");
+    await saved("2017-01-01", "The Kingfisher by the river!");
+  });
+
+  it("reaches the oldest of many matches with the arrow keys", async () => {
+    const { device } = await setUp();
+    await saveTwoPages(2016, "a rare heron");
+    const page = await device.open("/2017-05-06");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("rare heron");
+    await page.getByRole("option", { name: /2016-02-29/ }).waitFor();
+    await press(page, "ArrowDown", 49);
+    await page.getByRole("option", { name: /2016-01-01/ }).waitFor();
+    await press(page, "ArrowDown", 10);
+    await page.keyboard.press("Enter");
+    await eventually(() => pathOf(page), "/2016-01-01");
+  });
+
+  it("reaches the oldest match again after another search in between", async () => {
+    const { device } = await setUp();
+    await saveTwoPages(2015, "a grey plover");
+    const page = await device.open("/2017-05-08");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("grey plover");
+    await eventually(() => entryRows(page).count(), 50);
+    await press(page, "ArrowDown", 49);
+    await eventually(() => entryRows(page).count(), 60);
+    await page.keyboard.type("x");
+    await eventually(() => entryRows(page).count(), 0);
+    await page.keyboard.press("Backspace");
+    await eventually(() => entryRows(page).count(), 50);
+    await press(page, "ArrowDown", 49);
+    await eventually(() => entryRows(page).count(), 60);
+  });
+
+  it("loads more matches when the list is scrolled to its end", async () => {
+    const { device } = await setUp();
+    await saveTwoPages(2014, "a tawny owl");
+    const page = await device.open("/2017-05-09");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("tawny owl");
+    await eventually(() => entryRows(page).count(), 50);
+    await page.getByRole("listbox").evaluate((list) => list.scrollTo(0, list.scrollHeight));
+    await eventually(() => entryRows(page).count(), 60);
+  });
+
+  it("keeps the matches on screen when loading more fails, and tries again", async () => {
+    const { device } = await setUp();
+    await saveTwoPages(2013, "a common snipe");
+    const page = await device.open("/2017-05-10");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("common snipe");
+    await eventually(() => entryRows(page).count(), 50);
+    device.connect(false);
+    await press(page, "ArrowDown", 49);
+    await page.getByText("Search failed").waitFor();
+    expect(await entryRows(page).count()).toBe(50);
+    device.connect(true);
+    await press(page, "ArrowUp", 1);
+    await press(page, "ArrowDown", 1);
+    await eventually(() => entryRows(page).count(), 60);
+    device.connect(false);
+    await page.keyboard.type("s");
+    await page.getByText("Search failed").waitFor();
+    expect(await entryRows(page).count()).toBe(0);
+  });
+
+  it("waits until a Japanese conversion ends", async () => {
+    const { device } = await setUp();
+    await saveOnServer("2017-01-02", "夜に映画を見た");
+    const page = await device.open("/2017-05-11");
+    const searched: Array<unknown> = [];
+    page.on("request", (request) => {
+      if (request.url().endsWith("/api/search")) {
+        searched.push(request.postDataJSON());
+      }
+    });
+    await page.keyboard.press("ControlOrMeta+k");
+    await palette(page).waitFor();
+    const ime = await inputMethod(page);
+    for (const text of ["え", "えいg", "えいが"]) {
+      await ime.convert(text);
+      await pause(500);
+      expect(await page.getByText("No results").isVisible()).toBe(false);
+    }
+    expect(searched).toEqual([]);
+    await ime.commit("映画");
+    await page.getByRole("option", { name: /2017-01-02/ }).waitFor();
+    expect(searched).toEqual([{ text: "映画" }]);
+  });
+
+  it("goes to a typed date without a connection, and says that it cannot search", async () => {
+    const { device } = await setUp();
+    const page = await device.open("/2017-05-07");
+    device.connect(false);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("2017/6/8");
+    await page.getByText("Search failed").waitFor();
+    await page.keyboard.press("Enter");
+    await eventually(() => pathOf(page), "/2017-06-08");
+  });
+
+  it("formats the entry", async () => {
+    const { date, open } = await setUp();
+    const page = await open();
+    await page.keyboard.type("* one\n* two");
+    const before = await textOf(page);
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("tidy");
+    await page.keyboard.press("Enter");
+    await eventually(async () => (await textOf(page)) !== before, true);
+    await saved(date, await textOf(page));
+  });
+
+  it("gives the cursor back to the text when it closes", async () => {
+    const { date, open } = await setUp();
+    const page = await open();
+    await page.keyboard.type("before");
+    await page.keyboard.press("ControlOrMeta+k");
+    await palette(page).waitFor();
+    await page.keyboard.press("Escape");
+    await palette(page).waitFor({ state: "hidden" });
+    await page.keyboard.type(" and after");
+    await saved(date, "before and after");
+  });
 });

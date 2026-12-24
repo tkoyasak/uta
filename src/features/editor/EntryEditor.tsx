@@ -1,19 +1,25 @@
 import { useHotkey } from "@tanstack/react-hotkeys";
 import type { EditorView } from "@codemirror/view";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useImperativeHandle, useRef, useState, useSyncExternalStore } from "react";
+import type { Ref } from "react";
 import { showEntry } from "./entryView";
 import { preloadFormatter } from "./format";
 import { format } from "./markdown";
 import { troubles } from "./saving";
 import "./EntryEditor.css";
 
+export interface EditorHandle {
+  format: () => void;
+}
+
 interface Props {
+  ref: Ref<EditorHandle>;
   date: string;
   onTooLate: () => void;
 }
 
 /** Give it the date as its key: it opens one date for as long as it is on the page. */
-export function EntryEditor({ date, onTooLate }: Props) {
+export function EntryEditor({ ref, date, onTooLate }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView>(undefined);
   const tooLate = useRef(onTooLate);
@@ -41,11 +47,14 @@ export function EntryEditor({ date, onTooLate }: Props) {
 
   // Page-wide rather than a CodeMirror keymap, so Mod-s outside the editor formats too instead of
   // opening the browser's save-page dialog. Saving is automatic, so the shortcut is free.
-  useHotkey("Mod+S", () => {
+  useHotkey("Mod+S", formatEntry);
+  useImperativeHandle(ref, () => ({ format: formatEntry }));
+
+  function formatEntry(): void {
     if (view.current !== undefined) {
       void format(view.current);
     }
-  });
+  }
 
   return (
     <>

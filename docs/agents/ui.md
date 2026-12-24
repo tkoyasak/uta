@@ -2,10 +2,6 @@
 
 Mobile-first (iPhone Safari), also used on a Mac browser.
 
-The calendar popup and the search palette are not built yet. The sections about them
-describe the app before the redesign, and stage 6 of [the plan](../plan.md) brings them
-back.
-
 ## Routes
 
 - `/` → redirect to today's entry page (`Asia/Tokyo`). The server says which day that is
@@ -18,8 +14,8 @@ back.
 ## Entry page
 
 - At the top, the date as a display-only `###### YYYY-MM-DD Day` heading (not
-  part of the stored body). Stage 6 adds the search button and the calendar button at
-  the right of the same row.
+  part of the stored body). The search button and the calendar button are at the right of
+  the same row.
 - Below it, a full-height editor showing the raw body with Markdown syntax
   highlighting only: headings and strong bold, emphasis italic; syntax marks,
   URLs and quotes muted. No rendering, preview, lint or completion. The
@@ -46,9 +42,10 @@ back.
 - Opened by the calendar button; a bottom sheet on small touch screens.
   `en-US`, short weekday and month names, weeks start on Sunday.
 - Days with an entry show a dot, loaded for the visible month while the popup
-  is open.
-- Future days and months after today's are disabled.
-- Tapping a day navigates to `/$date`.
+  is open. Without a connection there are no dots, and any day still opens.
+- Future days and months after today's are disabled. The device's clock says which day is
+  today, because a date can be chosen without a connection.
+- Tapping a day opens it, ready to type.
 
 ## Search palette
 
@@ -58,7 +55,7 @@ back.
 - A list of commands (`PaletteCommand` in `src/features/palette/palette.ts`:
   `value`, `label`, `keywords`, `run`). The date, "Go to today" and "Go to
   yesterday" rows live in `src/features/palette/CommandPalette.tsx`;
-  the entry page passes other rows through its `commands` prop, so the palette
+  the entry page passes the other rows in through `commands` and `search`, so the palette
   imports no other feature. ui-sdk's default fuzzy filter narrows them as the user types;
   nothing matching shows "No results".
 - "Go to today" and "Go to yesterday". A typed date (`2026-12-03`, `2026/12/3`,
@@ -68,20 +65,21 @@ back.
 - "Format entry" (also matches `prettify`, `tidy`) formats the entry body exactly like
   Mod-s. The entry page contributes it; it is listed after a typed date and
   before "Go to today".
-- Body search: a non-empty trimmed query also lists entries whose body contains
-  it, newest first, at most 20, after the other rows. Each row reads
-  `YYYY-MM-DD Day  <snippet>`, the snippet being the match with 4 characters
-  before it and 40 after (`snippetAround`). A row is one line, cut with … at
-  the right edge, so the short lead-in keeps the match on a phone screen.
-  Choosing a row opens that date. The rows come from the `search` prop of
-  `CommandPalette` (the entry page passes a `search` that calls `GET /api/search`), loaded through
-  ui-sdk's `useAsyncOptions`: requested 200 ms after the last keystroke, a
-  newer query aborts the older request, and the previous rows stay until the
-  next ones land. Meanwhile a muted "Searching…" line shows under the input
-  and "No results" stays hidden. A failed search lists no body rows and shows
-  "Search failed" instead. When idle, that line is visually hidden and tells
-  screen readers the result count. The match is literal and case sensitive, so
-  `%` and `_` mean themselves.
+- Body search: a non-empty trimmed query also lists the entries whose body contains it,
+  newest first, after the other rows. The match is literal, so `%` and `_` mean
+  themselves, and ignores case for English letters (`worker/search.ts`). Each row reads
+  `YYYY-MM-DD Day  <snippet>`, with 4 characters before the match and 40 after it. A row
+  is one line, cut with … at the right edge, so the short lead-in keeps the match on a
+  phone screen.
+- The rows come in pages of 50. Reaching the last one, with the arrow keys or by
+  scrolling, loads the next page, so every match can be reached. When a page fails to
+  load, the rows before it stay, and reaching the last one again asks again.
+- ui-sdk's `useAsyncOptions` asks 200 ms after the last keystroke, not before a Japanese
+  conversion ends, and drops the older request. Keep both waits: a search without a match
+  reads every entry, and Cloudflare's free plan limits the rows read per day. Meanwhile a
+  muted "Searching…" line shows under the input. A failed search shows "Search failed" and
+  no rows of an earlier text. When idle, that line is visually hidden and tells screen
+  readers the result count.
 - Choosing a command closes the palette and runs it; closing clears the query.
 - Keys are TanStack Hotkeys only; ui-sdk's `shortcut` props are not used.
   While the palette is open its content sits in an exclusive
