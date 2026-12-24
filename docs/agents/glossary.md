@@ -17,3 +17,5 @@
 - **Calendar popup**: the date picker opened from the entry page's top bar.
 - **Marked day**: a day shown with a dot in the calendar because it has an
   entry.
+- **Search palette**: the dialog that searches bodies, goes to a typed date and runs
+  commands.
