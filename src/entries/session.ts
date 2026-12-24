@@ -1,6 +1,6 @@
 import { Doc, applyUpdate, encodeSnapshot, encodeStateAsUpdate, snapshot } from "yjs";
-import { decodeBytes, encodeBytes } from "../../../shared/protocol";
-import type { SyncReply, SyncRequest, SyncTarget } from "../../../shared/protocol";
+import { decodeBytes, encodeBytes } from "../../shared/protocol";
+import type { SyncReply, SyncRequest, SyncTarget } from "../../shared/protocol";
 import { addToEnd, decodeUnsent, encodeUnsent } from "./unsent";
 import type { Contents, Shelf } from "./unsent";
 

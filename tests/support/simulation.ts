@@ -1,9 +1,9 @@
 import fc from "fast-check";
 import { bodyOf } from "../../shared/document";
-import { Outbox } from "../../src/entities/entries/outbox";
-import type { Claim } from "../../src/entities/entries/outbox";
-import type { Page, Post, Session } from "../../src/entities/entries/session";
-import type { Shelf } from "../../src/entities/entries/unsent";
+import { Outbox } from "../../src/entries/outbox";
+import type { Claim } from "../../src/entries/outbox";
+import type { Page, Post, Session } from "../../src/entries/session";
+import type { Shelf } from "../../src/entries/unsent";
 
 /** Ways to break a part on purpose. The simulation has to notice each of them. */
 export type Fault =

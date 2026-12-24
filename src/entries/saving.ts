@@ -1,7 +1,7 @@
-import { Autosave } from "../../entities/entries/autosave";
-import type { Trouble } from "../../entities/entries/autosave";
-import { browserDevice } from "../../entities/entries/device";
-import { Outbox } from "../../entities/entries/outbox";
+import { Autosave } from "./autosave";
+import type { Trouble } from "./autosave";
+import { browserDevice } from "./device";
+import { Outbox } from "./outbox";
 
 /** How long the page waits for the server before it goes on without. */
 const PATIENCE = 3000;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vite-plus/test";
 import { bodyOf } from "../../shared/document";
-import { Outbox } from "../../src/entities/entries/outbox";
-import type { Post, Session } from "../../src/entities/entries/session";
-import { encodeUnsent } from "../../src/entities/entries/unsent";
+import { Outbox } from "../../src/entries/outbox";
+import type { Post, Session } from "../../src/entries/session";
+import { encodeUnsent } from "../../src/entries/unsent";
 import { browser, page } from "../support/device";
 import { diaryOnNode } from "../support/sqlite";
 

@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { askToday } from "../features/editor/saving";
+import { askToday } from "../entries/saving";
 
 export const Route = createFileRoute("/")({
   loader: async () => {

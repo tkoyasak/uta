@@ -18,9 +18,9 @@ new RuleTester().run("layers", plugin.rules.layers, {
     { filename: file("features/editor/EntryEditor.tsx"), code: 'import "./draft";' },
     {
       filename: file("features/editor/draft.ts"),
-      code: 'import "../../entities/entries/entries";',
+      code: 'import "../../entries/saving";',
     },
-    { filename: file("entities/entries/entries.ts"), code: 'import "../../libraries/date";' },
+    { filename: file("entries/saving.ts"), code: 'import "../libraries/date";' },
     { filename: file("libraries/date.ts"), code: 'import "../styles/global.css";' },
     { filename: file("libraries/date.ts"), code: 'import "../../shared/date";' },
     { filename: at("worker/diary.ts"), code: 'import "../shared/protocol";' },
@@ -40,16 +40,16 @@ new RuleTester().run("layers", plugin.rules.layers, {
       ],
     },
     {
-      name: "an entity importing a feature",
-      filename: file("entities/entries/entries.ts"),
-      code: 'export * from "../../features/editor/draft";',
-      errors: [{ messageId: "upward", data: { from: "entities/entries", to: "features/editor" } }],
+      name: "the entries importing a feature",
+      filename: file("entries/saving.ts"),
+      code: 'export * from "../features/editor/draft";',
+      errors: [{ messageId: "upward", data: { from: "entries", to: "features/editor" } }],
     },
     {
-      name: "a library importing an entity",
+      name: "a library importing the entries",
       filename: file("libraries/date.ts"),
-      code: 'const entries = import("../entities/entries/entries");',
-      errors: [{ messageId: "upward", data: { from: "libraries", to: "entities/entries" } }],
+      code: 'const entries = import("../entries/saving");',
+      errors: [{ messageId: "upward", data: { from: "libraries", to: "entries" } }],
     },
     {
       name: "a feature importing a route",
@@ -60,8 +60,8 @@ new RuleTester().run("layers", plugin.rules.layers, {
     {
       name: "the Worker importing the page's code",
       filename: at("worker/diary.ts"),
-      code: 'import type { Contents } from "../src/entities/entries/unsent";',
-      errors: [{ messageId: "part", data: { from: "worker", to: "entities/entries" } }],
+      code: 'import type { Contents } from "../src/entries/unsent";',
+      errors: [{ messageId: "part", data: { from: "worker", to: "entries" } }],
     },
     {
       name: "the page importing the Worker's code",

@@ -1,5 +1,5 @@
-import type { Device } from "../../src/entities/entries/outbox";
-import type { Page, Post } from "../../src/entities/entries/session";
+import type { Device } from "../../src/entries/outbox";
+import type { Page, Post } from "../../src/entries/session";
 
 /** One browser: the texts and claims that its tabs share. */
 export function browser() {

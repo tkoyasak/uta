@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { expect, it } from "vite-plus/test";
 import { SyncReply, SyncRequest } from "../../shared/protocol";
-import type { Post } from "../../src/entities/entries/session";
+import type { Post } from "../../src/entries/session";
 import { Steps, simulate } from "../support/simulation";
 import type { Fault } from "../support/simulation";
 import { diaryOnNode } from "../support/sqlite";

@@ -1,5 +1,5 @@
-import { DatesReply, SearchReply } from "../../../shared/protocol";
-import type { DatesRequest, SearchRequest } from "../../../shared/protocol";
+import { DatesReply, SearchReply } from "../../shared/protocol";
+import type { DatesRequest, SearchRequest } from "../../shared/protocol";
 
 const PATIENCE = 10_000;
 

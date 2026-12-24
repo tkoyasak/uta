@@ -5,7 +5,7 @@ import type { Ref } from "react";
 import { showEntry } from "./entryView";
 import { preloadFormatter } from "./format";
 import { format } from "./markdown";
-import { troubles } from "./saving";
+import { troubles } from "../../entries/saving";
 import "./EntryEditor.css";
 
 export interface EditorHandle {

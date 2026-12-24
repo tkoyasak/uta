@@ -12,7 +12,7 @@ import {
 } from "@ui-sdk/react/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { useEffect, useState } from "react";
-import { datesWithEntry } from "../../entities/entries/finding";
+import { datesWithEntry } from "../../entries/finding";
 import { todayIn } from "../../../shared/date";
 import "./CalendarPopup.css";
 

@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { afterAll, beforeAll, expect, it } from "vite-plus/test";
 import { bodyOf } from "../../shared/document";
-import { Outbox } from "../../src/entities/entries/outbox";
+import { Outbox } from "../../src/entries/outbox";
 import { browser, page } from "../support/device";
 import { Steps, simulate } from "../support/simulation";
 import { bodyOnServer, post, request, startWorker } from "../support/worker";

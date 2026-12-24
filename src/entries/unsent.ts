@@ -1,9 +1,9 @@
 import { type } from "arktype";
 import { applyUpdate, encodeStateAsUpdate } from "yjs";
 import type { Doc } from "yjs";
-import { EntryDate } from "../../../shared/date";
-import { bodyOf, documentFrom, isBlank } from "../../../shared/document";
-import { decodeBytes, encodeBytes } from "../../../shared/protocol";
+import { EntryDate } from "../../shared/date";
+import { bodyOf, documentFrom, isBlank } from "../../shared/document";
+import { decodeBytes, encodeBytes } from "../../shared/protocol";
 
 /** `write` answers whether the text is stored. */
 export interface Shelf {

@@ -1,7 +1,7 @@
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router";
 import { useRef } from "react";
 import { EntryDate } from "../../shared/date";
-import { searchBodies } from "../entities/entries/finding";
+import { searchBodies } from "../entries/finding";
 import { CalendarPopup } from "../features/calendar/CalendarPopup";
 import { EntryEditor } from "../features/editor/EntryEditor";
 import type { EditorHandle } from "../features/editor/EntryEditor";

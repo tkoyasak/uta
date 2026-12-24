@@ -1,6 +1,6 @@
 import type { Browser, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { PREFIX } from "../src/entities/entries/device";
+import { PREFIX } from "../src/entries/device";
 import { todayIn } from "../shared/date";
 import { editor, inputMethod, launch, openDevice, pause, ready, textOf } from "./support/browser";
 import { bodyOnServer, saveOnServer, startWorker } from "./support/worker";

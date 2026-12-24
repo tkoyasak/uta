@@ -2,12 +2,12 @@ import { Compartment, EditorState } from "@codemirror/state";
 import type { Extension } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { bodyOf } from "../../../shared/document";
-import type { Session } from "../../entities/entries/session";
+import type { Session } from "../../entries/session";
 import { todayIn } from "../../../shared/date";
 import { arrived, boundTo, keepArrivedOutOfUndo } from "./binding";
 import { Conversion } from "./conversion";
 import { markdownEditor } from "./markdown";
-import { autosave, patience } from "./saving";
+import { autosave, patience } from "../../entries/saving";
 
 interface Options {
   parent: HTMLElement;

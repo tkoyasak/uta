@@ -6,8 +6,8 @@ import path from "node:path";
 import { Doc, applyUpdate, encodeSnapshot, encodeStateAsUpdate, snapshot } from "yjs";
 import { bodyOf } from "../../shared/document";
 import { SyncReply, decodeBytes, encodeBytes } from "../../shared/protocol";
-import { readRequest } from "../../src/entities/entries/session";
-import type { Post } from "../../src/entities/entries/session";
+import { readRequest } from "../../src/entries/session";
+import type { Post } from "../../src/entries/session";
 
 /** The browser test has its own, so that both can run at once. */
 const PORT = process.env.TEST_BROWSER ? 5614 : 5613;

@@ -22,9 +22,11 @@ function placeOf(file: string): Place | undefined {
   if (part !== "src") {
     return { part, name: part, rank: 0 };
   }
-  if (top === "entities" || top === "features") {
-    const name = slice === undefined ? top : `${top}/${slice}`;
-    return { part, name, rank: top === "entities" ? 1 : 2 };
+  if (top === "features") {
+    return { part, name: slice === undefined ? top : `${top}/${slice}`, rank: 2 };
+  }
+  if (top === "entries") {
+    return { part, name: top, rank: 1 };
   }
   return top === "routes" || slice === undefined
     ? { part, name: "app", rank: 3 }

@@ -18,8 +18,7 @@ layer, never from a sibling slice or a higher layer.
 1. `src/routes/` and the files at the top of `src/`: route definitions and the
    pages that compose features.
 2. `src/features/<name>/`: one slice per user-facing feature.
-3. `src/entities/<name>/`: one slice per kind of stored data that several
-   features use.
+3. `src/entries/`: the device's half of saving and finding entries.
 4. `src/libraries/` and `src/styles/`: code shared by every
    layer.
 
@@ -30,11 +29,12 @@ second feature needs it.
 Hono and `worker/diary.ts` is the Durable Object that holds the whole diary, with its
 tables, history rules and search next to it.
 
-`src/entities/entries/` is the device's half of saving: `session.ts` for one date in
-one tab, `outbox.ts` for all unsent text that a tab can send, `autosave.ts` for when it
-sends, and `device.ts` for the browser's storage, locks and `fetch`. The first three
-use the browser only through the interfaces that `device.ts` implements, so the tests
-can lose replies and end tabs.
+In `src/entries/`, `session.ts` is one date in one tab, `outbox.ts` is all unsent text
+that a tab can send, `autosave.ts` decides when it sends, and `device.ts` is the browser's
+storage, locks and `fetch`. The first three use the browser only through the interfaces
+that `device.ts` implements, so the tests can lose replies and end tabs. `saving.ts` puts
+the four together for the running app. `finding.ts` asks the Worker for the marked days and
+the search matches.
 
 Inside a slice, decisions are pure functions that take what they read as
 arguments, such as `today` or `now`. Tests in `tests/` run in Node, where

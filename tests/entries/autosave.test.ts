@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { Autosave } from "../../src/entities/entries/autosave";
-import type { Trouble } from "../../src/entities/entries/autosave";
-import { Outbox } from "../../src/entities/entries/outbox";
-import type { Page, Post } from "../../src/entities/entries/session";
+import { Autosave } from "../../src/entries/autosave";
+import type { Trouble } from "../../src/entries/autosave";
+import { Outbox } from "../../src/entries/outbox";
+import type { Page, Post } from "../../src/entries/session";
 import { browser, page } from "../support/device";
 import { diaryOnNode } from "../support/sqlite";
 

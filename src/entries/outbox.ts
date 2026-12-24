@@ -1,6 +1,6 @@
 import { Doc } from "yjs";
-import { todayIn } from "../../../shared/date";
-import { TODAY } from "../../../shared/protocol";
+import { todayIn } from "../../shared/date";
+import { TODAY } from "../../shared/protocol";
 import { Session, readRequest } from "./session";
 import type { Outcome, Page, Post, Synced } from "./session";
 import { combine, decodeUnsent, encodeUnsent, listUnsent } from "./unsent";

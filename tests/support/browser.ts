@@ -1,6 +1,6 @@
 import { chromium } from "playwright-core";
 import type { BrowserContext, Page, Route } from "playwright-core";
-import { PREFIX } from "../../src/entities/entries/device";
+import { PREFIX } from "../../src/entries/device";
 import { ORIGIN } from "./worker";
 
 /** Always headless: a visible window takes the keys that the owner types elsewhere. */
