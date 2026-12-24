@@ -14,16 +14,16 @@ layer, never from a sibling slice or a higher layer. The `uta/layers` lint rule
 2. `src/features/<name>/`: one slice per user-facing feature.
 3. `src/entities/<name>/`: one slice per kind of stored data that several
    features use.
-4. `src/libraries/`, `src/styles/` and `src/components/`: code shared by every
+4. `src/libraries/` and `src/styles/`: code shared by every
    layer.
 
 Code that one feature uses stays in that feature. Move it down a layer when a
 second feature needs it.
 
 `worker/` is the server: `worker/index.ts` answers the HTTP API and
-`worker/diary.ts` is the Durable Object that holds the whole diary. It may
-import from `src/entities/` and `src/libraries/`, and nothing in `src/` imports
-from it.
+`worker/diary.ts` is the Durable Object that holds the whole diary, with its tables,
+history rules and search next to it. It may import from `src/entities/` and
+`src/libraries/`, and nothing in `src/` imports from it.
 
 `src/entities/entries/` is the device's half of saving: `session.ts` for one date in
 one tab, `outbox.ts` for all unsent text that a tab can send, `autosave.ts` for when it
@@ -96,7 +96,7 @@ always belongs together. It keeps only the app's own files, never an answer of `
 ## Deploy
 
 - Manual from the owner's machine: `vpr deploy` builds and uploads with `cf`. There
-  is no CI. First run on 2026-12-24.
+  is no CI.
 - Served only at `uta.tkoyasak.dev`; see [auth.md](auth.md).
 - The diary is the `Diary` object named `owner`. The object named `diary` holds only
   text from trying the first deploy.

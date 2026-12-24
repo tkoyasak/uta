@@ -1,8 +1,7 @@
 # Requirements
 
-This page lists what Uta must do, independent of the current code. It is the
-target for the redesign. The pages in `docs/agents/` describe the app as it runs
-today, and where the two differ, this page is the goal.
+This page lists what Uta must do. How it does that is in `docs/agents/`, and why it was
+built this way is in [decisions.md](agents/decisions.md).
 
 "Entry", "entry date" and "body" have the meanings in the
 [glossary](agents/glossary.md). Two more terms are used here:
@@ -157,75 +156,3 @@ every date.
 - Moving to the new day by itself. A page left open stays on its date.
 - A history screen, a native app, sharing, notifications, tags, mood records, AI
   features, and import from other diaries.
-
-## Chosen approach for saving
-
-This section records a design choice, not a requirement. A throwaway prototype
-tested it on a Mac, with a local server and headless Chromium:
-
-- 20,500 random runs with lost replies, crashes, deletions and three devices lost
-  and doubled nothing, and every editor ended with the same body.
-- After the server was killed in the middle of saves, three times, every confirmed
-  edit was still there.
-- Text from another tab waited until the Japanese conversion ended.
-- Changing 𠮷 to 𠮟, or one emoji to another, first stored a broken character while the
-  editor looked right. The random runs had missed it, because they typed only
-  characters that take one UTF-16 unit. The design below includes the fix, which
-  passed 60,000 random edits with such characters.
-- A search without a match over 11,000 entries took about 0.15 seconds.
-
-The first deploy on 2026-12-24 worked behind Access, and the owner found no problem in
-Safari on an iPhone. Not tested yet: opening the page without a connection.
-
-The design is:
-
-- [Yjs](https://docs.yjs.dev/) merges the edits. The app does not define its own
-  merge, versions or conflict detection.
-- The app passes edits from CodeMirror to Yjs itself, in about 40 lines, and always as
-  whole characters. The ready-made `y-codemirror.next` can split a character, and Yjs
-  then replaces both halves.
-- The device sends edits over plain HTTP, and the reply is the confirmation in S5.
-  Live updates are out of scope, so there is no WebSocket. A save sends only what
-  changed. The whole document is sent when the device does not know what the server
-  has, or when edits made apart are merged, because K2 needs the device's body.
-- One Durable Object holds the whole diary: the Yjs documents, the plain text for
-  search and the calendar, and the history. There is one user, so one object is
-  enough, and nothing has to be copied to a second database.
-- The Yjs documents and the plain text are in separate tables. A search then does
-  not read past the Yjs data, which made it about 2.5 times faster. Typed through
-  a Japanese input method, a document takes about 2.5 times the bytes of its body.
-- Its SQLite storage and the Yjs merge are both synchronous. As long as a save does
-  not await anything between its read and its write, no other save runs in between.
-- K4 is met by
-  [`cf durable-objects export`](https://developers.cloudflare.com/changelog/post/2026-12-22-durable-objects-export/),
-  which writes a SQLite file of the object as it is now or was in the last 30 days.
-  The newest writes can be missing from it.
-
-These alternatives were rejected:
-
-- Asking the user which text to keep. The app would have to define its own
-  protocol, and simulations of three drafts of one found lost or doubled text.
-- `@codemirror/collab`. Editors ended with different text in the simulation when
-  they received updates in smaller batches.
-- The same tables in D1. Void's database commands would work on them, but the app
-  would need its own check and retry for two saves at once.
-- Zero does not accept writes without a connection. LiveStore expects all data to
-  fit on the device, which D2 rules out.
-
-## Chosen stack
-
-This section also records a design choice. Each option was built with the same
-features in a scratch copy and driven through the same steps.
-
-- **React for the page.** Solid was slightly ahead: its JavaScript was 282 KB
-  instead of 323 KB (gzip), and the editor appeared 0.05 seconds sooner on a CPU
-  slowed to a quarter. Both are far inside Z2, so upkeep decides. TanStack Router
-  for Solid 2 is still a release candidate, and the shared lint rules only
-  understand React.
-- **Cloudflare's own tools instead of Void.** Void was chosen for its D1 schema,
-  migrations and deploy, and D1 is no longer used. Void has no migrations for a
-  Durable Object's tables either. Without it, one setting says which requests run
-  the Worker, and pages can carry security headers without running the Worker. The
-  app loses Void's typed `fetch` and types its few API calls itself. The first deploy
-  with `cf` worked on 2026-12-24.
-- Vite+, TanStack Router, ui-sdk and CodeMirror stay.

@@ -44,3 +44,23 @@ code does not show by itself:
   item that was deployed: the Durable Object runs only the ones it has not run yet.
 - The format of unsent text on the device has a version. Add a version instead of
   changing one, and keep reading the old ones.
+
+## History
+
+The table `history` holds one row per kept body: `id`, `date`, `saved_at`, `reason` and
+`body`. A row holds the whole text and not a difference, so it can be read as it is. It is
+written in the same transaction as the save, so neither exists without the other.
+
+A save that changes the body first keeps the body it replaces, if one of these is true. The
+first match gives the `reason`:
+
+| `reason`                       | When                                              |
+| ------------------------------ | ------------------------------------------------- |
+| `merge-server`, `merge-device` | Edits made apart are merged. Both sides are kept. |
+| `delete`                       | The new body is empty.                            |
+| `shrink`                       | The save removes at least 100 characters.         |
+| `interval`                     | The date's last row is at least 10 minutes old.   |
+
+Nothing deletes rows. The owner reads and deletes them in Cloudflare's Data Studio, or reads
+them in the exported file. 30 years of days with an hour of writing and 2,000 characters
+each take at most about 0.4 GB.
