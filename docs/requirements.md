@@ -174,8 +174,8 @@ tested it on a Mac, with a local server and headless Chromium:
   passed 60,000 random edits with such characters.
 - A search without a match over 11,000 entries took about 0.15 seconds.
 
-Not tested yet: Safari and the Japanese keyboard on a real iPhone, the deployed app
-on Cloudflare behind Access, and opening the page without a connection.
+The first deploy on 2026-12-24 worked behind Access, and the owner found no problem in
+Safari on an iPhone. Not tested yet: opening the page without a connection.
 
 The design is:
 
