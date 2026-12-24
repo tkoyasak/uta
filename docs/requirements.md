@@ -226,6 +226,6 @@ features in a scratch copy and driven through the same steps.
   migrations and deploy, and D1 is no longer used. Void has no migrations for a
   Durable Object's tables either. Without it, one setting says which requests run
   the Worker, and pages can carry security headers without running the Worker. The
-  app loses Void's typed `fetch` and types its few API calls itself. A deploy with
-  `cf` has not been tried yet.
+  app loses Void's typed `fetch` and types its few API calls itself. The first deploy
+  with `cf` worked on 2026-12-24.
 - Vite+, TanStack Router, ui-sdk and CodeMirror stay.

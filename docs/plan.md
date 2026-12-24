@@ -83,8 +83,10 @@ the exported file was whole, with every body equal to its Yjs document.
 ### 5. Opening without a connection
 
 - A Service Worker keeps the app's files, but no diary text [N1, D2]. It asks the
-  network for the page first, so that it never stands in front of Cloudflare Access. After 3
-  seconds without an answer it opens the kept page.
+  network first, so that it never stands in front of Cloudflare Access, and then opens the
+  kept page. It waits at most 3 seconds.
+- Written by hand in about 80 lines. `vite-plugin-pwa` would bring Workbox, and the parts
+  that matter here, the login and the files of the version before, would still be ours.
 - It keeps every file of the build, including the formatter's wasm and the parts that
   load later. Otherwise they are missing offline or after a new deploy.
 
