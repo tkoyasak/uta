@@ -10,10 +10,18 @@ import {
 import type { Doc } from "yjs";
 import { bodyOf, documentFrom, isBlank } from "../src/entities/entries/document";
 import { TODAY, decodeBytes, encodeBytes } from "../src/entities/entries/protocol";
-import type { SyncReply, SyncRequest, SyncTarget } from "../src/entities/entries/protocol";
+import type {
+  DatesRequest,
+  SearchReply,
+  SearchRequest,
+  SyncReply,
+  SyncRequest,
+  SyncTarget,
+} from "../src/entities/entries/protocol";
 import { todayIn } from "../src/libraries/date";
 import { bodiesToKeep } from "./history";
 import type { Change } from "./history";
+import { search } from "./search";
 import { upgradeTables } from "./tables";
 
 /** The whole diary: one object, because there is one user. */
@@ -66,6 +74,17 @@ export class Diary extends DurableObject {
       update: encodeBytes(encodeStateAsUpdate(document, encodeStateVector(deviceHas.sv))),
       serverHas: encodeBytes(encodeStateVector(document)),
     };
+  }
+
+  dates({ from, to }: DatesRequest): Array<string> {
+    return this.ctx.storage.sql
+      .exec<{ date: string }>("SELECT date FROM entries WHERE date BETWEEN ? AND ?", from, to)
+      .toArray()
+      .map(({ date }) => date);
+  }
+
+  search(request: SearchRequest): SearchReply {
+    return search(this.ctx.storage.sql, request);
   }
 
   private stateOf(date: string): Uint8Array | undefined {

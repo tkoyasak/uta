@@ -3,9 +3,9 @@ import type { ChildProcess } from "node:child_process";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { Doc, applyUpdate } from "yjs";
+import { Doc, applyUpdate, encodeSnapshot, encodeStateAsUpdate, snapshot } from "yjs";
 import { bodyOf } from "../../src/entities/entries/document";
-import { SyncReply, decodeBytes } from "../../src/entities/entries/protocol";
+import { SyncReply, decodeBytes, encodeBytes } from "../../src/entities/entries/protocol";
 import { readRequest } from "../../src/entities/entries/session";
 import type { Post } from "../../src/entities/entries/session";
 
@@ -37,6 +37,23 @@ export async function bodyOnServer(date: string): Promise<string> {
   }
   applyUpdate(document, decodeBytes(reply.update));
   return bodyOf(document).toString();
+}
+
+/** Saves an entry like a device that had none for this date. */
+export async function saveOnServer(date: string, body: string): Promise<void> {
+  const document = new Doc();
+  bodyOf(document).insert(0, body);
+  const reply = await post(
+    date,
+    {
+      has: encodeBytes(encodeSnapshot(snapshot(document))),
+      edits: { update: encodeBytes(encodeStateAsUpdate(document)), whole: true },
+    },
+    false,
+  );
+  if (reply?.kind !== "synced") {
+    throw new Error("The Worker did not save");
+  }
 }
 
 /** The dev server with the real Worker and Durable Object, on a diary of its own. */

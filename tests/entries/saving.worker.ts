@@ -114,6 +114,8 @@ it.each([
   ["reading by GET", "GET", "/api/entries/today", 404],
   ["something that is not a date", "POST", "/api/entries/2026-02-30", 400],
   ["a body that is not a request", "POST", "/api/entries/today", 400],
+  ["a body that is not a range of dates", "POST", "/api/dates", 400],
+  ["a body that is not a search", "POST", "/api/search", 400],
 ])("refuses %s", async (_, method, path, status) => {
   const response = await request(path, {
     method,
