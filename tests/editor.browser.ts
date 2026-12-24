@@ -282,6 +282,19 @@ describe.concurrent("a page that is hidden or waits while it opens", () => {
     await eventually(async () => (await bodyOnServer(todayIn())).includes("typed while"), true);
   });
 
+  it("does not wait for the server when the device knows that it is offline", async () => {
+    const { device } = await setUp();
+    const page = await device.open("/2018-04-14");
+    device.hang();
+    await page.context().setOffline(true);
+    await page.getByRole("button", { name: "Calendar" }).click();
+    const start = Date.now();
+    await page.locator(".calendar-day", { hasText: /^15$/ }).click();
+    await page.locator(".entry-heading", { hasText: "2018-04-15" }).waitFor();
+    await ready(page);
+    expect(Date.now() - start).toBeLessThan(2500);
+  });
+
   it("stays locked when it is hidden and shown again before the body arrives", async () => {
     const { date, device, open } = await setUp();
     const first = await open();

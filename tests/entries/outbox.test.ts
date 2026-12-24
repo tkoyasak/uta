@@ -112,6 +112,26 @@ describe("text that a closed tab left", () => {
     expect(body()).toBe("once");
   });
 
+  // Written out, not made with encodeUnsent: that would follow a change that older texts do not.
+  it.each([
+    [
+      "edits",
+      '{"version":1,"date":"2026-01-01","contents":{"kind":"edits","state":"AQEHAAQBBGJvZHkK5pyd44Go8KCutwA=","serverHas":"AQcB"}}',
+    ],
+    [
+      "an addition",
+      '{"version":1,"date":"2026-01-01","replaces":["gone"],"contents":{"kind":"addition","text":"朝と𠮷"}}',
+    ],
+  ])("is sent when the first version of the app left it as %s", async (_, stored) => {
+    const { post, body } = server();
+    const device = browser();
+    device.texts.set("old", stored);
+    const outbox = new Outbox(device.tab(post));
+    await outbox.openDate(OTHER, page);
+    await outbox.flush();
+    expect(body()).toBe("朝と𠮷");
+  });
+
   it("stays on the device when the app cannot read it", async () => {
     const { post } = server();
     const device = browser();
