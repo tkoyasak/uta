@@ -6,6 +6,7 @@ import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import type { Plugin } from "vite-plus";
 
 export default defineConfig({
   resolve: { tsconfigPaths: true },
@@ -22,6 +23,7 @@ export default defineConfig({
             process.env.DIARY_STATE ? { persistState: { path: process.env.DIARY_STATE } } : {},
           ),
           precompile.vite({ prune: false }),
+          serviceWorker(),
         ],
   ),
   test: {
@@ -87,4 +89,35 @@ function testKind(): string {
     return "worker";
   }
   return process.env.TEST_BROWSER ? "browser" : "test";
+}
+
+/** Builds `service-worker/sw.ts` and tells it the page and every file of this build. */
+function serviceWorker(): Plugin {
+  const fileName = "sw.js";
+  return {
+    name: "uta:service-worker",
+    apply: "build",
+    enforce: "post",
+    applyToEnvironment: ({ name }) => name === "client",
+    buildStart() {
+      this.emitFile({ type: "chunk", id: "service-worker/sw.ts", fileName });
+    },
+    generateBundle: {
+      order: "post",
+      handler(_options, bundle) {
+        const worker = bundle[fileName];
+        const page = bundle["index.html"];
+        if (worker?.type !== "chunk" || page?.type !== "asset") {
+          throw new Error("The build has no service worker or no page");
+        }
+        const files = Object.keys(bundle)
+          .filter((name) => name.startsWith("assets/"))
+          .map((name) => `/${name}`);
+        const html = page.source.toString();
+        worker.code = worker.code
+          .replaceAll("__FILES__", JSON.stringify(files))
+          .replaceAll("__PAGE__", () => JSON.stringify(html));
+      },
+    },
+  };
 }

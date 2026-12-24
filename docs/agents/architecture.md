@@ -41,7 +41,8 @@ it for longer. `vpr test:worker` runs the same steps against the real local Work
 kills it during saves. It takes about a minute and is not part of `vpr test`.
 
 `vpr test:browser` drives headless Chromium through typing, conversion, lost connections
-and several tabs. It uses the browser that `playwright-core` finds in its cache. Don't
+and several tabs. It first makes a build, because `tests/offline.browser.ts` opens that
+build without a connection. It uses the browser that `playwright-core` finds in its cache. Don't
 run it together with `vpr test:worker` or `vpr dev`: a second dev server does not start.
 
 The page is a client-only SPA. The device runs the routes in `src/routes/`
@@ -53,6 +54,19 @@ The page is a client-only SPA. The device runs the routes in `src/routes/`
 outside `/api` itself, and returns `index.html` for any path that is not a file,
 so opening a page never runs the Worker. `assets` in `cloudflare.config.ts` says
 so, and `tests/entrance.test.ts` pins it.
+
+`service-worker/sw.ts` opens the app without a connection. A build step in
+`vite.config.ts` writes the page and the list of files into it, so that one version
+always belongs together. It keeps only the app's own files, never an answer of `/api`.
+
+- It asks the network for the page and waits up to 3 seconds, so that a redirect to
+  Cloudflare Access gets through. It leaves paths under `/cdn-cgi/` alone, where that login
+  ends. In every other case it shows the page it keeps.
+- So a deploy shows up the second time the app is opened. The first time fetches it in the
+  background. The server's own page would stay blank if the connection dropped before its
+  files arrived.
+- The files of the version before stay, because an open tab may still load them.
+- It exists only in a build: `vpr dev` runs without it.
 
 ## Styling
 
