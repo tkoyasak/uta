@@ -146,8 +146,10 @@ export async function simulate(shape: Shape, script: Array<Step>) {
   );
   const sessions: Array<Session> = [];
   /** `text` was made by the user on top of `from`, or chosen to replace it. */
-  const edges: Array<Mark & { from: string; by: Session }> = [];
+  const edges: Array<Mark & { from: string; by: Entry }> = [];
   const givenUp: Array<Mark> = [];
+  /** What an editor stopped showing without its user, who then typed on. */
+  const replaced: Array<Session & { base: string | undefined }> = [];
   const lastTexts = new Map<Device, Map<string, LastText>>(
     devices.map((device) => [device, new Map<string, LastText>()]),
   );
@@ -198,11 +200,14 @@ export async function simulate(shape: Shape, script: Array<Step>) {
       return;
     }
     const at = ++clock;
+    if (session.typed !== undefined && session.typed.text !== state.body) {
+      replaced.push({ ...session, endedAt: at, base: world.bases.get(session.entry) });
+    }
     // Text that arrived from the server since the last typing is what this typing starts from.
     if (state.body !== session.after || !world.bases.has(session.entry)) {
       world.bases.set(session.entry, state.body);
     }
-    edges.push({ date: state.date, from: state.body, text, at, by: session });
+    edges.push({ date: state.date, from: state.body, text, at, by: session.entry });
     session.typed = { date: state.date, text, at };
     remember(session, state.date, text);
     session.after = text;
@@ -218,7 +223,7 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     const at = ++clock;
     session.undo = [];
     if (keep) {
-      edges.push({ date, from: serverBody, text: body, at, by: session });
+      edges.push({ date, from: serverBody, text: body, at, by: session.entry });
       givenUp.push({ date, text: serverBody, at });
       remember(session, date, body);
       session.entry.replaceServer();
@@ -382,7 +387,8 @@ export async function simulate(shape: Shape, script: Array<Step>) {
 
   /** No text that the user typed is gone without the user having replaced or given it up. */
   async function nothingIsLost() {
-    for (const session of sessions) {
+    const live = sessions.map((session) => ({ ...session, base: world.bases.get(session.entry) }));
+    for (const session of [...live, ...replaced]) {
       const { typed, device } = session;
       if (typed === undefined) {
         continue;
@@ -392,8 +398,8 @@ export async function simulate(shape: Shape, script: Array<Step>) {
       const held =
         (await world.body(date)) === text ||
         devices.some((other) => other.drafts.read(date)?.body === text) ||
-        slots.some(({ session: live }) => {
-          const state = live?.entry.state;
+        slots.some(({ session: open }) => {
+          const state = open?.entry.state;
           return (
             state !== undefined &&
             state.kind !== "loading" &&
@@ -404,18 +410,18 @@ export async function simulate(shape: Shape, script: Array<Step>) {
         // Typed on top: later in the same editor, or at any time in another one.
         edges.some(
           (edge) =>
-            edge.date === date && edge.from === text && (edge.by !== session || edge.at > at),
+            edge.date === date && edge.from === text && (edge.by !== session.entry || edge.at > at),
         ) ||
         givenUp.some((mark) => later(mark) && mark.text === text) ||
         // Undone back to what this editor last sent or received, and the server did store that:
         // nothing is unsaved here, whatever another tab has saved since.
-        (world.bases.get(session.entry) === text &&
+        (session.base === text &&
           (text === "" ||
             world.writes.some((write) => write.date === date && write.to === text))) ||
         // Accepted (D5): of two tabs with one date, only the text typed last is sure to survive.
         sessions.some(
           (other) =>
-            other !== session &&
+            other.entry !== session.entry &&
             other.device === device &&
             other.typed?.date === date &&
             other.typed.at > at &&
