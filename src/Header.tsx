@@ -1,10 +1,9 @@
 import { useShortcutHint } from "@ui-sdk/solid/shortcuts";
-import { Errored, lazy, Loading, Show } from "solid-js";
+import { Errored, Loading, Show } from "solid-js";
 import type { Element } from "solid-js";
 import { formatDay } from "../shared/date";
+import { CalendarPopup } from "./parts";
 import "./header.css";
-
-const CalendarPopup = lazy(() => import("./features/calendar/CalendarPopup"));
 
 /** Stands where the calendar's button comes once it has loaded. */
 function DateLabel(props: { date: string }) {

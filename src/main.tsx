@@ -1,15 +1,6 @@
 import { render } from "@solidjs/web";
 import { useShortcut } from "@ui-sdk/solid/shortcuts";
-import {
-  createEffect,
-  createSignal,
-  Errored,
-  flush,
-  lazy,
-  Loading,
-  onSettled,
-  Show,
-} from "solid-js";
+import { createEffect, createSignal, Errored, flush, Loading, onSettled, Show } from "solid-js";
 import { formatDay } from "../shared/date";
 import { OtherText, OwnText } from "./Conflict";
 import { EntryEditor } from "./features/editor/EntryEditor";
@@ -17,12 +8,11 @@ import type { EditorHandle } from "./features/editor/EntryEditor";
 import { createFormatting } from "./formatting";
 import { Header } from "./Header";
 import { Notice, Waiting } from "./Notices";
+import { CommandPalette, loadParts } from "./parts";
 import { createView } from "./view";
 import { followViewport } from "./viewport";
 import "./global.css";
 import "./page.css";
-
-const CommandPalette = lazy(() => import("./features/palette/CommandPalette"));
 
 function setTitle(day: string | undefined) {
   document.title = day === undefined ? "Uta" : `${formatDay(day)} · Uta`;
@@ -45,6 +35,8 @@ function App() {
       handle.focus();
     }
     setPartsWanted(true);
+    // A part that fails to load is heard by the watch for a new version, which view.ts starts.
+    loadParts().then(view.works, () => {});
   }
 
   function pick(day: string) {

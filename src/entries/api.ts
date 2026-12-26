@@ -98,4 +98,12 @@ export async function searchEntries(
 
 const only = (signal: AbortSignal | undefined) => (signal === undefined ? null : { signal });
 
-const unexpected = ({ status }: { status: number }) => new Error(`The server answered ${status}`);
+/** Fired when the API does not accept what this page asks, as after a new version was deployed. */
+export const OUTDATED = "uta:outdated";
+
+function unexpected({ status }: { status: number }) {
+  if (status === 400 || status === 404 || status === 405) {
+    globalThis.dispatchEvent(new Event(OUTDATED));
+  }
+  return new Error(`The server answered ${status}`);
+}
