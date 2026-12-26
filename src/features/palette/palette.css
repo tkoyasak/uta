@@ -1,0 +1,165 @@
+.palette-backdrop {
+  position: fixed;
+  inset: 0;
+  background: light-dark(rgb(43 40 51 / 0.25), rgb(0 0 0 / 0.5));
+}
+
+/* The top of the part of the page that the on-screen keyboard leaves visible. */
+.palette {
+  position: fixed;
+  inset: auto;
+  top: calc(var(--visual-viewport-top, 0px) + max(8px, env(safe-area-inset-top)));
+  left: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  max-width: 560px;
+  max-height: calc(var(--visual-viewport-height, 100dvh) - 16px - env(safe-area-inset-top));
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--shadow);
+  line-height: 1.5;
+}
+
+@media (min-width: 600px) {
+  .palette {
+    top: 12vh;
+    max-height: 70vh;
+  }
+}
+
+.palette-title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.palette-command {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.palette-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.palette-input {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  font-size: 16px;
+}
+
+/* The input always has the focus while the palette is open, so a ring says nothing. */
+.palette-input:focus-visible {
+  outline: none;
+}
+
+.palette-input::placeholder {
+  color: var(--faint);
+}
+
+.palette-close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.palette-list {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 4px;
+}
+
+.palette-list > :first-child {
+  margin-top: 4px;
+}
+
+.palette-list > :last-child {
+  margin-bottom: 4px;
+}
+
+.palette-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  scroll-margin: 4px;
+}
+
+.palette-item[data-highlighted] {
+  background: var(--selected);
+}
+
+.palette-match {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.palette-date,
+.palette-shortcut {
+  font-size: 13px;
+  color: var(--faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.palette-snippet {
+  /* Not one line: the server puts the match 20 characters in, which can be past a phone's width. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.palette-snippet mark {
+  background: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+/* Kept in the page while empty, so that screen readers hear what appears in it. */
+.palette-status {
+  flex: none;
+  padding: 0 16px;
+  font-size: 14px;
+  color: var(--faint);
+}
+
+.palette-status:not(:empty) {
+  padding-block: 10px;
+}
+
+@media (hover: none) {
+  .palette-shortcut {
+    display: none;
+  }
+}
