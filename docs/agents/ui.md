@@ -94,9 +94,9 @@ after 0.8 seconds, because the view can appear under a finger that is typing.
   [27.3](https://webkit.org/blog/18661/webkit-features-for-safari-27-3/). In older versions the
   keyboard can push the header out of sight. Do not move it by `visualViewport.offsetTop`: each
   correction comes late, and the header shook while scrolling.
-- A page pulled past its end takes the sticky header along, so `page.css` turns this off for touch
-  with `overscroll-behavior-y`. It may also turn off pulling down to reload. The page refreshes by
-  itself on each return.
+- Do not turn off the bounce at the ends of the page with `overscroll-behavior`. The header then
+  stays in place when the page is pulled, but scrolling felt stiff to the owner, and pulling down no
+  longer reloaded the page.
 - `scroll-padding-top` holds what the header covers, and the editor reads it from there, because
   CodeMirror scrolls by itself.
 
