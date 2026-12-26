@@ -1,5 +1,6 @@
 import fc from "fast-check";
 import { describe, it } from "vite-plus/test";
+import { relay, turns } from "../support/relay";
 import { simulate, steps } from "../support/simulation";
 import type { Shape } from "../support/simulation";
 
@@ -25,8 +26,20 @@ describe("however requests, tabs and devices fail", () => {
   );
 
   it(
-    "two devices never replace text that the editor had not loaded",
+    "two devices never ask about text that had arrived, and never replace text that they had not shown",
+    () => holds({ devices: 2, tabsPerDevice: 2, shared: false }),
+    600_000,
+  );
+
+  it(
+    "two devices with a date in two tabs never replace text that they had not shown",
     () => holds({ devices: 2, tabsPerDevice: 2, shared: true }),
+    600_000,
+  );
+
+  it(
+    "two devices used in turn never ask, and each shows the other's text when it comes back",
+    () => fc.assert(fc.asyncProperty(turns, relay), { numRuns: RUNS }),
     600_000,
   );
 });

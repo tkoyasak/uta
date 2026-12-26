@@ -25,6 +25,13 @@ interface Slot {
   session: Session | undefined;
 }
 
+/** The text that a device got from its user last, for one date, unless by an undo. */
+interface LastText {
+  text: string;
+  /** How many writes the server had made then. */
+  writes: number;
+}
+
 interface Mark {
   date: string;
   text: string;
@@ -35,6 +42,8 @@ type Step =
   | { do: "open"; slot: number; target: string; quick: boolean }
   | { do: "type"; slot: number; target: string; then: "go on" | "pause" | "leave" }
   | { do: "undo" | "leave" | "comeBack" | "sweep"; slot: number }
+  | { do: "freeze"; slot: number }
+  | { do: "thaw"; slot: number; timersFirst: boolean }
   | { do: "close" | "crash" | "quit" | "reload"; slot: number }
   | { do: "compose"; slot: number; active: boolean }
   | { do: "choose"; slot: number; keep: boolean }
@@ -77,8 +86,17 @@ export function steps({ devices, tabsPerDevice }: Shape): fc.Arbitrary<Array<Ste
     },
     { weight: 2, arbitrary: on("undo") },
     { weight: 3, arbitrary: on("leave", "comeBack") },
+    { weight: 3, arbitrary: on("freeze") },
     { weight: 3, arbitrary: on("sweep") },
     { weight: 3, arbitrary: on("close", "crash", "quit", "reload") },
+    {
+      weight: 3,
+      arbitrary: fc.record({
+        do: fc.constant("thaw" as const),
+        slot,
+        timersFirst: fc.boolean(),
+      }),
+    },
     {
       weight: 2,
       arbitrary: fc.record({ do: fc.constant("compose" as const), slot, active: fc.boolean() }),
@@ -130,6 +148,9 @@ export async function simulate(shape: Shape, script: Array<Step>) {
   /** `text` was made by the user on top of `from`, or chosen to replace it. */
   const edges: Array<Mark & { from: string; by: Session }> = [];
   const givenUp: Array<Mark> = [];
+  const lastTexts = new Map<Device, Map<string, LastText>>(
+    devices.map((device) => [device, new Map<string, LastText>()]),
+  );
   let clock = 0;
   let words = 0;
 
@@ -139,6 +160,10 @@ export async function simulate(shape: Shape, script: Array<Step>) {
       slot.session = undefined;
     }
   };
+
+  function remember(session: Session, date: string, text: string) {
+    lastTexts.get(session.device)?.set(date, { text, writes: world.writes.length });
+  }
 
   /** Delivers the load that `tab` waits for, ahead of everything else. */
   async function arrive(tab: Tab) {
@@ -179,6 +204,7 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     }
     edges.push({ date: state.date, from: state.body, text, at, by: session });
     session.typed = { date: state.date, text, at };
+    remember(session, state.date, text);
     session.after = text;
     session.entry.edit(text);
   }
@@ -194,6 +220,7 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     if (keep) {
       edges.push({ date, from: serverBody, text: body, at, by: session });
       givenUp.push({ date, text: serverBody, at });
+      remember(session, date, body);
       session.entry.replaceServer();
     } else {
       givenUp.push({ date, text: body, at });
@@ -239,6 +266,12 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     expect(slot.session?.entry.state.kind).toBe("open");
   }
 
+  async function comeForward(tab: Tab, timersFirst: boolean) {
+    await world.thaw(tab, timersFirst);
+    tab.entry?.comeBack();
+    tab.saveLeftovers();
+  }
+
   async function apply(step: Step) {
     if (step.do === "wait") {
       return world.wait(step.ms);
@@ -258,6 +291,12 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     const slot =
       step.do === "choose" ? conflicting[step.slot % conflicting.length] : slots[step.slot];
     if (slot === undefined) {
+      return;
+    }
+    if (step.do === "thaw") {
+      return slot.tab?.frozen === true ? comeForward(slot.tab, step.timersFirst) : undefined;
+    }
+    if (slot.tab?.frozen === true && step.do !== "crash") {
       return;
     }
     if (step.do === "open" || (step.do === "type" && slot.session === undefined)) {
@@ -295,6 +334,8 @@ export async function simulate(shape: Shape, script: Array<Step>) {
           const before = session.undo.pop();
           if (before !== undefined && before !== state.body) {
             edit(session, before);
+            // An older save of this text can still arrive, followed by the undone one.
+            lastTexts.get(session.device)?.delete(state.date);
           }
         }
         return;
@@ -304,6 +345,10 @@ export async function simulate(shape: Shape, script: Array<Step>) {
         return session?.entry.leave();
       case "comeBack":
         return session?.entry.comeBack();
+      case "freeze":
+        session?.entry.leave();
+        tab.frozen = true;
+        return;
       case "sweep":
         return tab.saveLeftovers();
       case "choose":
@@ -333,18 +378,6 @@ export async function simulate(shape: Shape, script: Array<Step>) {
         return open(slot, date);
       }
     }
-  }
-
-  function reaches(date: string, from: string, to: string) {
-    const seen = new Set([from]);
-    for (const text of seen) {
-      for (const edge of edges) {
-        if (edge.date === date && edge.from === text) {
-          seen.add(edge.text);
-        }
-      }
-    }
-    return seen.has(to);
   }
 
   /** No text that the user typed is gone without the user having replaced or given it up. */
@@ -393,11 +426,45 @@ export async function simulate(shape: Shape, script: Array<Step>) {
   }
 
   let checked = 0;
-  async function onlyLoadedTextIsReplaced() {
-    for (const { date, from, to } of world.writes.slice(checked)) {
-      expect(reaches(date, from, to), `replaced unseen: ${from} -> ${to}`).toBe(true);
+  function onlyShownTextIsReplaced() {
+    for (const { from, to, seen } of world.writes.slice(checked)) {
+      expect(seen, `replaced unseen: ${from} -> ${to}`).toBe(true);
     }
     checked = world.writes.length;
+  }
+
+  const lookedAt = new Set<Array<string>>();
+  /**
+   * Text that arrived after the user typed it last is not in question, whatever was made of it. Not
+   * checked with a date in two tabs, where one can ask about text that the other saves meanwhile.
+   */
+  function noConflictOverStoredText() {
+    if (shape.shared) {
+      return;
+    }
+    for (const { device, tab, session } of slots) {
+      const state = session?.entry.state;
+      const asked = state?.kind === "conflict" ? [state.date] : [];
+      // A report stands until the next look, and an editor may have ended the conflict since.
+      if (tab !== undefined && !lookedAt.has(tab.conflicts)) {
+        lookedAt.add(tab.conflicts);
+        const isOpen = (date: string) =>
+          slots.some((other) => other.device === device && other.session?.date === date);
+        asked.push(...tab.conflicts.filter((date) => !isOpen(date)));
+      }
+      for (const date of asked) {
+        const last = lastTexts.get(device)?.get(date);
+        const arrived =
+          last !== undefined &&
+          last.text === device.drafts.read(date)?.body &&
+          world.writes
+            .slice(last.writes)
+            .some(
+              (write) => write.date === date && write.device === device && write.to === last.text,
+            );
+        expect(arrived, `asked about text that had arrived: ${last?.text}`).toBe(false);
+      }
+    }
   }
 
   function noConflictWithItself() {
@@ -413,7 +480,8 @@ export async function simulate(shape: Shape, script: Array<Step>) {
   async function check() {
     await world.flush();
     await nothingIsLost();
-    await onlyLoadedTextIsReplaced();
+    onlyShownTextIsReplaced();
+    noConflictOverStoredText();
     noConflictWithItself();
   }
 
@@ -431,7 +499,10 @@ export async function simulate(shape: Shape, script: Array<Step>) {
   }
 
   // The network works again.
-  for (const { session } of slots) {
+  for (const { tab, session } of slots) {
+    if (tab?.frozen === true) {
+      await comeForward(tab, true);
+    }
     session?.entry.compose(false);
   }
   for (let round = 0; round < 2; round++) {
@@ -445,17 +516,15 @@ export async function simulate(shape: Shape, script: Array<Step>) {
   for (const [index, slot] of slots.entries()) {
     await resolve(slot, index % 2 === 0, index < 2);
   }
-  // The answers changed the server, which the other tabs see when they come back.
+  // The answers changed the server, which each of the other tabs sees when it comes back.
   for (const { session } of slots) {
-    session?.entry.comeBack();
-  }
-  await calm();
-  await check();
-  for (const { session } of slots) {
-    const state = session?.entry.state;
-    if (state === undefined) {
+    if (session === undefined) {
       continue;
     }
+    session.entry.comeBack();
+    await world.settle();
+    await check();
+    const { state } = session.entry;
     expect(state.kind).toBe("open");
     if (state.kind === "open") {
       expect(state.late).toBe(false);

@@ -59,13 +59,16 @@ type Request = {
 
 interface Reply {
   request: Request;
-  arrive(): void;
+  arrive: () => void;
 }
 
 export interface Write {
   date: string;
   from: string;
   to: string;
+  device: Device;
+  /** Whether the device had shown `from` to the user. */
+  seen: boolean;
 }
 
 interface Timer {
@@ -93,12 +96,17 @@ export interface Device {
   /** Makes the storage take nothing new. */
   full: boolean;
   stored: Map<string, string>;
+  /** Every body that a page of this device has shown, with its date. */
+  seen: Set<string>;
   tab(): Tab;
 }
 
 export interface Tab {
   device: Device;
   alive: boolean;
+  /** Nothing runs, as in a hidden tab on an iPhone. What arrives waits in `mail`. */
+  frozen: boolean;
+  mail: Array<() => void>;
   deps: Deps;
   entry: Entry | undefined;
   /** What the leftover saver reported last. */
@@ -113,6 +121,17 @@ const flush = () =>
   new Promise<void>((resolve) => {
     setImmediate(resolve);
   });
+
+/** Runs what arrives in `tab`: at once, once it thaws, or never. */
+function bring(tab: Tab, run: () => void) {
+  if (tab.frozen) {
+    tab.mail.push(run);
+  } else if (tab.alive) {
+    run();
+  }
+}
+
+const shownAs = (date: string, body: string) => `${date} ${body.trim() === "" ? "" : body}`;
 
 const grantable = ({ held }: Device, name: string, mode: Holder["mode"]) =>
   [...held].every(
@@ -139,14 +158,16 @@ function locksFor(device: Device, owner: () => Tab): Locks {
         function grant() {
           const holder = { name, mode, tab };
           device.held.add(holder);
-          queueMicrotask(() => {
-            void held({})
-              .then(resolve, reject)
-              .finally(() => {
-                device.held.delete(holder);
-                drain(device);
-              });
-          });
+          queueMicrotask(() =>
+            bring(tab, () => {
+              void held({})
+                .then(resolve, reject)
+                .finally(() => {
+                  device.held.delete(holder);
+                  drain(device);
+                });
+            }),
+          );
         }
         if (grantable(device, name, mode) && !device.queue.some((other) => other.name === name)) {
           grant();
@@ -192,7 +213,9 @@ export function createWorld() {
     const refusal = await saveEntry(database, date, save);
     const after = (await stored(date)).body;
     if (refusal === undefined && before !== after) {
-      writes.push({ date, from: before, to: after });
+      const { device } = request.tab;
+      const seen = device.seen.has(shownAs(date, before));
+      writes.push({ date, from: before, to: after, device, seen });
     }
     return () => request.resolve(refusal);
   }
@@ -221,6 +244,7 @@ export function createWorld() {
       broken: false,
       full: false,
       stored: items,
+      seen: new Set(),
       tab: () => createTab(device),
     };
     return device;
@@ -254,6 +278,8 @@ export function createWorld() {
     const tab: Tab = {
       device,
       alive: true,
+      frozen: false,
+      mail: [],
       deps,
       entry: undefined,
       conflicts: [],
@@ -270,6 +296,16 @@ export function createWorld() {
             return refusal;
           },
         });
+        const look = () => {
+          const { state } = entry;
+          if (state.kind !== "loading") {
+            device.seen.add(shownAs(state.date, state.body));
+          }
+          if (state.kind === "conflict") {
+            device.seen.add(shownAs(state.date, state.serverBody));
+          }
+        };
+        entry.subscribe(look);
         tab.entry = entry;
         return entry;
       },
@@ -281,6 +317,7 @@ export function createWorld() {
       },
       kill() {
         tab.alive = false;
+        tab.frozen = false;
         tab.entry = undefined;
         for (const timer of timers) {
           if (timer.tab === tab) {
@@ -311,8 +348,8 @@ export function createWorld() {
         replies.push({ request, arrive });
       }
     } catch (error) {
-      if (request.tab.alive && error instanceof Error) {
-        request.reject(error);
+      if (error instanceof Error) {
+        bring(request.tab, () => request.reject(error));
       }
     }
     await flush();
@@ -320,8 +357,8 @@ export function createWorld() {
 
   async function reply(index = 0) {
     const [next] = replies.splice(index, 1);
-    if (next?.request.tab.alive === true) {
-      next.arrive();
+    if (next !== undefined) {
+      bring(next.request.tab, next.arrive);
     }
     await flush();
   }
@@ -329,8 +366,8 @@ export function createWorld() {
   /** The device gives up on the request, which may still reach the server later. */
   async function fail(index = 0) {
     const request = requests[index];
-    if (request?.tab.alive === true) {
-      request.reject(new TypeError("Failed to fetch"));
+    if (request !== undefined) {
+      bring(request.tab, () => request.reject(new TypeError("Failed to fetch")));
     }
     await flush();
   }
@@ -343,8 +380,8 @@ export function createWorld() {
 
   async function loseReply(index = 0) {
     const [lost] = replies.splice(index, 1);
-    if (lost?.request.tab.alive === true) {
-      lost.request.reject(new TypeError("Failed to fetch"));
+    if (lost !== undefined) {
+      bring(lost.request.tab, () => lost.request.reject(new TypeError("Failed to fetch")));
     }
     await flush();
   }
@@ -363,7 +400,7 @@ export function createWorld() {
     for (;;) {
       let next: Timer | undefined;
       for (const timer of timers) {
-        if (timer.at <= end && (next === undefined || timer.at < next.at)) {
+        if (!timer.tab.frozen && timer.at <= end && (next === undefined || timer.at < next.at)) {
           next = timer;
         }
       }
@@ -371,11 +408,23 @@ export function createWorld() {
         break;
       }
       timers.delete(next);
-      now = next.at;
+      now = Math.max(now, next.at);
       next.run();
       await flush();
     }
     now = end;
+  }
+
+  /** The tab goes on: its overdue timers and what arrived meanwhile, in either order. */
+  async function thaw(tab: Tab, timersFirst: boolean) {
+    tab.frozen = false;
+    if (timersFirst) {
+      await wait(0);
+    }
+    for (const run of tab.mail.splice(0)) {
+      run();
+      await flush();
+    }
   }
 
   /** What another device does: it saves `body` over the body that the server has now. */
@@ -398,6 +447,7 @@ export function createWorld() {
     settle,
     wait,
     flush,
+    thaw,
   });
 }
 
