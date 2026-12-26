@@ -417,6 +417,19 @@ describe("Japanese conversion", () => {
     expect(world.requests).toHaveLength(1);
   });
 
+  it("holds back a retry to show the server's text until it ends", async () => {
+    const world = createWorld();
+    const { entry } = await openTab(world);
+    await world.writeElsewhere("theirs");
+    entry.comeBack();
+    await world.drop();
+    entry.compose(true);
+    await world.wait(5000);
+    entry.compose(false);
+    await world.settle();
+    expect(entry.state).toMatchObject({ body: "theirs" });
+  });
+
   it("holds back the server's text until it ends", async () => {
     const world = createWorld();
     const { entry } = await openTab(world);

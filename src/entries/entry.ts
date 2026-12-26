@@ -452,10 +452,14 @@ export function openEntry(target: string, deps: Deps): Entry {
       const waiting = afterComposing;
       afterComposing = undefined;
       waiting?.();
-      if (entry !== undefined && entry.refusedBy === undefined && isUnsaved(entry)) {
-        if (cancelTimer === undefined) {
-          schedule(TYPING_PAUSE);
-        }
+      // A timer that ran out during the conversion did nothing.
+      if (entry === undefined || entry.refusedBy !== undefined || cancelTimer !== undefined) {
+        return;
+      }
+      if (isUnsaved(entry)) {
+        schedule(TYPING_PAUSE);
+      } else {
+        catchUp(entry);
       }
     },
     leave() {
