@@ -3,7 +3,7 @@ import { EditorState } from "@codemirror/state";
 import type { StateCommand, TransactionSpec } from "@codemirror/state";
 import fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
-import { diff } from "../../../src/features/editor/diff";
+import { diff } from "../../../lib/diff";
 import {
   formatChange,
   Incoming,

@@ -1,5 +1,5 @@
 import { hc } from "hono/client";
-import type { InferResponseType } from "hono/client";
+import type { InferRequestType, InferResponseType } from "hono/client";
 import type { Api } from "../../worker/index";
 
 const { api } = hc<Api>("/", {
@@ -12,12 +12,7 @@ export type LoadedEntry = InferResponseType<(typeof api.entries)[":date"]["$get"
 export type Refusal = InferResponseType<(typeof api.entries)[":date"]["$put"], 409>;
 export type FoundPage = InferResponseType<typeof api.search.$post, 200>;
 
-export interface Save {
-  body: string;
-  version: string;
-  /** Every version that `body` is known to build on. */
-  replaces: Array<string>;
-}
+export type Save = InferRequestType<(typeof api.entries)[":date"]["$put"]>["json"];
 
 /** Browsers refuse a `keepalive` request with more than 64 KiB. */
 const KEEPALIVE_BYTES = 60 * 1024;

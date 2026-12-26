@@ -1,19 +1,8 @@
 import { createSignal, Match, onSettled, Switch } from "solid-js";
+import { formatShortDay } from "../lib/date";
+import { pathOf } from "./session/routes";
 
 const SLOW_LOAD = 1000;
-
-const monthAndDay = new Intl.DateTimeFormat("en-US", {
-  timeZone: "UTC",
-  month: "short",
-  day: "numeric",
-});
-
-/** A date in the little room of the header, with the year only when it is another one. */
-function shortDay(date: string, today: string | undefined) {
-  const year = date.slice(0, 4);
-  const day = monthAndDay.format(new Date(`${date}T00:00:00Z`));
-  return year === today?.slice(0, 4) ? day : `${day}, ${year}`;
-}
 
 /** Stands where the text will be, while there is none. */
 export function Waiting(props: { failed: boolean }) {
@@ -61,7 +50,7 @@ export function Notice(props: {
         <Match when={props.conflicts.at(-1)}>
           {(day) => (
             <a
-              href={`/${day()}`}
+              href={pathOf(day())}
               onClick={(event) => {
                 if (!event.metaKey && !event.ctrlKey && !event.shiftKey) {
                   event.preventDefault();
@@ -70,7 +59,7 @@ export function Notice(props: {
               }}
             >
               <span>
-                Conflict on <span class="bar-notice-day">{shortDay(day(), props.today)}</span>
+                Conflict on <span class="bar-notice-day">{formatShortDay(day(), props.today)}</span>
                 {props.conflicts.length > 1 ? ` and ${props.conflicts.length - 1} more` : ""}
               </span>
             </a>

@@ -1,4 +1,4 @@
-import { isEntryDate } from "../lib/date";
+import { isEntryDate } from "../../lib/date";
 
 export const pathOf = (date: string) => (date === "today" ? "/" : `/${date}`);
 

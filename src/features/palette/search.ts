@@ -1,3 +1,4 @@
+import { retryDelay } from "../../../lib/retry";
 import type { FoundPage } from "../../entries/api";
 
 export interface Results {
@@ -10,8 +11,6 @@ export interface Results {
 export const NO_SEARCH: Results = { matches: [], more: false, status: "idle" };
 
 const WAIT_WHILE_TYPING = 200;
-const RETRY_AFTER = 1000;
-const RETRY_AT_MOST = 8000;
 
 /** The matches of one text at a time, page by page. */
 export function createSearch(
@@ -33,7 +32,7 @@ export function createSearch(
     request?.abort();
   };
 
-  const ask = async (retryAfter = RETRY_AFTER) => {
+  const ask = async (failures = 0) => {
     request = new AbortController();
     const { signal } = request;
     try {
@@ -46,7 +45,7 @@ export function createSearch(
         return;
       }
       show({ ...results, status: "retrying" });
-      timer = setTimeout(() => void ask(Math.min(retryAfter * 2, RETRY_AT_MOST)), retryAfter);
+      timer = setTimeout(() => void ask(failures + 1), retryDelay(failures + 1));
     }
   };
 

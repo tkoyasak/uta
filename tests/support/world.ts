@@ -1,10 +1,11 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { LoadedEntry, Refusal, Save } from "../../src/entries/api";
+import type { Deps, Locks } from "../../src/entries/deps";
 import { draftsIn } from "../../src/entries/draft";
-import type { DraftStorage, Drafts, Locks } from "../../src/entries/draft";
+import type { DraftStorage, Drafts } from "../../src/entries/draft";
 import { openEntry } from "../../src/entries/entry";
-import type { Deps, Entry } from "../../src/entries/entry";
+import type { Entry } from "../../src/entries/entry";
 import { watchLeftovers } from "../../src/entries/leftovers";
 import { readEntry, saveEntry } from "../../worker/entries";
 

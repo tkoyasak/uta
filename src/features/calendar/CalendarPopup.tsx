@@ -13,14 +13,13 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { createEffect, createSignal, flush, onSettled } from "solid-js";
 import { formatDay } from "../../../lib/date";
+import { retryDelay } from "../../../lib/retry";
 import { loadDates } from "../../entries/api";
 import { monthRange } from "./month";
 import "./calendar.css";
 
 /** Far enough back that the year list never stands between the owner and a day. */
 const EARLIEST = "1900-01-01";
-const RETRY_AFTER = 1000;
-const RETRY_AT_MOST = 8000;
 
 export default function CalendarPopup(props: {
   date: string;
@@ -46,7 +45,7 @@ export default function CalendarPopup(props: {
       const request = new AbortController();
       const { from, to } = monthRange(shown);
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const ask = (retryAfter: number) =>
+      const ask = (failures: number) =>
         loadDates(from, to, request.signal).then(
           (dates) => {
             if (!request.signal.aborted) {
@@ -58,14 +57,11 @@ export default function CalendarPopup(props: {
             if (!request.signal.aborted) {
               setMarked(new Set<string>());
               setFailed(true);
-              timer = setTimeout(
-                () => void ask(Math.min(retryAfter * 2, RETRY_AT_MOST)),
-                retryAfter,
-              );
+              timer = setTimeout(() => void ask(failures + 1), retryDelay(failures + 1));
             }
           },
         );
-      void ask(RETRY_AFTER);
+      void ask(0);
       return () => {
         clearTimeout(timer);
         request.abort();

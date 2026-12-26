@@ -61,6 +61,7 @@ export default defineConfig({
       mayImport(["src/*"], "../lib/*"),
       // The type of the API comes from the Worker.
       mayImport(["src/entries/**"], "../../lib/*", "../../worker/index"),
+      mayImport(["src/session/**"], "../entries/*", "../../lib/*"),
       mayImport(["src/features/**"], "../../entries/*", "../../../lib/*"),
     ],
     options: { typeAware: true, typeCheck: true },

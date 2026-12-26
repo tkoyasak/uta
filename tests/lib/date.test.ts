@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { dateInTokyo, formatDay, isEntryDate } from "../../lib/date";
+import { dateInTokyo, formatDay, formatShortDay, isEntryDate } from "../../lib/date";
 
 describe("a day in Tokyo", () => {
   it("starts at midnight there, not in UTC", () => {
@@ -22,4 +22,9 @@ describe("a day for people to read", () => {
     expect(formatDay("2026-12-26")).toBe("Sat, Dec 26, 2026");
     expect(formatDay("2026-01-01")).toBe("Thu, Jan 1, 2026");
   });
+});
+
+it("names the year of a day in short form only if it is not this one", () => {
+  expect(formatShortDay("2026-01-05", "2026-12-26")).toBe("Jan 5");
+  expect(formatShortDay("2025-01-05", "2026-12-26")).toBe("Jan 5, 2025");
 });

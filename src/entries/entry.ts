@@ -1,6 +1,10 @@
-import type { LoadedEntry, Refusal, Save, loadEntry, saveEntry } from "./api";
+import { retryDelay } from "../../lib/retry";
+import type { LoadedEntry, Refusal, Save } from "./api";
+import { REQUEST_TIMEOUT } from "./deps";
+import type { Deps } from "./deps";
 import { lockName } from "./draft";
-import type { Draft, Drafts, Locks } from "./draft";
+import type { Draft } from "./draft";
+import { isStoredAs, nothingOnTheWay, reached, removeSaved } from "./saved";
 
 export type EntryState =
   | { kind: "loading"; failed: boolean }
@@ -36,57 +40,11 @@ export interface Entry {
   close(): void;
 }
 
-export interface Deps {
-  load: typeof loadEntry;
-  save: typeof saveEntry;
-  drafts: Drafts;
-  locks: Locks;
-  /** Runs `run` after `ms`, unless the returned function is called first. */
-  later(ms: number, run: () => void): () => void;
-  newVersion(): string;
-}
-
 const TYPING_PAUSE = 1000;
 const LATE_AFTER = 30_000;
 const LOCK_WAIT = 3000;
-export const REQUEST_TIMEOUT = 10_000;
-export const retryDelay = (failures: number) => Math.min(1000 * 2 ** (failures - 1), 8000);
-
-const asStored = (body: string) => (body.trim() === "" ? "" : body);
-
-/** Whether the server's `stored` body is what saving `body` leaves there. */
-export const isStoredAs = (stored: string, body: string) => asStored(stored) === asStored(body);
-
-/** Whether the server holds the text of `save`, or held it until somebody built on it. */
-export const reached = (save: Save, refusal: Refusal | undefined) =>
-  refusal === undefined || refusal.builtUpon || isStoredAs(refusal.body, save.body);
 
 const versions = (version: string | null) => (version === null ? [] : [version]);
-
-/** Whether the server's `version` came after every save that `draft` knows of. */
-const isLater = ({ replaces }: Draft, version: string | null) =>
-  version !== null && !replaces.includes(version);
-
-/** Whether no save that `draft` knows of can still replace the server's `version`. */
-const nothingOnTheWay = (draft: Draft, version: string | null) =>
-  (draft.replaces.at(-1) ?? null) === version || isLater(draft, version);
-
-/**
- * Removes the draft of a body that reached the server, which now holds `server`. It stays if the
- * user went back to this body after sending other text, and that text is there or on the way.
- */
-export function removeSaved(
-  drafts: Drafts,
-  date: string,
-  body: string,
-  server: { body: string; version: string },
-) {
-  const draft = drafts.read(date);
-  const isDone = isStoredAs(server.body, body) ? nothingOnTheWay : isLater;
-  if (draft !== undefined && isDone(draft, server.version)) {
-    drafts.remove(date, body);
-  }
-}
 
 interface Opened {
   date: string;

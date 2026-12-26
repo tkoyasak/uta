@@ -1,7 +1,9 @@
+import { retryDelay } from "../../lib/retry";
 import type { Refusal } from "./api";
+import { REQUEST_TIMEOUT } from "./deps";
+import type { Deps } from "./deps";
 import { lockName } from "./draft";
-import { REQUEST_TIMEOUT, reached, removeSaved, retryDelay } from "./entry";
-import type { Deps } from "./entry";
+import { reached, removeSaved } from "./saved";
 
 type Outcome = "done" | "conflict" | "later";
 

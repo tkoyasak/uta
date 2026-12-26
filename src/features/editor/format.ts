@@ -1,4 +1,4 @@
-import type { diff } from "./diff";
+import type { diff } from "../../../lib/diff";
 
 export interface Formatter {
   format: (source: string) => string | undefined;
@@ -8,7 +8,10 @@ export interface Formatter {
 let loading: Promise<Formatter> | undefined;
 
 async function load(): Promise<Formatter> {
-  const [tidy, parts] = await Promise.all([import("@uta/tidy-markdown"), import("./diff")]);
+  const [tidy, parts] = await Promise.all([
+    import("@uta/tidy-markdown"),
+    import("../../../lib/diff"),
+  ]);
   await tidy.default();
   return { format: tidy.format, diff: parts.diff };
 }

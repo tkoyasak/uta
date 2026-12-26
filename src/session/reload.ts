@@ -1,4 +1,4 @@
-import { OUTDATED } from "./entries/api";
+import { OUTDATED } from "../entries/api";
 
 const MARKER = "uta:reloaded";
 /** How long without typing before the page may go. */

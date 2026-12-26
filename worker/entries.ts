@@ -7,6 +7,7 @@ export interface Stored {
 export interface Save {
   body: string;
   version: string;
+  /** Every version that `body` is known to build on. */
   replaces: Array<string>;
 }
 

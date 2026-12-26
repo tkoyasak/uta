@@ -1,7 +1,7 @@
 import { isolateHistory } from "@codemirror/commands";
 import { Annotation, Transaction } from "@codemirror/state";
 import type { EditorState, TransactionSpec } from "@codemirror/state";
-import type { diff as Diff } from "./diff";
+import type { diff as Diff } from "../../../lib/diff";
 
 /** Marks a change that brings in the server's text, which is not the user's edit. */
 export const fromServer = Annotation.define<boolean>();

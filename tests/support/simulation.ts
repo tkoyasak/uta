@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { expect } from "vite-plus/test";
-import { isStoredAs } from "../../src/entries/entry";
 import type { Entry } from "../../src/entries/entry";
+import { isStoredAs } from "../../src/entries/saved";
 import { EARLIER, createWorld } from "./world";
 import type { Device, Tab } from "./world";
 

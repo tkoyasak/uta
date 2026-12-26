@@ -1,6 +1,6 @@
 import { createEffect, createMemo, createSignal, For, onSettled } from "solid-js";
 import { compare } from "./compare";
-import type { presentableDiff } from "./features/editor/diff";
+import type { presentableDiff } from "../../../lib/diff";
 import "./conflict.css";
 
 const ARM_AFTER = 800;
@@ -38,7 +38,7 @@ export function OtherText(props: { own: string; other: string; onUse: () => void
   const [diff, setDiff] = createSignal<{ run: typeof presentableDiff }>();
   onSettled(() => {
     // Without it the text is shown unmarked.
-    import("./features/editor/diff").then(
+    import("../../../lib/diff").then(
       (loaded) => setDiff({ run: loaded.presentableDiff }),
       () => {},
     );

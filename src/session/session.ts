@@ -1,9 +1,10 @@
-import { dateInTokyo } from "../lib/date";
-import { loadEntry, saveEntry } from "./entries/api";
-import { draftsIn } from "./entries/draft";
-import { openEntry } from "./entries/entry";
-import type { Deps, Entry, EntryState } from "./entries/entry";
-import { watchLeftovers } from "./entries/leftovers";
+import { dateInTokyo } from "../../lib/date";
+import { loadEntry, saveEntry } from "../entries/api";
+import type { Deps } from "../entries/deps";
+import { draftsIn } from "../entries/draft";
+import { openEntry } from "../entries/entry";
+import type { Entry, EntryState } from "../entries/entry";
+import { watchLeftovers } from "../entries/leftovers";
 import { dateAt, pathOf } from "./routes";
 
 /** The entry that the page is on. */

@@ -23,15 +23,6 @@ export interface Drafts {
 
 export type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
-/** The part of `navigator.locks` that keeps two users of one draft apart. */
-export interface Locks {
-  request<T>(
-    name: string,
-    options: { mode: "shared" | "exclusive"; ifAvailable?: boolean },
-    held: (lock: object | null) => Promise<T>,
-  ): Promise<T>;
-}
-
 /** An open editor holds this lock shared, and saving a leftover draft takes it exclusively. */
 export const lockName = (date: string) => `${PREFIX}${date}`;
 

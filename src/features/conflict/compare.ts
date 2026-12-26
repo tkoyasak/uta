@@ -1,4 +1,4 @@
-import type { presentableDiff } from "./features/editor/diff";
+import type { presentableDiff } from "../../../lib/diff";
 
 export interface Part {
   text: string;

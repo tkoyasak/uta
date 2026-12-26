@@ -17,8 +17,17 @@ export function isEntryDate(text: string): boolean {
 
 /** A day for people to read, such as "Sat, Dec 26, 2026". */
 export function formatDay(date: string): string {
-  return long.format(new Date(`${date}T00:00:00Z`));
+  return long.format(midnight(date));
 }
+
+/** The same for a narrow place, with the year only if it is not the one of `today`. */
+export function formatShortDay(date: string, today: string | undefined): string {
+  const year = date.slice(0, 4);
+  const day = short.format(midnight(date));
+  return year === today?.slice(0, 4) ? day : `${day}, ${year}`;
+}
+
+const midnight = (date: string) => new Date(`${date}T00:00:00Z`);
 
 const long = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
@@ -27,3 +36,5 @@ const long = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
 });
+
+const short = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
