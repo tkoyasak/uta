@@ -152,3 +152,15 @@
   width: 100%;
   color: var(--accent);
 }
+
+/* Kept in the popup while empty, so that screen readers hear what appears in it. */
+.calendar-status {
+  padding: 0 8px;
+  color: var(--faint);
+  font-size: 13px;
+  text-align: center;
+}
+
+.calendar-status:not(:empty) {
+  padding-block: 6px 2px;
+}

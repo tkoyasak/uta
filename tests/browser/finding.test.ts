@@ -132,6 +132,23 @@ describe("the address", () => {
   }
 });
 
+describe("the calendar without a connection", () => {
+  it("says that the marks could not be loaded, and gets them while it stays open", async () => {
+    await app.write("2026-01-26", "marked");
+    const context = await app.device();
+    let down = true;
+    await context.route("**/api/dates?*", (route) => (down ? route.abort() : route.continue()));
+    const page = await visit(context, app, "/2026-01-26");
+    await page.locator(".calendar-trigger").click();
+    const status = page.locator(".calendar-status");
+    await expect.poll(() => status.textContent()).toBe("Couldn’t load the marks. Trying again…");
+    expect(await page.locator(".has-entry").count()).toBe(0);
+    down = false;
+    await expect.poll(() => page.locator(".has-entry").count()).toBeGreaterThan(0);
+    expect(await status.textContent()).toBe("");
+  });
+});
+
 describe("before the calendar has loaded", () => {
   it("shows the date where its button will be", async () => {
     const context = await app.device({ viewport: { width: 390, height: 844 } });

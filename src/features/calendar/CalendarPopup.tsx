@@ -19,6 +19,8 @@ import "./calendar.css";
 
 /** Far enough back that the year list never stands between the owner and a day. */
 const EARLIEST = "1900-01-01";
+const RETRY_AFTER = 1000;
+const RETRY_AT_MOST = 8000;
 
 export default function CalendarPopup(props: {
   date: string;
@@ -29,29 +31,43 @@ export default function CalendarPopup(props: {
   const [month, setMonth] = createSignal("");
   const [marked, setMarked] = createSignal<ReadonlySet<string>>(new Set<string>());
   const [picked, setPicked] = createSignal(false);
+  const [failed, setFailed] = createSignal(false);
   let trigger: HTMLButtonElement | undefined;
 
   createEffect(
     () => (open() ? month() : undefined),
     (shown) => {
+      setFailed(false);
       if (shown === undefined) {
         return undefined;
       }
       const request = new AbortController();
       const { from, to } = monthRange(shown);
-      loadDates(from, to, request.signal).then(
-        (dates) => {
-          if (!request.signal.aborted) {
-            setMarked(new Set(dates));
-          }
-        },
-        () => {
-          if (!request.signal.aborted) {
-            setMarked(new Set<string>());
-          }
-        },
-      );
-      return () => request.abort();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const ask = (retryAfter: number) =>
+        loadDates(from, to, request.signal).then(
+          (dates) => {
+            if (!request.signal.aborted) {
+              setMarked(new Set(dates));
+              setFailed(false);
+            }
+          },
+          () => {
+            if (!request.signal.aborted) {
+              setMarked(new Set<string>());
+              setFailed(true);
+              timer = setTimeout(
+                () => void ask(Math.min(retryAfter * 2, RETRY_AT_MOST)),
+                retryAfter,
+              );
+            }
+          },
+        );
+      void ask(RETRY_AFTER);
+      return () => {
+        clearTimeout(timer);
+        request.abort();
+      };
     },
   );
 
@@ -139,6 +155,9 @@ export default function CalendarPopup(props: {
         <button type="button" class="calendar-today" onClick={() => pick(props.today)}>
           Today
         </button>
+        <div class="calendar-status" role="status">
+          {failed() ? "Couldn’t load the marks. Trying again…" : ""}
+        </div>
       </PopoverContent>
     </Popover>
   );
