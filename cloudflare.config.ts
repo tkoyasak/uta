@@ -11,7 +11,7 @@ export default defineConfig({
     domains: ["uta.tkoyasak.dev"],
     workersDev: false,
     previewUrls: false,
-    // A placeholder until the owner creates the database. `migrate:local` in package.json names the same id.
-    env: { DB: bindings.d1({ name: "uta", id: "00000000-0000-4000-8000-000000000000" }) },
+    // `migrate:local` in package.json names the same id.
+    env: { DB: bindings.d1({ name: "uta", id: "8bb7fec0-d7eb-4f19-8fef-9e1c92c45362" }) },
   },
 });

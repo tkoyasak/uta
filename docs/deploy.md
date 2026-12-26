@@ -2,31 +2,19 @@
 
 Nothing here runs by itself, and there is no CI. The owner takes or approves every step that writes
 to the Cloudflare account. Checked on 2026-12-26 with `cf` 1.2.0: the commands exist, and the
-build passes `cf deploy --dry-run`. No command was run against the account.
+build passes `cf deploy --dry-run`. Only the database was made in the account.
 
-In the commands, `<id>` is the id of the D1 database.
+In the commands, `<id>` is the id of the D1 database. It stands in `cloudflare.config.ts` and in the
+script `migrate:local` in `package.json`.
 
 ## First deploy
 
-1. Create the database. The answer holds its `uuid`.
+The database `uta` was created on 2026-12-26 in the region APAC, with the table of
+`migrations/0001_entries.sql`.
 
-   ```sh
-   vpx cf d1 create --name uta
-   ```
+1. Run `vpr check`, `vpr test`, `vpr test:browser` and `vpx cf deploy --dry-run`.
 
-2. Put this id in place of `00000000-0000-4000-8000-000000000000`. It stands in
-   `cloudflare.config.ts` and in the script `migrate:local` in `package.json`.
-
-3. Run `vpr check`, `vpr test`, `vpr test:browser` and `vpx cf deploy --dry-run`. Then commit.
-
-4. Create the table. The first command lists what the second one will apply.
-
-   ```sh
-   vpx cf d1 migrations list <id>
-   vpx cf d1 migrations apply <id>
-   ```
-
-5. Deploy.
+2. Deploy.
 
    ```sh
    vpr deploy
@@ -55,7 +43,13 @@ and on the Mac:
 ## Later deploys
 
 `vpr deploy` does not touch the database. Apply a new migration before you deploy the code that
-needs it, and write it so that the running version still works with it.
+needs it, and write it so that the running version still works with it. The first command lists what
+the second one will apply:
+
+```sh
+vpx cf d1 migrations list <id>
+vpx cf d1 migrations apply <id>
+```
 
 ## Roll back
 
