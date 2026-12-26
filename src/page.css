@@ -1,5 +1,11 @@
 :root {
   --column: 44rem;
+  --bar-height: calc(53px + env(safe-area-inset-top));
+}
+
+/* What the header covers, for the browser's own scrolling and for the editor's. */
+html {
+  scroll-padding-top: calc(var(--view-top, 0px) + var(--bar-height));
 }
 
 #root {

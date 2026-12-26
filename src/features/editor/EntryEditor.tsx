@@ -120,6 +120,13 @@ export function EntryEditor(props: EntryEditorProps) {
           keymap.of(keys),
           markdownColors,
           EditorView.lineWrapping,
+          // CodeMirror scrolls the window itself and does not look at `scroll-padding`.
+          EditorView.scrollMargins.of(({ dom }) => ({
+            top:
+              Number.parseFloat(
+                getComputedStyle(dom.ownerDocument.documentElement).scrollPaddingTop,
+              ) || 0,
+          })),
           EditorView.contentAttributes.of({ "aria-label": "Entry" }),
           EditorView.updateListener.of((update) => {
             if (update.transactions.some((tr) => tr.docChanged && !tr.annotation(fromServer))) {
