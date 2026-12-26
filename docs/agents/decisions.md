@@ -66,7 +66,7 @@ On 2026-12-26, on localhost:
   with an empty cache and 229 to 243 ms with a warm one. These are the medians of three sets of 5 runs
   of the production build in headless Chrome, with nothing slowed down. A real connection adds to it.
 - A search over 11,000 entries took 17 to 74 ms at the API (medians of 5 runs for four searches).
-- The property test of saving passed 10,000 runs, 2,000 for each setup.
+- The property test of saving passed 120,000 runs, 24,000 for each setup.
 
 ## Known limits
 
@@ -79,8 +79,13 @@ On 2026-12-26, on localhost:
   requests with `keepalive`. Its draft stays and is saved the next time the app is open.
 - If a leftover cannot be saved for 30 seconds, no message says so. Only a conflict is named.
 - A browser needs Web Locks. Safari has them since version 15.4.
-- If the device's storage does not work, text can be lost when the page closes before it was saved.
-- A save that is sent again after more than 100 newer ones raises an unneeded conflict.
+- If the device's storage does not work, text can be lost: when the page closes before it was saved, or
+  when the user leaves a date that has a conflict. No message says so in the second case.
+- If a reply was lost, the tab was closed and another device went on, the page shows the older text for
+  a moment when it opens. Typing in that moment raises a conflict.
+- A page left open on `/` over midnight that then reloads, as after a deploy, opens the new day. The
+  draft of the day before is still saved.
+- A save that is sent again after more than 1,000 newer ones raises an unneeded conflict.
 - The browser's own search in the page misses the parts of a very long entry that are out of sight,
   because CodeMirror draws only what is near the screen.
 - A long entry opens at its top, with the cursor at its end.

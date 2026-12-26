@@ -44,6 +44,9 @@ when a class with data is neither in the code nor in the config. Only an entry w
 
 ## Check on the devices
 
+Rocket Loader must be off for `tkoyasak.dev` in the Cloudflare dashboard. It rewrites script tags, and
+the page compares its own to notice a new version.
+
 In a private window, `https://uta.tkoyasak.dev` must ask for the login. Then, on the iPhone in Safari
 and on the Mac:
 

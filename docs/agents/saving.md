@@ -10,7 +10,7 @@ its text is known to build on. One SQL statement in `saveEntry` stores the save 
 was never saved, if the stored version is in `replaces`, or if it is this same save again. If no
 row changed, the save is refused, and the answer holds the server's entry.
 
-The row also names the last 100 versions that were stored before its own, in `earlier`. It keeps no
+The row also names the last 1,000 versions that were stored before its own, in `earlier`. It keeps no
 earlier text. With it, a refusal can say `builtUpon`: the refused save had arrived before, and other
 text has replaced it since. That happens when the reply was lost and the user went on writing on
 another device.
