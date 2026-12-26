@@ -170,6 +170,48 @@ describe("a part that is missing because the connection is gone", () => {
   });
 });
 
+describe("a session of Cloudflare Access that ends while the page is open", () => {
+  it("reloads the page, which then logs in, and does so again a month later", async () => {
+    await app.write("2026-06-03", "before");
+    const context = await app.device();
+    await context.clock.install();
+    let ended = false;
+    await context.route(`${app.url}/**`, (route) => {
+      if (route.request().isNavigationRequest()) {
+        // As the login page does by itself while the identity provider still knows the user.
+        ended = false;
+      }
+      return ended
+        ? route.fulfill({ status: 302, headers: { location: "https://login.example/" } })
+        : route.fallback();
+    });
+    const page = await visit(context, app, "/2026-06-03");
+    const loads = countLoads(page);
+    async function typeAfterTheEnd(typed: string) {
+      await page.locator(".calendar-trigger").waitFor();
+      const before = loads.count;
+      ended = true;
+      await page.keyboard.press("ControlOrMeta+End");
+      await page.keyboard.type(typed);
+      await expect
+        .poll(async () => {
+          await runFor(page, 1);
+          return loads.count;
+        })
+        .toBe(before + 1);
+    }
+
+    await typeAfterTheEnd(" first");
+    await expect.poll(() => app.body("2026-06-03")).toBe("before first");
+    await expect.poll(() => text(page)).toBe("before first");
+
+    await page.clock.fastForward(30 * 24 * 60 * 60 * 1000);
+    await typeAfterTheEnd(" second");
+    await expect.poll(() => app.body("2026-06-03")).toBe("before first second");
+    await expect.poll(() => text(page)).toBe("before first second");
+  });
+});
+
 describe("a request that the API no longer accepts", () => {
   it("reloads the page once", async () => {
     const context = await app.device();

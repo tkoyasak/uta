@@ -16,13 +16,16 @@ function reloadedLately() {
 }
 
 /**
- * Whether a reload would bring another page: the server names another script than this page runs.
- * `undefined` if it does not answer, and a reload would leave the browser's error page where the
- * diary was.
+ * Whether a reload would bring another page: the server names another script than this page runs, or
+ * redirects, as Cloudflare Access does once its session has ended. `undefined` if it does not
+ * answer, and a reload would leave the browser's error page where the diary was.
  */
 async function isOutdated(): Promise<boolean | undefined> {
   try {
-    const answer = await fetch("/", { cache: "no-store" });
+    const answer = await fetch("/", { cache: "no-store", redirect: "manual" });
+    if (answer.type === "opaqueredirect") {
+      return true;
+    }
     const own = document.querySelector("script[type=module]")?.getAttribute("src") ?? "";
     return answer.ok ? !(await answer.text()).includes(own) : undefined;
   } catch {

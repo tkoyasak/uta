@@ -2,7 +2,11 @@ import { hc } from "hono/client";
 import type { InferResponseType } from "hono/client";
 import type { Api } from "../../worker/index";
 
-const api = hc<Api>("/").api;
+const { api } = hc<Api>("/", {
+  // Followed, a redirect to a login page on another website fails like a lost connection.
+  fetch: (url: RequestInfo | URL, init?: RequestInit) =>
+    fetch(url, { ...init, redirect: "manual" }),
+});
 
 export type LoadedEntry = InferResponseType<(typeof api.entries)[":date"]["$get"], 200>;
 export type Refusal = InferResponseType<(typeof api.entries)[":date"]["$put"], 409>;
@@ -98,11 +102,15 @@ export async function searchEntries(
 
 const only = (signal: AbortSignal | undefined) => (signal === undefined ? null : { signal });
 
-/** Fired when the API does not accept what this page asks, as after a new version was deployed. */
+/**
+ * Fired when the API does not accept what this page asks, as after a new version was deployed, or
+ * when something in front of it redirects instead, as Cloudflare Access does.
+ */
 export const OUTDATED = "uta:outdated";
 
 function unexpected({ status }: { status: number }) {
-  if (status === 400 || status === 404 || status === 405) {
+  // A redirect that is not followed has the status 0.
+  if (status === 0 || status === 400 || status === 404 || status === 405) {
     globalThis.dispatchEvent(new Event(OUTDATED));
   }
   return new Error(`The server answered ${status}`);
