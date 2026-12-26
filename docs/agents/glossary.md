@@ -10,7 +10,8 @@
 - **Version**: the name of one save, a UUID made by the device. Versions have no order.
 - **Replaces**: the versions that the text of a save is known to build on.
 - **Refusal**: the server's answer 409 to a save. Not every refusal is a conflict.
-- **Refresh**: loading an open date again when the page comes back to the front.
+- **Built upon**: a save that arrived and that other text has replaced since.
+- **Refresh**: loading an open date again when the user comes back to the page.
 - **Leftover**: a draft of a date that no editor has open.
 - **Marked day**: a day with a dot in the calendar, because it has an entry.
 - **Palette**: the dialog that finds commands, dates and entries.

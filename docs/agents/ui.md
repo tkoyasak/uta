@@ -19,6 +19,8 @@ iPhone first.
   edit lists on Enter.
 - Enter inserts a line break and nothing else. CodeMirror's default indents, and deletes white
   space around the cursor, including the full-width space that starts a Japanese paragraph.
+- The editor binds the keys for text of the platform, and undo. CodeMirror's `defaultKeymap` would add
+  keys for code, which take the browser's Back and Forward and move or delete whole lines.
 - Autocorrect, autocapitalize and spellcheck stay off, as CodeMirror sets them. They change or
   mark text that has to be stored as typed.
 - The server's text comes in as the smallest change that splits no character, such as an emoji. It
@@ -34,28 +36,36 @@ Mod-S (Cmd-S on a Mac) formats the body, and so does "Format entry" in the palet
 without a keyboard. The result goes in as separate changes, so that the cursor keeps its place, and
 as one step of undo. Formatting waits for the end of a conversion and gives up after 10 seconds.
 
+Formatting tidies white space, blank lines and tables. It keeps list markers, numbers and every other
+sign as typed, because in a diary they are often words, such as `1986.` at the start of a line. In a
+few cases tidy would still change what the text says. `format` in `packages/tidy-markdown` then
+throws, the text stays as it is, and the header says so.
+
 ## Messages
 
 Nothing shows while saving works [W2]. Everything that goes wrong is said in one of three places:
 
 - Where the text will be, while a date loads: nothing for 1 second, then that it is loading. That
   loading failed is said at once.
-- In the header, one message at a time. Text not saved for 30 seconds comes first, then a failed
-  formatting, then the newest other date with a conflict, as a link. The header keeps its height,
-  so that the line being typed does not move.
+- In the header, one message at a time, in this order: a conflict of the open date, text not saved for
+  30 seconds, a failed formatting, and the newest other date with a conflict, as a link. The header
+  keeps its height, so that the line being typed does not move.
 - In the conflict view.
 
 ## Conflict
 
 The user's text stays in the editor, so they can go on typing and undo still works. The server's
-text shows beside or above it, with the differences marked. The text that is not chosen is
-discarded, so each button sits at its own text. The buttons work only after 0.8 seconds, because
-the view can appear under a finger that is typing.
+text shows beside or above it, with the differences marked, and starts at the first one. The user may
+be writing far below, so the message in the header is a button that brings the choice into sight.
+The text that is not chosen is discarded, so each button sits at its own text. The buttons work only
+after 0.8 seconds, because the view can appear under a finger that is typing.
 
 ## Calendar
 
-- It asks for the marked days of the month in sight. If that fails, it shows no marks and no
-  message.
+- It asks for the marked days of the month in sight. If that fails, it says so and tries again while
+  the popup is open.
+- The header shows the date as a button before the calendar has loaded. A tap on it is remembered and
+  opens the calendar once it is there.
 - Days after today cannot be chosen. The month and the year are native selects, so that any day
   in 30 years is near.
 - The popup gives the focus back to its button a moment after it closes. `pick` therefore moves
@@ -92,10 +102,13 @@ while it pauses or while the key is held down.
 ## Reload after a deploy
 
 An open page can ask for a file that the new version no longer has, or for something that the new
-API answers with 400, 404 or 405. `src/reload.ts` then reloads the page once [C4]:
+API answers with 400, 404 or 405. `src/reload.ts` then reloads the page [C4]:
 
 - after 2 seconds without typing, outside of a conversion, and only if no text would be lost
-- only if the server can be reached, because a part also fails to load without a connection, and
-  a reload would then leave the browser's error page
-- not again until the page and all its parts have worked for 10 seconds. The mark for this is in
-  `sessionStorage`. If the page cannot read that, it never reloads by itself.
+- only if `/` names another script than this page runs, or redirects. A part also fails to load
+  without a connection, and a reload would then leave the browser's error page.
+- not twice within 10 minutes. The time of the last reload is in `sessionStorage`. If the page cannot
+  read that, it never reloads by itself.
+
+An ended session of Cloudflare Access takes the same way: Access answers the API with a redirect, the
+page reloads, and the browser shows the login. The draft is saved after it.

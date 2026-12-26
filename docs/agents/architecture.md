@@ -42,7 +42,8 @@ colors are custom properties in `src/global.css`, for light and dark mode.
   allow this script.
 - The calendar and the palette load after the editor. The formatter loads on its first use.
 - `public/sw.js` removes the Service Worker that an earlier app left on the devices. Without this
-  file they keep opening the page that the earlier app stored.
+  file they keep opening the page that the earlier app stored. `src/old-app.ts` removes the unsent text
+  that this app left in `localStorage`. Delete both files once every device has opened the new app.
 
 ## Local development
 

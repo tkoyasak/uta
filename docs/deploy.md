@@ -8,12 +8,12 @@ In the commands, `<id>` is the id of the D1 database.
 
 ## First deploy
 
-The app that runs now keeps its diary in the Durable Object class `Diary`. The new app does not
-have this class. **By Cloudflare's docs, deploying it as it is fails** with
+The app that runs now keeps its diary in the Durable Object class `Diary`. The new app does not use
+it, but `worker/index.ts` still has an empty class of that name, and `cloudflare.config.ts` declares
+it. **Keep both for the first deploy.** By Cloudflare's docs, a deploy fails with
 [`orphaned_provisioned_namespace`](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/#error-reference)
 when a class with data is neither in the code nor in the config. Only an entry with
-`state: "deleted"` deletes the class, and it does so at once and for good. So the first deploy keeps
-an empty class, and a later one deletes it.
+`state: "deleted"` deletes the class, and it does so at once and for good. A later deploy does that.
 
 1. Create the database. The answer holds its `uuid`.
 
@@ -24,41 +24,19 @@ an empty class, and a later one deletes it.
 2. Put this id in place of `00000000-0000-4000-8000-000000000000`. It stands in
    `cloudflare.config.ts` and in the script `migrate:local` in `package.json`.
 
-3. Keep the old diary. Add the class to `worker/index.ts`:
+3. Run `vpr check`, `vpr test`, `vpr test:browser` and `vpx cf deploy --dry-run`. Then commit.
 
-   ```ts
-   import { DurableObject } from "cloudflare:workers";
+4. The new app deletes the text that the old one could not send and left on a device. To keep such text,
+   open the old app on that device first, with a connection.
 
-   /** Holds the diary of the app before this one until the owner has it deleted. */
-   export class Diary extends DurableObject {}
-   ```
-
-   Declare it under `worker` in `cloudflare.config.ts`, and import `exports` from `cf/config`:
-
-   ```ts
-   exports: { Diary: exports.durableObject({ storage: "sqlite" }) },
-   ```
-
-   `tests/config/entrance.test.ts` loads the config in Node, which has no `cloudflare:workers`. Add
-   this to it, and import `vi` from `vite-plus/test`:
-
-   ```ts
-   vi.mock("cloudflare:workers", () => ({ DurableObject: class {} }));
-   ```
-
-4. Run `vpr check`, `vpr test`, `vpr test:browser` and `vpx cf deploy --dry-run`. Then commit.
-
-5. Open the app that runs now on each device, with a connection, so that it sends its unsent text and
-   clears it. The new app neither reads nor deletes what the old one left on a device.
-
-6. Create the table. The first command lists what the second one will apply.
+5. Create the table. The first command lists what the second one will apply.
 
    ```sh
    vpx cf d1 migrations list <id>
    vpx cf d1 migrations apply <id>
    ```
 
-7. Deploy. This replaces the app that runs now.
+6. Deploy. This replaces the app that runs now.
 
    ```sh
    vpr deploy
@@ -79,8 +57,8 @@ and on the Mac:
 - After 30 seconds in airplane mode, a message says that the text is not saved. With the connection
   back, the message goes away.
 - Text typed just before switching to another app on the iPhone shows on the Mac.
-- With the same date open on both devices, type on one and then on the other. The second one asks
-  which text to keep.
+- Turn on airplane mode on the iPhone, type there, and type into the same date on the Mac. With the
+  connection back, the iPhone asks which text to keep.
 
 ## Delete the old diary
 
@@ -161,5 +139,5 @@ To undo it, run the same command with `--bookmark` and the bookmark from step 3.
   after a change to a class, and the first deploy changes none.
 - The form of the JSON that `cf d1 query` prints for the real database.
 - That the live site answers a missing file in `/assets/` with `index.html`, as `vpr preview` does.
-- How an open page behaves when its login at Access ends. From the code, saves should fail and the
-  draft should stay until the page is loaded again.
+- How an open page behaves when its login at Access ends. A test with a redirect in place of Access
+  passes: the page reloads and keeps the draft.

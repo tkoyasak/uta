@@ -13,6 +13,9 @@ Why Uta is built this way, what was rejected, and what it cannot do. Codes such 
 - **The device names what its save replaces.** A single "last version I saw" is not enough: when a
   reply is lost, the device comes into conflict with its own save. A simulation with late requests,
   lost replies and crashes led to the rules in [saving.md](saving.md).
+- **The server remembers the names of earlier versions,** but no earlier text. Without them, a lost
+  reply followed by writing on another device asked the user to choose between a text and the same
+  text with more in it.
 - **D1, not a Durable Object.** An object keeps other saves out while it works between reading and
   writing an entry. One conditional statement needs no such time.
 - **No ORM.** There is one table, and the statement that matters is SQL in any case.
@@ -35,6 +38,9 @@ Why Uta is built this way, what was rejected, and what it cannot do. Codes such 
   answered with `index.html`, and a lifetime in `_headers` applies to the path, so to that answer
   too (tried with `vpr preview` on 2026-12-26). A device that asks for a file which the running
   version lacks, as after a rollback, would then keep HTML in place of its JavaScript.
+- **Formatting refuses rather than changes a sign.** tidy's default preset renumbers lists and rewrites
+  markers, which in a diary are often words. `Preset::Preserve` keeps most of them, and the wrapper
+  compares what both texts say, for the cases that no option covers.
 
 ## Stack
 
@@ -56,11 +62,11 @@ fast writing and little upkeep.
 
 On 2026-12-26, on localhost:
 
-- The time from opening the page to a typed key in the editor was 208 ms with an empty cache
-  (range 191 to 218 ms) and 219 ms with a warm one (range 197 to 253 ms). This was the production
-  build in headless Chrome, 5 runs, with nothing slowed down. A real connection adds to it.
-- A search over 11,000 entries took 15 to 97 ms at the API (medians).
-- The property test of saving passed 54,000 runs.
+- The time from opening the page to an editor that has the focus and takes typing was 226 to 263 ms
+  with an empty cache and 229 to 243 ms with a warm one. These are the medians of three sets of 5 runs
+  of the production build in headless Chrome, with nothing slowed down. A real connection adds to it.
+- A search over 11,000 entries took 17 to 74 ms at the API (medians of 5 runs for four searches).
+- The property test of saving passed 10,000 runs, 2,000 for each setup.
 
 ## Known limits
 
@@ -72,6 +78,11 @@ On 2026-12-26, on localhost:
 - A save of more than 60 KiB can be cut off when its page closes, because browsers refuse larger
   requests with `keepalive`. Its draft stays and is saved the next time the app is open.
 - If a leftover cannot be saved for 30 seconds, no message says so. Only a conflict is named.
-- A browser without Web Locks saves a leftover only when its date is opened.
+- A browser needs Web Locks. Safari has them since version 15.4.
+- If the device's storage does not work, text can be lost when the page closes before it was saved.
+- A save that is sent again after more than 100 newer ones raises an unneeded conflict.
+- The browser's own search in the page misses the parts of a very long entry that are out of sight,
+  because CodeMirror draws only what is near the screen.
+- A long entry opens at its top, with the cursor at its end.
 - On the free plan, D1 reads 5 million rows a day. A search without a match reads one row for each
   entry, so 11,000 entries allow about 450 of them.

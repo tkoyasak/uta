@@ -10,6 +10,9 @@ A self-hosted application in Access covers the whole hostname `uta.tkoyasak.dev`
 left out. The login is a one-time PIN to the owner's email, and a session lasts 1 month. This
 is set in the Cloudflare dashboard, and no test checks it.
 
+When the session ends under an open page, Access answers the API with a redirect. The page then
+reloads, as [ui.md](ui.md#reload-after-a-deploy) says, and the browser shows the login.
+
 ## No way around Access
 
 `uta.tkoyasak.dev` is the only entry in `domains`, and `workersDev` and `previewUrls` are off.
