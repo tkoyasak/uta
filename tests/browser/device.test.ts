@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
-import { cutOff, startApp, text, visit } from "./app";
+import { cutOff, leaveDraft, startApp, text, visit } from "./app";
 import type { App } from "./app";
 
 let app: App;
@@ -81,6 +81,22 @@ describe("a device with the old app's Service Worker", () => {
     await page.goto(app.url);
     await page.locator(".cm-content").waitFor({ timeout: 20_000 });
     await expect.poll(() => stored(page)).toMatchObject({ caches: [], workers: 0 });
+  });
+});
+
+describe("a device with unsaved text of the old app", () => {
+  it("forgets it, and keeps the drafts of this one", async () => {
+    const context = await app.device();
+    await leaveDraft(context, app, "2026-01-10", "draft");
+    await context.addInitScript(() => {
+      localStorage.setItem("uta:unsent:2026-01-01", "old diary text");
+      localStorage.setItem("uta:unsent:2026-01-02", "old diary text");
+    });
+    await context.route("**/api/**", (route) => route.abort());
+    const page = await context.newPage();
+    await page.goto(app.url);
+    await page.locator(".page-waiting").waitFor({ state: "attached" });
+    expect((await stored(page)).local).toEqual(["uta:draft:2026-01-10"]);
   });
 });
 
