@@ -6,14 +6,17 @@ what the code and the config files don't say. The reasons are in [decisions.md](
 
 ## Layout
 
-`src/` is the page, `worker/` is the server, and `lib/` holds the date rules that both use.
-In `src/`, the files at the top compose the page out of these parts:
+`src/` is the page, `worker/` is the server, and `lib/` holds small helpers that more than one place
+uses, such as the date rules. In `src/`, `App.tsx` and the files beside it compose the page out of
+these parts:
 
 - `src/entries/` is saving on the device: one open date (`entry.ts`), the drafts (`draft.ts`),
   the drafts of other dates (`leftovers.ts`) and the requests (`api.ts`). It knows neither
   Solid nor CodeMirror. `entry.ts` and `leftovers.ts` get the network, the storage, the locks
   and the time as arguments, so that tests can lose replies and end tabs.
-- `src/features/{editor,calendar,palette}/` hold one feature each.
+- `src/session/` follows the address and the life of the page: which entry is open, when it saves and
+  refreshes, and when the page reloads. `view.ts` gives this to Solid as signals.
+- `src/features/{editor,conflict,calendar,palette}/` hold one feature each.
 
 `mayImport` in `vite.config.ts` lets the linter enforce who may import whom:
 
@@ -41,9 +44,6 @@ colors are custom properties in `src/global.css`, for light and dark mode.
   takes that answer once. If you add a Content-Security-Policy with `script-src`, it has to
   allow this script.
 - The calendar and the palette load after the editor. The formatter loads on its first use.
-- `public/sw.js` removes the Service Worker that an earlier app left on the devices. Without this
-  file they keep opening the page that the earlier app stored. `src/old-app.ts` removes the unsent text
-  that this app left in `localStorage`. Delete both files once every device has opened the new app.
 
 ## Local development
 

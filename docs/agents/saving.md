@@ -53,7 +53,7 @@ Three more things are easy to break:
   answer may be older than that save, so the date is loaded again. For the same reason,
   `index.html` asks for nothing early while the device holds any draft.
 
-`src/session.ts` keeps the entry of the address open. It saves when the page is hidden. When the
+`src/session/session.ts` keeps the entry of the address open. It saves when the page is hidden. When the
 page comes back, or its window gets the focus from another one, the entry refreshes as soon as
 nothing is unsaved.
 

@@ -52,6 +52,8 @@ fast writing and little upkeep.
   from it.
 - **Valibot, not ArkType.** ArkType needs a build plugin, and two settings that keep a second copy
   out. Four routes do not earn that.
+- **`@hono/valibot-validator`, not `@hono/standard-validator`.** The second one is for any library with
+  Standard Schema. All schemas here are Valibot's, and it needs one more package.
 - **`useShortcut` of ui-sdk, not TanStack Hotkeys.** ui-sdk brings it anyway, and it saved 12 KB.
 - **`@cloudflare/vitest-plugin`** is the new name of `@cloudflare/vitest-pool-workers`, which gets no
   more updates. With `config: true` it reads `cloudflare.config.ts`.

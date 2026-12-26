@@ -127,13 +127,12 @@ When two requirements conflict, the earlier one wins:
 - P1. The layout is made for the iPhone first and also fits a Mac browser. It
   follows the system's light or dark mode.
 - P2. Cloudflare hosts the app. Every other technology is open to change.
-- P3. The interface is in English, as it is today.
+- P3. The interface is in English.
 
 ## Out of scope
 
 - Opening the app, reading or starting to write without a connection.
 - Merging edits from two devices, and live updates between two that are both open.
-- Entries written before the rebuild. The rebuilt app starts with an empty diary.
 - Images and Markdown export. They may come later, so the design must not rule
   them out.
 - Installing the app on the iPhone home screen. It may come later.

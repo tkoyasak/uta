@@ -2,18 +2,11 @@
 
 Nothing here runs by itself, and there is no CI. The owner takes or approves every step that writes
 to the Cloudflare account. Checked on 2026-12-26 with `cf` 1.2.0: the commands exist, and the
-builds below pass `cf deploy --dry-run`. No command was run against the account.
+build passes `cf deploy --dry-run`. No command was run against the account.
 
 In the commands, `<id>` is the id of the D1 database.
 
 ## First deploy
-
-The app that runs now keeps its diary in the Durable Object class `Diary`. The new app does not use
-it, but `worker/index.ts` still has an empty class of that name, and `cloudflare.config.ts` declares
-it. **Keep both for the first deploy.** By Cloudflare's docs, a deploy fails with
-[`orphaned_provisioned_namespace`](https://developers.cloudflare.com/durable-objects/reference/durable-objects-migrations/#error-reference)
-when a class with data is neither in the code nor in the config. Only an entry with
-`state: "deleted"` deletes the class, and it does so at once and for good. A later deploy does that.
 
 1. Create the database. The answer holds its `uuid`.
 
@@ -26,17 +19,14 @@ when a class with data is neither in the code nor in the config. Only an entry w
 
 3. Run `vpr check`, `vpr test`, `vpr test:browser` and `vpx cf deploy --dry-run`. Then commit.
 
-4. The new app deletes the text that the old one could not send and left on a device. To keep such text,
-   open the old app on that device first, with a connection.
-
-5. Create the table. The first command lists what the second one will apply.
+4. Create the table. The first command lists what the second one will apply.
 
    ```sh
    vpx cf d1 migrations list <id>
    vpx cf d1 migrations apply <id>
    ```
 
-6. Deploy. This replaces the app that runs now.
+5. Deploy.
 
    ```sh
    vpr deploy
@@ -50,7 +40,6 @@ the page compares its own to notice a new version.
 In a private window, `https://uta.tkoyasak.dev` must ask for the login. Then, on the iPhone in Safari
 and on the Mac:
 
-- The new app opens. A device can show the old app first, and then loads the new one by itself.
 - Today can be typed in at once on the Mac, and after one tap on the iPhone.
 - Japanese text stays as converted while you type for a minute, with pauses in the middle of a
   conversion. It is there after a reload.
@@ -62,24 +51,6 @@ and on the Mac:
 - Text typed just before switching to another app on the iPhone shows on the Mac.
 - Turn on airplane mode on the iPhone, type there, and type into the same date on the Mac. With the
   connection back, the iPhone asks which text to keep.
-
-## Delete the old diary
-
-Do this only after the owner has said again that the old diary can go. It cannot be undone, and
-after it no rollback to the old app is possible.
-
-1. If the owner wants a copy, download it first:
-
-   ```sh
-   vpx cf durable-objects export --worker uta --class Diary --name owner -o ~/uta-old.sqlite
-   ```
-
-2. Remove the class `Diary`, its import and the `vi.mock` line. In `cloudflare.config.ts`, change the
-   entry to `exports: { Diary: exports.durableObject({ state: "deleted" }) }`.
-
-3. Run `vpr check` and `vpr test`, and then `vpr deploy`. The output must name `Diary` as deleted.
-
-4. Remove the entry from the config. Then delete this section and "First deploy" from this page.
 
 ## Later deploys
 
@@ -97,8 +68,8 @@ vpx cf workers deployments create --worker uta --strategy percentage \
 ```
 
 [A rollback](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/) changes
-neither the database nor the devices. Cloudflare refuses one that crosses the deletion of a
-class. An open page can miss its files after it, and then reloads by itself.
+neither the database nor the devices. An open page can miss its files after it, and then reloads by
+itself.
 
 ## Download a copy of the diary
 
@@ -137,9 +108,6 @@ To undo it, run the same command with `--bookmark` and the bookmark from step 3.
 
 ## Not verified
 
-- That the first deploy without the class fails is what Cloudflare's docs say. It was not tried.
-- That Cloudflare accepts the rollback from the new app to the old one. The docs refuse it only
-  after a change to a class, and the first deploy changes none.
 - The form of the JSON that `cf d1 query` prints for the real database.
 - That the live site answers a missing file in `/assets/` with `index.html`, as `vpr preview` does.
 - How an open page behaves when its login at Access ends. A test with a redirect in place of Access
