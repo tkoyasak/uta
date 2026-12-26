@@ -1,7 +1,7 @@
 import { useShortcutHint } from "@ui-sdk/solid/shortcuts";
 import { createSignal, Errored, Loading, Show } from "solid-js";
 import type { Element } from "solid-js";
-import { formatDay } from "../shared/date";
+import { formatDay } from "../lib/date";
 import { CalendarPopup } from "./parts";
 import "./header.css";
 

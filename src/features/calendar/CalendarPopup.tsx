@@ -12,7 +12,7 @@ import {
 } from "@ui-sdk/solid/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { createEffect, createSignal, flush, onSettled } from "solid-js";
-import { formatDay } from "../../../shared/date";
+import { formatDay } from "../../../lib/date";
 import { loadDates } from "../../entries/api";
 import { monthRange } from "./month";
 import "./calendar.css";

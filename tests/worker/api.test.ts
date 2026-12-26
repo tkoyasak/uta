@@ -1,6 +1,6 @@
 import { env, exports } from "cloudflare:workers";
 import { describe, expect, it } from "vite-plus/test";
-import { dateInTokyo } from "../../shared/date";
+import { dateInTokyo } from "../../lib/date";
 
 const OWN_PAGE = { "sec-fetch-site": "same-origin" };
 

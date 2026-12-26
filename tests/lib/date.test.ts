@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { dateInTokyo, formatDay, isEntryDate } from "../../shared/date";
+import { dateInTokyo, formatDay, isEntryDate } from "../../lib/date";
 
 describe("a day in Tokyo", () => {
   it("starts at midnight there, not in UTC", () => {

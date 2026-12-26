@@ -3,7 +3,7 @@ import { vValidator } from "@hono/valibot-validator";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import * as v from "valibot";
-import { dateInTokyo, isEntryDate } from "../shared/date";
+import { dateInTokyo, isEntryDate } from "../lib/date";
 import { datesWithEntry, readEntry, saveEntry, searchEntries } from "./entries";
 
 const EntryDate = v.pipe(v.string(), v.check(isEntryDate, "Not a date"));

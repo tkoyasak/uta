@@ -1,4 +1,4 @@
-import { dateInTokyo } from "../shared/date";
+import { dateInTokyo } from "../lib/date";
 import { loadEntry, saveEntry } from "./entries/api";
 import { draftsIn } from "./entries/draft";
 import { openEntry } from "./entries/entry";

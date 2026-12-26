@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { isEntryDate } from "../../shared/date";
+import { isEntryDate } from "../../lib/date";
 
 /** The copy of unsaved text that the device keeps for one date. */
 export interface Draft {

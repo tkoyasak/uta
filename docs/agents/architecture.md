@@ -6,7 +6,7 @@ what the code and the config files don't say. The reasons are in [decisions.md](
 
 ## Layout
 
-`src/` is the page, `worker/` is the server, and `shared/` holds the date rules that both use.
+`src/` is the page, `worker/` is the server, and `lib/` holds the date rules that both use.
 In `src/`, the files at the top compose the page out of these parts:
 
 - `src/entries/` is saving on the device: one open date (`entry.ts`), the drafts (`draft.ts`),
@@ -17,9 +17,9 @@ In `src/`, the files at the top compose the page out of these parts:
 
 `mayImport` in `vite.config.ts` lets the linter enforce who may import whom:
 
-- `shared/` imports nothing outside itself. `worker/` imports from `shared/` only.
-- A feature imports from `src/entries/` and `shared/`, never from another feature. What two
-  features need moves to `src/entries/` or `shared/`, or a file at the top of `src/` passes it in.
+- `lib/` imports nothing outside itself. `worker/` imports from `lib/` only.
+- A feature imports from `src/entries/` and `lib/`, never from another feature. What two
+  features need moves to `src/entries/` or `lib/`, or a file at the top of `src/` passes it in.
 - `src/entries/api.ts` takes the API's type from `worker/index.ts`. Keep it `import type`, or the
   Worker's code ends up in the page.
 

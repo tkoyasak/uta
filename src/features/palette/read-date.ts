@@ -1,5 +1,5 @@
 import { addDays } from "@ui-sdk/core/date";
-import { isEntryDate } from "../../../shared/date";
+import { isEntryDate } from "../../../lib/date";
 
 /** The day that `text` names, if it names one that exists and is not later than `today`. */
 export function readDate(text: string, today: string): string | undefined {

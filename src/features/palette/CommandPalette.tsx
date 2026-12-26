@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@ui-sdk/solid/dialog";
 import { createEffect, createSignal, flush, For, onSettled, Show } from "solid-js";
-import { formatDay } from "../../../shared/date";
+import { formatDay } from "../../../lib/date";
 import { searchEntries } from "../../entries/api";
 import { emphasize } from "./emphasis";
 import { readDate } from "./read-date";

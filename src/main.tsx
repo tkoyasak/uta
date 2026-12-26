@@ -1,7 +1,7 @@
 import { render } from "@solidjs/web";
 import { useShortcut } from "@ui-sdk/solid/shortcuts";
 import { createEffect, createSignal, Errored, flush, Loading, onSettled, Show } from "solid-js";
-import { formatDay } from "../shared/date";
+import { formatDay } from "../lib/date";
 import { OtherText, OwnText } from "./Conflict";
 import { EntryEditor } from "./features/editor/EntryEditor";
 import type { EditorHandle } from "./features/editor/EntryEditor";
