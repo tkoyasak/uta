@@ -6,7 +6,7 @@ export default defineConfig({
   test: {
     projects: [
       {
-        test: { name: "unit", include: ["tests/{shared,entries,features}/**/*.test.ts"] },
+        test: { name: "unit", include: ["tests/{config,shared,entries,features}/**/*.test.ts"] },
       },
       {
         plugins: [
