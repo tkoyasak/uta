@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "wasm": "vpr @uta/tidy-markdown#build",
-    "migrate:local": "cf d1 migrations apply 8bb7fec0-d7eb-4f19-8fef-9e1c92c45362 --local",
+    "migrate:local": "cf d1 migrations apply aa1e0cbd-5e4a-40c3-8da3-bb5cc51bb443 --local",
     "dev": "vpr wasm && vpr migrate:local && vp dev",
     "build": "vpr wasm && vp build",
     "preview": "vp preview",

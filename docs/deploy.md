@@ -9,8 +9,9 @@ script `migrate:local` in `package.json`.
 
 ## First deploy
 
-The database `uta` was created on 2026-12-26 in the region APAC, with the table of
-`migrations/0001_entries.sql`.
+The database `uta` was created on 2026-12-26, with the table of `migrations/0001_entries.sql`. It
+runs in Osaka. To create one again, leave out `--primary-location-hint`: with `apac` it ran in
+Singapore.
 
 1. Run `vpr check`, `vpr test`, `vpr test:browser` and `vpx cf deploy --dry-run`.
 
