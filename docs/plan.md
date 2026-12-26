@@ -175,31 +175,38 @@ part is missing after a deploy, `vite:preloadError` triggers the reload of C4.
   gets no more updates. With `config: true` it reads `cloudflare.config.ts`. Under `vp test` it
   works only with a single copy of Vitest, so keep the `overrides` for `vite` and `vitest` in
   `pnpm-workspace.yaml`. With two copies, it fails with "failed to find the current suite".
+  `vitest.config.ts` holds the test settings, apart from the app's `vite.config.ts`.
 
 ## Order
 
+The app is written from scratch. The code before it is deleted in the first stage and is not a
+model for the new one. `packages/tidy-markdown` stays, because it only builds a library.
+
 Every stage ends with `vpr check`, `vpr test` and `vpr build` passing.
 
-1. **Table and API.** The migration, the SQL and the four routes. Tests run the Worker with a
-   local D1: a stale save, a repeated save, a deletion, a later date, a request from another
-   website, and search with 11,000 rows [Z1, Z2].
-2. **The entry on the device.** `src/entries/` without a page. A property test loses and delays
-   requests, loses replies, ends tabs and uses two devices. It must fail when any one of the
-   rules under "Saving" is taken out.
-3. **Page and editor.** Solid, the two paths, typing, undo, conversion, the messages and the
-   conflict view. A browser test covers them.
-4. **Calendar, palette and formatting.** Loaded after the editor.
-5. **Clean up.** Remove Yjs, the Durable Object's code, the Service Worker, React and ArkType.
-   Rewrite `docs/agents/`, `AGENTS.md` and the glossary, and delete this page.
-6. **Deploy, with the owner.** Create the D1 database, apply the migration, deploy, and try
+1. **Base, table and API.** Delete the old app. Set up the tools, the migration, the SQL and the
+   four routes. Tests run the Worker with a local D1: a stale save, a repeated save, a deletion, a
+   later date, a request from another website, and search with 11,000 rows [Z1, Z2].
+2. **Three parts that do not depend on each other.**
+   - The entry on the device: `src/entries/` without a page. A property test loses and delays
+     requests, loses replies, ends tabs and uses two devices. It must fail when any one of the
+     rules under "Saving" is taken out.
+   - The editor: CodeMirror, undo, conversion, bringing in the server's body, and formatting.
+   - Finding: the calendar and the palette.
+3. **The page.** The two paths, the messages, the conflict view, and loading the calendar and the
+   palette after the editor. Browser tests cover typing, conversion, lost connections, conflicts,
+   and everything from the keyboard.
+4. **Review and docs.** Someone who did not write the code tries to break it. Then rewrite
+   `docs/agents/`, `AGENTS.md` and the glossary, and delete this page.
+5. **Deploy, with the owner.** Create the D1 database, apply the migration, deploy, and try
    Japanese input on the iPhone. Delete the old Durable Object with its diary only after the
    owner confirms it again.
 
 ## Risks
 
-- **A device may keep the old app.** Its Service Worker answers with the page that it stored, and
-  removing `sw.js` does not remove it. If the current version was ever deployed, the new one has
-  to serve a `/sw.js` that deletes the caches and unregisters itself.
+- **Devices keep the old app.** It is deployed at `uta.tkoyasak.dev` with a Service Worker, which
+  answers with the page that it stored when the network is slow. Removing `sw.js` does not remove
+  it, so the new app serves a `/sw.js` that deletes the caches and unregisters itself.
 - **ui-sdk is a beta** with 23 releases in 90 days. Pin the exact version.
 - **Not checked yet:** Safari on an iPhone, lint rules for Solid 2 in oxlint, and whether
   `cf deploy` removes a Durable Object class or needs an extra step.
