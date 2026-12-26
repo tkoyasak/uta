@@ -44,6 +44,10 @@ export function createView() {
       const state = loaded();
       return state?.kind === "open" && state.late;
     },
+    conflict() {
+      const state = loaded();
+      return state?.kind === "conflict" ? state : undefined;
+    },
     /** Other dates whose draft is a conflict. */
     conflicts: () => conflicts().filter((day) => day !== date()),
     /** Goes to `day`. Whether that opens another entry. */

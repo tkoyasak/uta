@@ -1,0 +1,74 @@
+import { createMemo, createSignal, For, onSettled } from "solid-js";
+import { compare } from "./compare";
+import type { presentableDiff } from "./features/editor/diff";
+import "./conflict.css";
+
+const ARM_AFTER = 800;
+
+/** A side's heading and the button that keeps it. */
+function Side(props: { id: string; title: string; choose: string; onChoose: () => void }) {
+  const [armed, setArmed] = createSignal(false);
+  // The conflict can appear while the writer types: a button must not take a tap meant for the text.
+  onSettled(() => {
+    const timer = setTimeout(() => setArmed(true), ARM_AFTER);
+    return () => clearTimeout(timer);
+  });
+  return (
+    <div class="conflict-head">
+      <h2 id={props.id}>{props.title}</h2>
+      <button
+        type="button"
+        class="conflict-choice"
+        disabled={!armed()}
+        onClick={() => props.onChoose()}
+      >
+        {props.choose}
+      </button>
+    </div>
+  );
+}
+
+/** Heads the editor, which holds the writer's text. */
+export function OwnText(props: { onKeep: () => void }) {
+  return <Side id="conflict-own" title="Your text" choose="Keep my text" onChoose={props.onKeep} />;
+}
+
+/** Says what happened, and shows the server's text with what differs from the writer's marked. */
+export function OtherText(props: { own: string; other: string; onUse: () => void }) {
+  const [diff, setDiff] = createSignal<{ run: typeof presentableDiff }>();
+  onSettled(() => {
+    // Without it the text is shown unmarked.
+    import("./features/editor/diff").then(
+      (loaded) => setDiff({ run: loaded.presentableDiff }),
+      () => {},
+    );
+  });
+  const parts = createMemo(() => {
+    const run = diff()?.run;
+    return run === undefined
+      ? [{ text: props.other, differs: false }]
+      : compare(run, props.own, props.other);
+  });
+
+  return (
+    <>
+      <p class="conflict-note" role="alert">
+        This day was changed elsewhere, so your text is not being saved. Keep one of the two. The
+        other is discarded.
+      </p>
+      <section class="conflict-other" aria-labelledby="conflict-other">
+        <Side
+          id="conflict-other"
+          title="The other text"
+          choose="Use the other text"
+          onChoose={props.onUse}
+        />
+        <div class="conflict-text" tabindex="0">
+          <For each={parts()} keyed={false}>
+            {(part) => <span class={{ "conflict-differs": part().differs }}>{part().text}</span>}
+          </For>
+        </div>
+      </section>
+    </>
+  );
+}

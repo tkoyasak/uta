@@ -1,0 +1,104 @@
+.conflict-note {
+  margin: 0;
+  text-wrap: pretty;
+  padding: 10px 16px;
+  background: var(--selected);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.conflict-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 6px 12px 6px 16px;
+}
+
+.conflict-head h2 {
+  margin: 0;
+  color: var(--faint);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.conflict-choice {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  cursor: pointer;
+}
+
+.conflict-choice:hover:not(:disabled) {
+  background: var(--selected);
+}
+
+.conflict-choice:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.conflict-other {
+  border-bottom: 1px solid var(--line);
+}
+
+.conflict-text {
+  max-height: 28dvh;
+  overflow: auto;
+  /* As the editor's, so that the two texts start on one line. */
+  padding: 12px 16px;
+  color: var(--faint);
+  font-size: 1.0625rem;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.conflict-differs {
+  background: var(--selected);
+  color: var(--ink);
+}
+
+/* Where only the writer's text has something. */
+.conflict-differs:empty {
+  margin: 0 1px;
+  border-left: 2px solid var(--accent);
+}
+
+/* The writer's text on the left, the other one beside it. */
+@media (min-width: 900px) {
+  #root:has(.page-conflict) > .bar {
+    max-width: 72rem;
+  }
+
+  .page.page-conflict {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "note note"
+      "own other";
+    max-width: 72rem;
+  }
+
+  .page-conflict .conflict-note {
+    grid-area: note;
+  }
+
+  .page-conflict .page-text {
+    grid-area: own;
+  }
+
+  .page-conflict .conflict-other {
+    grid-area: other;
+    border-bottom: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .page-conflict .conflict-text {
+    max-height: none;
+  }
+}

@@ -11,8 +11,10 @@ import {
   Show,
 } from "solid-js";
 import { formatDay } from "../shared/date";
+import { OtherText, OwnText } from "./Conflict";
 import { EntryEditor } from "./features/editor/EntryEditor";
 import type { EditorHandle } from "./features/editor/EntryEditor";
+import { createFormatting } from "./formatting";
 import { Header } from "./Header";
 import { Notice, Waiting } from "./Notices";
 import { createView } from "./view";
@@ -22,8 +24,6 @@ import "./page.css";
 
 const CommandPalette = lazy(() => import("./features/palette/CommandPalette"));
 
-const FORMAT_NOTICE = 6000;
-
 function setTitle(day: string | undefined) {
   document.title = day === undefined ? "Uta" : `${formatDay(day)} · Uta`;
 }
@@ -32,19 +32,12 @@ function App() {
   const view = createView();
   const [paletteOpen, setPaletteOpen] = createSignal(false);
   const [partsWanted, setPartsWanted] = createSignal(false);
-  const [formatFailed, setFormatFailed] = createSignal(false);
   // Set once it exists, and never drawn.
   const page: { editor?: EditorHandle } = {};
 
-  createEffect(view.date, setTitle);
-  createEffect(formatFailed, (failed) => {
-    if (!failed) {
-      return undefined;
-    }
-    const timer = setTimeout(() => setFormatFailed(false), FORMAT_NOTICE);
-    return () => clearTimeout(timer);
-  });
+  const formatting = createFormatting(() => page.editor);
 
+  createEffect(view.date, setTitle);
   function ready(handle: EditorHandle) {
     page.editor = handle;
     // Not over a popup that the user opened while the entry was loading.
@@ -60,16 +53,6 @@ function App() {
     }
   }
 
-  async function formatEntry() {
-    try {
-      await page.editor?.format();
-      setFormatFailed(false);
-    } catch {
-      setFormatFailed(true);
-    }
-  }
-  const format = () => void formatEntry();
-
   const openPalette = () => {
     if (view.today() !== undefined) {
       setPaletteOpen(true);
@@ -78,8 +61,14 @@ function App() {
     }
   };
   useShortcut("mod+k", openPalette);
-  useShortcut("mod+s", format);
+  useShortcut("mod+s", formatting.run);
   onSettled(followViewport);
+
+  /** Ends the conflict of the open date. */
+  function settle(choice: "replaceServer" | "loadServer") {
+    view.opened()?.[choice]();
+    page.editor?.focus();
+  }
 
   const commands = [
     { label: "Go to today", run: () => pick(view.today() ?? "") },
@@ -88,7 +77,7 @@ function App() {
       shortcut: "mod+s",
       run() {
         page.editor?.focus();
-        format();
+        formatting.run();
       },
     },
   ];
@@ -104,17 +93,29 @@ function App() {
       >
         <Notice
           late={view.late()}
-          formatFailed={formatFailed()}
+          formatFailed={formatting.failed()}
           conflicts={view.conflicts()}
           today={view.today()}
           onPick={pick}
         />
       </Header>
-      <main class="page">
+      <main class={["page", { "page-conflict": view.conflict() !== undefined }]}>
         <Show when={view.opened() === undefined}>
           <Waiting failed={view.loadFailed()} />
         </Show>
+        <Show when={view.conflict()}>
+          {(conflict) => (
+            <OtherText
+              own={conflict().body}
+              other={conflict().serverBody}
+              onUse={() => settle("loadServer")}
+            />
+          )}
+        </Show>
         <div class="page-text">
+          <Show when={view.conflict()}>
+            <OwnText onKeep={() => settle("replaceServer")} />
+          </Show>
           <Show when={view.opened()} keyed>
             {(entry) => (
               <EntryEditor
