@@ -53,6 +53,7 @@ export default defineConfig({
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
+      "typescript/no-deprecated": "error",
       // It knows React's `className`, not Solid's `class`.
       "react/no-unknown-property": "off",
       // Valibot recommends `v`, and cf/config takes the Worker's entry whole.
