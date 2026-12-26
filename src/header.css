@@ -89,10 +89,21 @@
 }
 
 /* The whole height is the target. */
-.bar-notice a {
+.bar-notice a,
+.bar-notice button {
   display: grid;
   place-content: center;
   min-height: 44px;
   color: inherit;
+  text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.bar-notice button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-wrap: inherit;
+  cursor: pointer;
 }

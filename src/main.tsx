@@ -19,6 +19,13 @@ function setTitle(day: string | undefined) {
   document.title = day === undefined ? "Uta" : `${formatDay(day)} · Uta`;
 }
 
+/** Brings the choice between the two texts into sight. */
+function showConflict() {
+  // The focus leaves the editor, which closes the keyboard that could cover the choice.
+  document.querySelector<HTMLElement>(".conflict-note")?.focus({ preventScroll: true });
+  scrollTo({ top: 0 });
+}
+
 function App() {
   const view = createView();
   const [paletteOpen, setPaletteOpen] = createSignal(false);
@@ -85,6 +92,8 @@ function App() {
         onSearch={openPalette}
       >
         <Notice
+          conflict={view.conflict() !== undefined}
+          onShowConflict={showConflict}
           late={view.late()}
           formatFailed={formatting.failed()}
           conflicts={view.conflicts()}

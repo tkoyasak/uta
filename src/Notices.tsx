@@ -34,6 +34,9 @@ export function Waiting(props: { failed: boolean }) {
  * element stays, so that screen readers hear what appears in it.
  */
 export function Notice(props: {
+  /** Whether the open date has a conflict. */
+  conflict: boolean;
+  onShowConflict: () => void;
   late: boolean;
   formatFailed: boolean;
   /** Other dates that have a conflict, oldest first. */
@@ -44,6 +47,11 @@ export function Notice(props: {
   return (
     <div class="bar-notice" role="status">
       <Switch>
+        <Match when={props.conflict}>
+          <button type="button" onClick={() => props.onShowConflict()}>
+            <span>Not saved: changed elsewhere</span>
+          </button>
+        </Match>
         <Match when={props.late}>
           <span>Not saved yet. Trying again…</span>
         </Match>

@@ -52,7 +52,7 @@ export function OtherText(props: { own: string; other: string; onUse: () => void
 
   return (
     <>
-      <p class="conflict-note" role="alert">
+      <p class="conflict-note" role="alert" tabindex="-1">
         This day was changed elsewhere, so your text is not being saved. Keep one of the two. The
         other is discarded.
       </p>

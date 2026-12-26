@@ -1,4 +1,4 @@
-import type { BrowserContext, Page } from "playwright-core";
+import type { BrowserContext, Locator, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { comeBack, loseReply, notice, startApp, text, visit } from "./app";
 import type { App } from "./app";
@@ -9,6 +9,13 @@ beforeAll(async () => {
 });
 afterEach(() => app.closeDevices());
 afterAll(() => app.stop());
+
+/** Whether all of `part` is in the window. */
+const inSight = (part: Locator) =>
+  part.evaluate((element) => {
+    const { top, bottom } = element.getBoundingClientRect();
+    return top >= 0 && bottom <= innerHeight;
+  });
 
 const drafts = (page: Page) =>
   page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("uta:draft:")));
@@ -47,6 +54,26 @@ describe("a conflict", () => {
     expect(await keep.isDisabled()).toBe(true);
     await page.clock.runFor(1000);
     await expect.poll(() => keep.isDisabled()).toBe(false);
+  });
+
+  it("is told in the header of a long entry, without moving the text, and leads to the choice", async () => {
+    const context = await app.device({ viewport: { width: 390, height: 700 } });
+    const long = Array.from({ length: 60 }, (_, line) => `line ${line}`).join("\n");
+    await app.write("2026-02-10", long);
+    const page = await visit(context, app, "/2026-02-10");
+    await app.write("2026-02-10", "theirs");
+    await page.keyboard.type(" mine");
+    const warning = notice(page).getByRole("button", { name: "Not saved: changed elsewhere" });
+    await warning.waitFor();
+    const last = page.locator(".cm-line").last();
+    const place = await last.boundingBox();
+    await page.keyboard.type("!");
+    expect((await last.boundingBox())?.y).toBe(place?.y);
+    const keep = page.getByRole("button", { name: "Keep my text" });
+    expect(await inSight(keep)).toBe(false);
+    await warning.click();
+    await expect.poll(() => inSight(keep)).toBe(true);
+    expect(await inSight(page.getByRole("button", { name: "Use the other text" }))).toBe(true);
   });
 
   it("saves the writer's text when told to keep it, and their typing can still be undone", async () => {
@@ -92,7 +119,6 @@ describe("a conflict", () => {
     const page = await visit(context, app, "/2026-02-06");
     await page.getByRole("alert").waitFor();
     expect(await text(page)).toBe("base mine");
-    expect(await notice(page).textContent()).toBe("");
   });
 });
 
