@@ -85,30 +85,25 @@ describe("a device with the old app's Service Worker", () => {
 });
 
 /** A device whose browser lacks `what`, or refuses it. */
-async function without(what: "storage" | "refused storage" | "locks"): Promise<BrowserContext> {
+async function without(what: "storage" | "refused storage"): Promise<BrowserContext> {
   const context = await app.device();
   await context.addInitScript((missing) => {
-    if (missing === "locks") {
-      Reflect.deleteProperty(Navigator.prototype, "locks");
-    } else {
-      Object.defineProperty(window, "localStorage", {
-        get() {
-          if (missing === "refused storage") {
-            throw new DOMException("Denied", "SecurityError");
-          }
-          return undefined;
-        },
-      });
-    }
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        if (missing === "refused storage") {
+          throw new DOMException("Denied", "SecurityError");
+        }
+        return undefined;
+      },
+    });
   }, what);
   return context;
 }
 
-describe("a browser that lacks part of what drafts need", () => {
+describe("a browser without storage for drafts", () => {
   for (const [name, what, date] of [
     ["no storage", "storage", "2026-01-07"],
     ["storage that throws", "refused storage", "2026-01-08"],
-    ["no Web Locks", "locks", "2026-01-09"],
   ] as const) {
     it(`still edits and saves with ${name}`, async () => {
       await app.write(date, "base");

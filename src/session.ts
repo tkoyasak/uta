@@ -1,7 +1,6 @@
 import { dateInTokyo } from "../shared/date";
 import { loadEntry, saveEntry } from "./entries/api";
 import { draftsIn } from "./entries/draft";
-import type { Locks } from "./entries/draft";
 import { openEntry } from "./entries/entry";
 import type { Deps, Entry, EntryState } from "./entries/entry";
 import { watchLeftovers } from "./entries/leftovers";
@@ -15,18 +14,11 @@ export interface Shown {
   state: EntryState;
 }
 
-const locks: Locks =
-  "locks" in navigator
-    ? { request: (name, options, held) => navigator.locks.request(name, options, held) }
-    : // Nothing can then tell whether another tab has a date open, so its draft waits for the page
-      // that opens the date.
-      { request: (_name, { mode }, held) => held(mode === "shared" ? {} : null) };
-
 const device: Deps = {
   load: loadEntry,
   save: saveEntry,
   drafts: draftsIn(() => localStorage),
-  locks,
+  locks: navigator.locks,
   later(ms, run) {
     const timer = setTimeout(run, ms);
     return () => clearTimeout(timer);
