@@ -1,6 +1,7 @@
 /**
- * Keeps `--view-top` at the top of the part of the page that is in sight. Safari leaves a sticky bar
- * at the top of the page, which the on-screen keyboard can push out of sight.
+ * Keeps `--view-top` at the top of the part of the page that is in sight. Safari before 27.3 does not
+ * know `interactive-widget` in index.html: its keyboard can push a sticky bar out of sight. The bar
+ * comes back a moment late there, and moves while the page scrolls.
  */
 export function followViewport() {
   const viewport = window.visualViewport;

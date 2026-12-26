@@ -89,9 +89,12 @@ after 0.8 seconds, because the view can appear under a finger that is typing.
 - Safari opens the keyboard only for a focus that moves during the tap. `openPalette` therefore
   calls `flush()`, and the palette loads right after the editor, before anyone taps.
 - Text in an input or a select is 16px or more, or Safari zooms in.
-- The keyboard can push a sticky header out of sight. `src/viewport.ts` keeps `--view-top` at the
-  top of the part in sight. `scroll-padding-top` holds what the header covers, and the editor
-  reads it from there, because CodeMirror scrolls by itself.
+- `interactive-widget=resizes-content` in `index.html` makes the page shorter while the keyboard is
+  open, so that the sticky header stays in place. Safari knows it since
+  [27.3](https://webkit.org/blog/18661/webkit-features-for-safari-27-3/). For older versions,
+  `src/viewport.ts` moves the header after the visible part, which shows as a jump while scrolling.
+- `scroll-padding-top` holds what the header covers, and the editor reads it from there, because
+  CodeMirror scrolls by itself.
 
 ## Keys
 
