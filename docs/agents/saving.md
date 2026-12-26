@@ -23,7 +23,8 @@ another device.
 
 ## The entry on the device
 
-`src/entries/entry.ts` holds one open date. These rules keep its text safe. Each one has a test
+`src/entries/entry.ts` holds one open date, and `saved.ts` says when its text has reached the server.
+These rules keep its text safe. Each one has a test
 that fails without it:
 
 1. The draft is written on every change. It is written again with the new version in `replaces`

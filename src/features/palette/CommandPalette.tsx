@@ -21,7 +21,7 @@ import { createSearch, NO_SEARCH } from "./search";
 import type { Results } from "./search";
 import "./palette.css";
 
-export interface Command {
+interface PaletteCommand {
   label: string;
   shortcut?: string;
   run(): void;
@@ -31,7 +31,7 @@ export default function CommandPalette(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   today: string;
-  commands: Array<Command>;
+  commands: Array<PaletteCommand>;
   onPick: (date: string) => void;
 }) {
   const [typed, setTyped] = createSignal("");

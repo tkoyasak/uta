@@ -11,9 +11,10 @@ uses, such as the date rules. In `src/`, `App.tsx` and the files beside it compo
 these parts:
 
 - `src/entries/` is saving on the device: one open date (`entry.ts`), the drafts (`draft.ts`),
-  the drafts of other dates (`leftovers.ts`) and the requests (`api.ts`). It knows neither
+  the drafts of other dates (`leftovers.ts`), what counts as saved (`saved.ts`) and the requests
+  (`api.ts`). It knows neither
   Solid nor CodeMirror. `entry.ts` and `leftovers.ts` get the network, the storage, the locks
-  and the time as arguments, so that tests can lose replies and end tabs.
+  and the time as arguments (`deps.ts`), so that tests can lose replies and end tabs.
 - `src/session/` follows the address and the life of the page: which entry is open, when it saves and
   refreshes, and when the page reloads. `view.ts` gives this to Solid as signals.
 - `src/features/{editor,conflict,calendar,palette}/` hold one feature each.
