@@ -14,6 +14,38 @@ async function conflicting(world: World, mine = "mine", theirs = "theirs") {
   return opened;
 }
 
+/** A page whose text "mine" is stored, without knowing it, and "mine, theirs" on top of that. */
+async function builtUpon(world: World) {
+  const opened = await openTab(world);
+  opened.entry.edit("mine");
+  await world.wait(1000);
+  await world.deliver();
+  await world.loseReply();
+  await world.writeElsewhere("mine, theirs");
+  return opened;
+}
+
+/** The first tab has saved "a", the second one "ab" on top and then undone the "b". */
+async function undoneInSecond(world: World) {
+  const { tab, entry: first, device } = await openTab(world);
+  first.edit("a");
+  await world.wait(1000);
+  await world.deliver();
+  await world.loseReply();
+  const crashing = device.tab();
+  const second = crashing.open(TODAY);
+  await world.deliver();
+  await world.reply();
+  second.edit("ab");
+  second.leave();
+  await world.deliver();
+  await world.loseReply();
+  second.edit("a");
+  first.comeBack();
+  crashing.kill();
+  return { tab, first, device };
+}
+
 describe("loading", () => {
   it("shows the server's today, whatever day the device thinks it is", async () => {
     const world = createWorld();
@@ -663,6 +695,107 @@ describe("a draft of an earlier page", () => {
   });
 });
 
+describe("text that another device built on after the reply to its save was lost", () => {
+  it("gives way to what the other device made of it", async () => {
+    const world = createWorld();
+    const { tab, entry } = await builtUpon(world);
+    entry.comeBack();
+    await world.settle();
+    expect(entry.state).toMatchObject({ kind: "open", body: "mine, theirs", late: false });
+    expect(draftOf(tab)).toBeUndefined();
+    entry.edit("mine, theirs, mine");
+    await pause(world);
+    expect(await world.body(TODAY)).toBe("mine, theirs, mine");
+  });
+
+  it("gives way after a reload", async () => {
+    const world = createWorld();
+    const { tab, device } = await builtUpon(world);
+    tab.kill();
+    const { entry } = await openTab(world, TODAY, device);
+    expect(entry.state).toMatchObject({ kind: "open", body: "mine, theirs" });
+    expect(device.drafts.read(TODAY)).toBeUndefined();
+  });
+
+  it("gives way after a reload if typing on was undone before it was sent", async () => {
+    const world = createWorld();
+    const { tab, entry: before, device } = await builtUpon(world);
+    before.edit("mine, more");
+    before.edit("mine");
+    tab.kill();
+    const { entry } = await openTab(world, TODAY, device);
+    expect(entry.state).toMatchObject({ kind: "open", body: "mine, theirs" });
+  });
+
+  it("gives way if the other device took it back", async () => {
+    const world = createWorld();
+    const { entry } = await builtUpon(world);
+    await world.writeElsewhere("");
+    entry.comeBack();
+    await world.settle();
+    expect(entry.state).toMatchObject({ kind: "open", body: "" });
+  });
+
+  it("gives way after a reload if it was chosen in a conflict", async () => {
+    const world = createWorld();
+    const { tab, entry: before, device } = await conflicting(world);
+    before.replaceServer();
+    await world.deliver();
+    tab.kill();
+    await world.writeElsewhere("mine, theirs");
+    const { entry } = await openTab(world, TODAY, device);
+    expect(entry.state).toMatchObject({ kind: "open", body: "mine, theirs" });
+  });
+
+  it("gives way once a conversion ends", async () => {
+    const world = createWorld();
+    const { entry } = await builtUpon(world);
+    entry.comeBack();
+    entry.compose(true);
+    await world.settle();
+    expect(entry.state).toMatchObject({ body: "mine" });
+    entry.compose(false);
+    expect(entry.state).toMatchObject({ kind: "open", body: "mine, theirs" });
+  });
+
+  it("gives way when its date is left", async () => {
+    const world = createWorld();
+    const { tab, entry } = await builtUpon(world);
+    entry.close();
+    await world.settle();
+    expect(draftOf(tab)).toBeUndefined();
+    expect(await world.body(TODAY)).toBe("mine, theirs");
+  });
+
+  it("is a conflict if the user typed on", async () => {
+    const world = createWorld();
+    const { entry } = await builtUpon(world);
+    entry.edit("mine, more");
+    await pause(world);
+    expect(entry.state).toMatchObject({ kind: "conflict", serverBody: "mine, theirs" });
+  });
+
+  it("is a conflict if the user typed on while the answer was on the way", async () => {
+    const world = createWorld();
+    const { entry } = await builtUpon(world);
+    entry.comeBack();
+    entry.edit("mine, more");
+    await pause(world);
+    expect(entry.state).toMatchObject({ kind: "conflict", serverBody: "mine, theirs" });
+  });
+
+  it("is a conflict if the other device saved more often than the server remembers", async () => {
+    const world = createWorld();
+    const { entry } = await builtUpon(world);
+    for (let save = 0; save < 100; save++) {
+      await world.writeElsewhere(`mine, theirs ${save}`);
+    }
+    entry.comeBack();
+    await world.settle();
+    expect(entry.state).toMatchObject({ kind: "conflict", serverBody: "mine, theirs 99" });
+  });
+});
+
 describe("leaving the date", () => {
   it("saves at once, and nothing fires later", async () => {
     const world = createWorld();
@@ -748,6 +881,25 @@ describe("two tabs on one date", () => {
     await world.reply();
     expect(second.state).toMatchObject({ kind: "open", body: "a", kept: true });
     expect(device.drafts.read(TODAY)).toMatchObject({ body: "a" });
+  });
+
+  it("keep the undo of one that crashes when the other learns that its text was built on", async () => {
+    const world = createWorld();
+    const { tab, first, device } = await undoneInSecond(world);
+    await world.settle();
+    expect(first.state).toMatchObject({ kind: "open", body: "ab" });
+    tab.kill();
+    const { entry } = await openTab(world, TODAY, device);
+    expect(entry.state).toMatchObject({ kind: "open", body: "a" });
+  });
+
+  it("ask about an undo that crashed if another device built on the undone text", async () => {
+    const world = createWorld();
+    const { tab, device } = await undoneInSecond(world);
+    tab.kill();
+    await world.writeElsewhere("ab, theirs");
+    const { entry } = await openTab(world, TODAY, device);
+    expect(entry.state).toMatchObject({ kind: "conflict", body: "a", serverBody: "ab, theirs" });
   });
 
   it("keep the draft of one when the other undoes its own typing", async () => {

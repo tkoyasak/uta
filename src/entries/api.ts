@@ -5,7 +5,7 @@ import type { Api } from "../../worker/index";
 const api = hc<Api>("/").api;
 
 export type LoadedEntry = InferResponseType<(typeof api.entries)[":date"]["$get"], 200>;
-export type ServerBody = InferResponseType<(typeof api.entries)[":date"]["$put"], 409>;
+export type Refusal = InferResponseType<(typeof api.entries)[":date"]["$put"], 409>;
 export type FoundPage = InferResponseType<typeof api.search.$post, 200>;
 
 export interface Save {
@@ -51,7 +51,7 @@ export async function saveEntry(
   date: string,
   save: Save,
   { leaving = false } = {},
-): Promise<ServerBody | undefined> {
+): Promise<Refusal | undefined> {
   const keepalive =
     leaving && new TextEncoder().encode(JSON.stringify(save)).length <= KEEPALIVE_BYTES;
   const answer = await api.entries[":date"].$put(

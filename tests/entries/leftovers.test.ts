@@ -34,9 +34,9 @@ describe("a draft of a date that is not open", () => {
     expect(await world.body(EARLIER)).toBe("theirs");
     expect(device.drafts.read(EARLIER)).toMatchObject({ body: "left over" });
     tab.saveLeftovers();
-    await world.flush();
-    expect(world.requests).toHaveLength(0);
+    await world.settle();
     expect(tab.conflicts).toEqual([EARLIER]);
+    expect(await world.body(EARLIER)).toBe("theirs");
   });
 
   it("is removed without a question if the server holds the same text", async () => {
@@ -144,7 +144,7 @@ describe("a draft of a date that is not open", () => {
     const [first] = world.requests;
     await world.drop();
     await world.wait(1000);
-    expect(world.requests[0]?.save).toEqual(first?.save);
+    expect(world.requests[0]?.save?.version).toBe(first?.save?.version);
     await world.wait(10_000);
     await world.wait(8000);
     await world.settle();
@@ -164,6 +164,23 @@ describe("a draft of a date that is not open", () => {
     await world.settle();
     expect(tab.conflicts).toEqual([]);
     expect(device.drafts.dates()).toEqual([]);
+  });
+
+  it("is removed without a question if another device built on it after its reply was lost", async () => {
+    const world = createWorld();
+    const device = await leftOver(world);
+    const first = device.tab();
+    first.saveLeftovers();
+    await world.flush();
+    await world.deliver();
+    first.kill();
+    await world.writeElsewhere("left over, and more", EARLIER);
+    const tab = device.tab();
+    tab.saveLeftovers();
+    await world.settle();
+    expect(tab.conflicts).toEqual([]);
+    expect(device.drafts.dates()).toEqual([]);
+    expect(await world.body(EARLIER)).toBe("left over, and more");
   });
 
   it("is saved by one of two tabs that look at the same time", async () => {

@@ -3,7 +3,7 @@ import { draftsIn } from "../../src/entries/draft";
 import { createWorld } from "../support/world";
 
 const KEY = "uta:draft:2026-01-02";
-const draft = { body: "text\n", replaces: ["v1"] };
+const draft = { body: "text\n", replaces: ["v1", "v2"], sent: "v2" };
 
 describe("a draft", () => {
   it("is stored under its date with a format number, and listed", () => {

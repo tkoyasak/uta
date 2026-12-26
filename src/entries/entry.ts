@@ -1,4 +1,4 @@
-import type { LoadedEntry, Save, ServerBody, loadEntry, saveEntry } from "./api";
+import type { LoadedEntry, Refusal, Save, loadEntry, saveEntry } from "./api";
 import { lockName } from "./draft";
 import type { Draft, Drafts, Locks } from "./draft";
 
@@ -59,23 +59,38 @@ const LOCK_WAIT = 3000;
 export const REQUEST_TIMEOUT = 10_000;
 export const retryDelay = (failures: number) => Math.min(1000 * 2 ** (failures - 1), 8000);
 
+const asStored = (body: string) => (body.trim() === "" ? "" : body);
+
 /** Whether the server's `stored` body is what saving `body` leaves there. */
-export const isStoredAs = (stored: string, body: string) =>
-  stored === (body.trim() === "" ? "" : body);
+export const isStoredAs = (stored: string, body: string) => asStored(stored) === asStored(body);
+
+/** Whether the server holds the text of `save`, or held it until somebody built on it. */
+export const reached = (save: Save, refusal: Refusal | undefined) =>
+  refusal === undefined || refusal.builtUpon || isStoredAs(refusal.body, save.body);
 
 const versions = (version: string | null) => (version === null ? [] : [version]);
 
+/** Whether the server's `version` came after every save that `draft` knows of. */
+const isLater = ({ replaces }: Draft, version: string | null) =>
+  version !== null && !replaces.includes(version);
+
 /** Whether no save that `draft` knows of can still replace the server's `version`. */
-const nothingOnTheWay = ({ replaces }: Draft, version: string | null) =>
-  (replaces.at(-1) ?? null) === version || (version !== null && !replaces.includes(version));
+const nothingOnTheWay = (draft: Draft, version: string | null) =>
+  (draft.replaces.at(-1) ?? null) === version || isLater(draft, version);
 
 /**
- * Removes the draft of a body that the server confirmed as `version`. It stays while a save of
- * other text may be on the way, because the user went back to this body after sending that.
+ * Removes the draft of a body that reached the server, which now holds `server`. It stays if the
+ * user went back to this body after sending other text, and that text is there or on the way.
  */
-export function removeSaved(drafts: Drafts, date: string, body: string, version: string | null) {
+export function removeSaved(
+  drafts: Drafts,
+  date: string,
+  body: string,
+  server: { body: string; version: string },
+) {
   const draft = drafts.read(date);
-  if (draft !== undefined && nothingOnTheWay(draft, version)) {
+  const isDone = isStoredAs(server.body, body) ? nothingOnTheWay : isLater;
+  if (draft !== undefined && isDone(draft, server.version)) {
     drafts.remove(date, body);
   }
 }
@@ -90,8 +105,14 @@ interface Opened {
   /** The newest save without an answer. */
   sent: Save | undefined;
   /** The entry that refused a save. Set while there is a conflict. */
-  refusedBy: ServerBody | undefined;
+  refusedBy: Refusal | undefined;
 }
+
+const draftOf = ({ body, replaces, sent }: Opened): Draft => ({
+  body,
+  replaces,
+  sent: sent?.body === body ? sent.version : undefined,
+});
 
 const isUnsaved = ({ sent, body, saved }: Opened) => sent !== undefined || body !== saved;
 
@@ -225,7 +246,9 @@ export function openEntry(target: string, deps: Deps): Entry {
     };
     const draft = deps.drafts.read(date);
     if (draft !== undefined && !(isStoredAs(body, draft.body) && nothingOnTheWay(draft, version))) {
-      entry = { ...fromServer, body: draft.body, saved: undefined, replaces: draft.replaces };
+      const { body: typed, replaces, sent: as } = draft;
+      const sent = as === undefined ? undefined : { body: typed, version: as, replaces };
+      entry = { ...fromServer, body: typed, saved: undefined, replaces, sent };
       send(entry);
     } else {
       entry = fromServer;
@@ -237,12 +260,17 @@ export function openEntry(target: string, deps: Deps): Entry {
   }
 
   /** Notes a new save in the draft, unless another tab typed something else later. */
-  function note({ date, body, replaces }: Opened) {
-    const draft = deps.drafts.read(date);
+  function note(current: Opened) {
+    const own = draftOf(current);
+    const { body, replaces } = own;
+    const draft = deps.drafts.read(current.date);
     if (draft === undefined || draft.body === body) {
       // Another tab may have written the same body and know of saves that this one does not.
       const known = new Set([...(draft?.replaces ?? []), ...replaces]);
-      deps.drafts.write(date, { body, replaces: [...known] });
+      deps.drafts.write(
+        current.date,
+        known.size === replaces.length ? own : { body, replaces: [...known] },
+      );
     }
   }
 
@@ -276,7 +304,16 @@ export function openEntry(target: string, deps: Deps): Entry {
     );
   }
 
-  function confirmed(current: Opened, body: string, version: string) {
+  /** Shows the server's entry, with nothing unsaved. */
+  function take(current: Opened, { body, version }: { body: string; version: string | null }) {
+    current.body = current.saved = body;
+    current.replaces = versions(version);
+    current.sent = undefined;
+    current.refusedBy = undefined;
+    changes++;
+  }
+
+  function confirmed(current: Opened, { body, version }: { body: string; version: string }) {
     current.saved = body;
     current.replaces = [version];
     current.sent = undefined;
@@ -284,27 +321,28 @@ export function openEntry(target: string, deps: Deps): Entry {
     stopLate();
     if (current.body === body) {
       stopTimer();
-      removeSaved(deps.drafts, current.date, body, version);
+      removeSaved(deps.drafts, current.date, body, { body, version });
     } else {
       if ((deps.drafts.read(current.date)?.body ?? current.body) === current.body) {
-        deps.drafts.write(current.date, { body: current.body, replaces: current.replaces });
+        deps.drafts.write(current.date, draftOf(current));
       }
       schedule(TYPING_PAUSE);
     }
   }
 
-  function answered(current: Opened, save: Save, refusal: ServerBody | undefined) {
+  function answered(current: Opened, save: Save, refusal: Refusal | undefined) {
     // Only the newest save counts. An older one is refused because a newer one arrived first, and a
     // late reply may name a version that `replaces` no longer holds.
     if (closed || current.sent?.version !== save.version) {
       return;
     }
+    const overtaken = refusal?.builtUpon === true && current.body === save.body;
     if (refusal === undefined) {
-      confirmed(current, save.body, save.version);
-    } else if (refusal.version !== null && isStoredAs(refusal.body, current.body)) {
-      confirmed(current, current.body, refusal.version);
+      confirmed(current, save);
+    } else if (isStoredAs(refusal.body, current.body)) {
+      confirmed(current, { body: current.body, version: refusal.version });
     } else if (
-      refusal.version !== null &&
+      !overtaken &&
       current.saved !== undefined &&
       isStoredAs(refusal.body, current.saved)
     ) {
@@ -318,6 +356,12 @@ export function openEntry(target: string, deps: Deps): Entry {
       }
     } else if (composing) {
       afterComposing = () => answered(current, save, refusal);
+    } else if (overtaken) {
+      removeSaved(deps.drafts, current.date, save.body, refusal);
+      take(current, refusal);
+      failures = 0;
+      stopTimer();
+      stopLate();
     } else {
       current.refusedBy = refusal;
       current.sent = undefined;
@@ -355,8 +399,7 @@ export function openEntry(target: string, deps: Deps): Entry {
     current.today = answer.today;
     // Not by body: the server stores a blank one as empty, and the editor keeps what was typed.
     if (answer.version !== (current.replaces.at(-1) ?? null)) {
-      current.body = current.saved = answer.body;
-      current.replaces = versions(answer.version);
+      take(current, answer);
     }
     publish();
   }
@@ -384,7 +427,7 @@ export function openEntry(target: string, deps: Deps): Entry {
         // Writing this body first would end a draft that another tab typed.
         deps.drafts.remove(entry.date, previous);
       } else {
-        deps.drafts.write(entry.date, { body, replaces: entry.replaces });
+        deps.drafts.write(entry.date, draftOf(entry));
         if (entry.refusedBy === undefined && entry.sent === undefined) {
           schedule(TYPING_PAUSE);
         }
@@ -434,7 +477,7 @@ export function openEntry(target: string, deps: Deps): Entry {
       const { body, version } = entry.refusedBy;
       entry.refusedBy = undefined;
       entry.saved = body;
-      entry.replaces = versions(version);
+      entry.replaces = [...entry.replaces, version];
       if (isUnsaved(entry)) {
         send(entry);
       } else {
@@ -446,12 +489,8 @@ export function openEntry(target: string, deps: Deps): Entry {
       if (closed || entry?.refusedBy === undefined) {
         return;
       }
-      const { body, version } = entry.refusedBy;
       deps.drafts.remove(entry.date, entry.body);
-      entry.refusedBy = undefined;
-      entry.body = entry.saved = body;
-      entry.replaces = versions(version);
-      changes++;
+      take(entry, entry.refusedBy);
       publish();
     },
     close() {
@@ -480,8 +519,8 @@ export function openEntry(target: string, deps: Deps): Entry {
       const deliver = (attempt: number) => {
         deps.save(date, save, {}).then(
           (refusal) => {
-            if (holding && (refusal === undefined || isStoredAs(refusal.body, save.body))) {
-              removeSaved(deps.drafts, date, save.body, refusal?.version ?? save.version);
+            if (holding && reached(save, refusal)) {
+              removeSaved(deps.drafts, date, save.body, refusal ?? save);
             }
             release();
           },

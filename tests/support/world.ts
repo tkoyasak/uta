@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import type { LoadedEntry, Save, ServerBody } from "../../src/entries/api";
+import type { LoadedEntry, Refusal, Save } from "../../src/entries/api";
 import { draftsIn } from "../../src/entries/draft";
 import type { DraftStorage, Drafts, Locks } from "../../src/entries/draft";
 import { openEntry } from "../../src/entries/entry";
@@ -54,7 +54,7 @@ type Request = {
   reject(error: Error): void;
 } & (
   | { save?: undefined; resolve(answer: LoadedEntry): void }
-  | { save: Save; resolve(refusal: ServerBody | undefined): void }
+  | { save: Save; resolve(refusal: Refusal | undefined): void }
 );
 
 interface Reply {
@@ -170,7 +170,7 @@ export function createWorld() {
   /** The body that each editor sent last. The simulation also notes here what arrived in one. */
   const bases = new WeakMap<Entry, string>();
   /** Every refusal that each editor has received, also those that it ignores. */
-  const refusals = new WeakMap<Entry, Array<ServerBody>>();
+  const refusals = new WeakMap<Entry, Array<Refusal>>();
   const world = { today: TODAY, requests, replies, writes, bases, refusals };
 
   const stored = (date: string) => readEntry(database, date);
