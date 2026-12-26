@@ -1,4 +1,0 @@
-{
-  "$schema": "./node_modules/@ark/aot/ark.schema.json",
-  "precompile": { "dependencies": { "@hono/arktype-validator": "aot" } }
-}
