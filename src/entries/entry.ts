@@ -173,10 +173,12 @@ export function openEntry(target: string, deps: Deps): Entry {
     locked ??= new Promise((granted) => {
       // A tab that iOS suspends can hold the lock for good. Opening without it risks a conflict, not text.
       deps.later(LOCK_WAIT, granted);
-      void deps.locks.request(lockName(date), { mode: "shared" }, () => {
-        granted();
-        return unlock.promise;
-      });
+      deps.locks
+        .request(lockName(date), { mode: "shared" }, () => {
+          granted();
+          return unlock.promise;
+        })
+        .catch(granted);
     });
     return locked;
   }

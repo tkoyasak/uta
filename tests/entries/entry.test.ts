@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { openEntry } from "../../src/entries/entry";
 import { EARLIER, TODAY, createWorld, openTab, pause } from "../support/world";
 import type { Tab, World } from "../support/world";
 
@@ -61,6 +62,15 @@ describe("loading", () => {
     expect(entry.state).toEqual({ kind: "loading", failed: true });
     await world.deliver(1);
     await world.reply();
+    expect(entry.state).toMatchObject({ kind: "open" });
+  });
+
+  it("does not wait for a lock that the browser refuses", async () => {
+    const world = createWorld();
+    const { deps } = world.device().tab();
+    const refusing = { request: () => Promise.reject(new Error("SecurityError")) };
+    const entry = openEntry(TODAY, { ...deps, locks: refusing });
+    await world.settle();
     expect(entry.state).toMatchObject({ kind: "open" });
   });
 
