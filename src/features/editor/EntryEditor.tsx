@@ -1,5 +1,12 @@
 import "./editor.css";
-import { defaultKeymap, history, historyKeymap, insertNewline } from "@codemirror/commands";
+import {
+  history,
+  historyKeymap,
+  insertNewline,
+  redo,
+  standardKeymap,
+  undo,
+} from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { createEffect, createMemo, onSettled } from "solid-js";
@@ -25,12 +32,14 @@ const FORMAT_DEADLINE_MS = 10_000;
 /** CodeMirror itself waits this long for the last changes of a conversion. */
 const CONVERSION_END_MS = 60;
 
+// Not `defaultKeymap`: what it adds are keys for code, which take the browser's Back and Forward,
+// wrap a line in an HTML comment, delete, move or re-indent lines, and take over Option with arrows.
 const keys = [
   // The default Enter indents, and deletes white space around the cursor, full-width spaces too.
   { key: "Enter", run: insertNewline, shift: insertNewline },
-  ...historyKeymap,
-  // The default Escape keeps the key from the page while text is selected.
-  ...defaultKeymap.filter(({ key }) => key !== "Enter" && key !== "Escape"),
+  // Without the selection's own history, which takes the browser's Cmd-U.
+  ...historyKeymap.filter(({ run }) => run === undo || run === redo),
+  ...standardKeymap,
 ];
 
 export function EntryEditor(props: EntryEditorProps) {

@@ -181,6 +181,39 @@ describe("text from the server", () => {
   });
 });
 
+describe("keys that code editors use", () => {
+  it("leave the text as it is, and stay with the browser", async () => {
+    await app.write("2026-01-18", "　one\n- two\nthree");
+    const page = await visit(await app.device(), app, "/2026-01-18");
+    await page.keyboard.press("ArrowUp");
+    // Kept on the page, where a later read finds what the listener saw.
+    await page.evaluate(() => {
+      addEventListener("keydown", (event) => {
+        if (event.defaultPrevented) {
+          document.body.dataset["taken"] = event.code;
+        }
+      });
+    });
+    for (const keys of [
+      "ControlOrMeta+BracketLeft",
+      "ControlOrMeta+BracketRight",
+      "ControlOrMeta+Slash",
+      "ControlOrMeta+KeyI",
+      "ControlOrMeta+KeyU",
+      "ControlOrMeta+Shift+KeyK",
+      "ControlOrMeta+Alt+Backslash",
+      "ControlOrMeta+Enter",
+      "Alt+KeyL",
+      "Alt+ArrowUp",
+      "Alt+Shift+ArrowDown",
+    ]) {
+      await page.keyboard.press(keys);
+      expect(await text(page), keys).toBe("　one\n- two\nthree");
+    }
+    expect(await page.evaluate(() => document.body.dataset["taken"])).toBeUndefined();
+  });
+});
+
 describe("Mod-S", () => {
   it("formats, and one undo takes that back", async () => {
     await app.write("2026-01-16", "*  one\n\n\n*  two");
