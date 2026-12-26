@@ -73,13 +73,13 @@ export function EntryEditor(props: EntryEditorProps) {
   }
 
   async function loadAfterConversion() {
-    const tidy = await loadFormatter();
+    const formatter = await loadFormatter();
     while (composing) {
       await new Promise<void>((resume) => {
         waiting.push(resume);
       });
     }
-    return tidy;
+    return formatter;
   }
 
   async function format() {
@@ -88,13 +88,13 @@ export function EntryEditor(props: EntryEditorProps) {
       timer = setTimeout(() => reject(new Error("Formatting timed out")), FORMAT_DEADLINE_MS);
     });
     try {
-      const tidy = await Promise.race([loadAfterConversion(), deadline]);
+      const { format: tidy, diff } = await Promise.race([loadAfterConversion(), deadline]);
       if (view === undefined) {
         return;
       }
       const formatted = tidy(view.state.doc.toString());
       if (formatted !== undefined) {
-        view.dispatch(formatChange(view.state, formatted));
+        view.dispatch(formatChange(view.state, formatted, diff));
       }
     } finally {
       clearTimeout(timer);

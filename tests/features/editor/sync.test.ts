@@ -3,6 +3,7 @@ import { EditorState } from "@codemirror/state";
 import type { StateCommand, TransactionSpec } from "@codemirror/state";
 import fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
+import { diff } from "../../../src/features/editor/diff";
 import {
   formatChange,
   Incoming,
@@ -30,7 +31,7 @@ function editor(doc: string, cursor = doc.length) {
       apply({ changes: { from, to, insert }, annotations: isolateHistory.of("full") }),
     input: (at: number, insert: string) =>
       apply({ changes: { from: at, insert }, userEvent: "input.type" }),
-    format: (formatted: string) => apply(formatChange(state, formatted)),
+    format: (formatted: string) => apply(formatChange(state, formatted, diff)),
     server: (text: string) => apply(serverChange(state, text)),
     undo: () => run(undo),
     redo: () => run(redo),
@@ -121,6 +122,27 @@ describe("server text", () => {
 });
 
 describe("formatting", () => {
+  it("leaves the cursor at its place between two changed parts", () => {
+    const view = editor("*  one\n\nkept line\n\n*  two\n", "*  one\n\nkept".length);
+    view.format("- one\n\nkept line\n\n- two\n");
+    expect(view.text()).toBe("- one\n\nkept line\n\n- two\n");
+    expect(view.cursor()).toBe("- one\n\nkept".length);
+  });
+
+  it("turns the text into the formatter's result without cutting a character", () => {
+    const text = fc.array(fc.constantFrom("a", " ", "*", "\n", "　", "😀", "😁", "\u{1FA00}"), {
+      maxLength: 12,
+    });
+    fc.assert(
+      fc.property(text, text, (a, b) => {
+        const view = editor(a.join(""));
+        view.format(b.join(""));
+        expect(view.text()).toBe(b.join(""));
+        expect(view.text().isWellFormed()).toBe(true);
+      }),
+    );
+  });
+
   it("is taken back by one undo, apart from the typing before and after it", () => {
     const view = editor("");
     view.input(0, "*  a");

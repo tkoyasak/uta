@@ -1,6 +1,7 @@
 import { isolateHistory } from "@codemirror/commands";
 import { Annotation, Transaction } from "@codemirror/state";
 import type { EditorState, TransactionSpec } from "@codemirror/state";
+import type { diff as Diff } from "./diff";
 
 /** Marks a change that brings in the server's text, which is not the user's edit. */
 export const fromServer = Annotation.define<boolean>();
@@ -41,10 +42,24 @@ export function serverChange(state: EditorState, text: string): TransactionSpec 
   };
 }
 
-/** Puts the formatter's result into the document, as one step of undo. */
-export function formatChange(state: EditorState, formatted: string): TransactionSpec {
+/**
+ * Puts the formatter's result into the document, as one step of undo. `diff` comes in because it is
+ * loaded with the formatter.
+ */
+export function formatChange(
+  state: EditorState,
+  formatted: string,
+  diff: typeof Diff,
+): TransactionSpec {
+  const next = normalizeLineBreaks(formatted);
   return {
-    changes: smallestChange(state.doc.toString(), normalizeLineBreaks(formatted)),
+    // Not `smallestChange`: one replacement from the first difference to the last moves a cursor
+    // between them.
+    changes: diff(state.doc.toString(), next).map(({ fromA, toA, fromB, toB }) => ({
+      from: fromA,
+      to: toA,
+      insert: next.slice(fromB, toB),
+    })),
     annotations: isolateHistory.of("full"),
     userEvent: "input.format",
   };
