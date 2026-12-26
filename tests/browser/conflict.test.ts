@@ -104,6 +104,34 @@ describe("a conflict", () => {
     await expect.poll(() => app.body("2026-02-04")).toBe("theirs and on");
   });
 
+  it("shows the first difference of a long other text without scrolling the page", async () => {
+    const context = await app.device({ viewport: { width: 390, height: 844 } });
+    const marking = Promise.withResolvers<void>();
+    await context.route("**/assets/diff-*.js", async (route) => {
+      await marking.promise;
+      await route.continue();
+    });
+    const lines = Array.from({ length: 60 }, (_, line) => `line ${line}`).join("\n");
+    await app.write("2026-02-11", lines);
+    const page = await visit(context, app, "/2026-02-11");
+    await app.write("2026-02-11", lines.replace("line 40\n", "the difference\n"));
+    await page.keyboard.type(" mine");
+    await page.getByRole("alert").waitFor();
+    const scrolled = await page.evaluate(() => scrollY);
+    marking.resolve();
+    const box = page.locator(".conflict-text");
+    await expect
+      .poll(() =>
+        box.evaluate((element) => {
+          const frame = element.getBoundingClientRect();
+          const first = element.querySelector(".conflict-differs")?.getBoundingClientRect();
+          return first !== undefined && first.top >= frame.top && first.bottom <= frame.bottom;
+        }),
+      )
+      .toBe(true);
+    expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+  });
+
   it("marks where the other text differs", async () => {
     const context = await app.device();
     await app.write("2026-02-05", "one two three\n");

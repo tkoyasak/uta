@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onSettled } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled } from "solid-js";
 import { compare } from "./compare";
 import type { presentableDiff } from "./features/editor/diff";
 import "./conflict.css";
@@ -48,6 +48,20 @@ export function OtherText(props: { own: string; other: string; onUse: () => void
     return run === undefined
       ? [{ text: props.other, differs: false }]
       : compare(run, props.own, props.other);
+  });
+
+  // Once: the marks change as the writer types, and the box must not move under a reader.
+  let shown = false;
+  createEffect(parts, () => {
+    const first = document.querySelector(".conflict-differs");
+    const box = first?.parentElement;
+    if (!first || !box || shown) {
+      return;
+    }
+    shown = true;
+    // Not `scrollIntoView`, which scrolls the page too.
+    box.scrollTop +=
+      first.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
   });
 
   return (
