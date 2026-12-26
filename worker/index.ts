@@ -1,6 +1,6 @@
 import { vValidator } from "@hono/valibot-validator";
 import { Hono } from "hono";
-import { createMiddleware } from "hono/factory";
+import { defineMiddleware } from "hono/handler";
 import * as v from "valibot";
 import { dateInTokyo, isEntryDate } from "../lib/date";
 import { datesWithEntry, readEntry, saveEntry, searchEntries } from "./entries";
@@ -14,7 +14,7 @@ const Search = v.object({
   before: v.optional(EntryDate),
 });
 
-const guard = createMiddleware(async (c, next) => {
+const guard = defineMiddleware(async (c, next) => {
   c.header("cache-control", "no-store");
   // A browser sets this header itself, so a page on another website cannot leave it out or change it.
   if (c.req.header("sec-fetch-site") !== "same-origin") {
