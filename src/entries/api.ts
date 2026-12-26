@@ -18,8 +18,24 @@ export interface Save {
 /** Browsers refuse a `keepalive` request with more than 64 KiB. */
 const KEEPALIVE_BYTES = 60 * 1024;
 
+declare global {
+  /** The request that the script in index.html made before this code had loaded. */
+  var firstEntry: { date: string; answer: Promise<LoadedEntry> } | undefined;
+}
+
+/** The early answer for `date`, only to the first call: a retry or a refresh wants a new one. */
+function takeFirstEntry(date: string) {
+  const first = globalThis.firstEntry;
+  globalThis.firstEntry = undefined;
+  return first?.date === date ? first.answer.catch(() => undefined) : undefined;
+}
+
 /** `date` may be "today": the server's clock knows which day that is. */
 export async function loadEntry(date: string, signal?: AbortSignal): Promise<LoadedEntry> {
+  const early = await takeFirstEntry(date);
+  if (early !== undefined) {
+    return early;
+  }
   const answer = await api.entries[":date"].$get(
     { param: { date } },
     { init: { ...only(signal) } },
