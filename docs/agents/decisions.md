@@ -72,9 +72,9 @@ On 2026-12-26, on localhost:
 
 ## Known limits
 
-- **Safari on an iPhone was never tried.** On a Mac, the login at Cloudflare
-  Access and saving to the real database worked.
-  [deploy.md](../deploy.md) lists what to check.
+- **No test runs in Safari.** The owner tried the app on an iPhone with iOS 27.3.1: Japanese input,
+  scrolling with and without the keyboard, and saving on a switch to another app work. Check them
+  again there after a change to the editor or the header. [deploy.md](../deploy.md) has the list.
 - ui-sdk is a beta. It had 23 releases in 90 days, so its version is exact. Read its changes before
   you update it.
 - Safari may delete a draft after about a week without a visit.
