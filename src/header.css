@@ -34,7 +34,18 @@
   white-space: nowrap;
 }
 
-.bar-date .bar-label::after,
+.bar-date button.bar-label {
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+}
+
+.bar-date button.bar-label[aria-busy="true"] {
+  background: var(--selected);
+}
+
+.bar-date button.bar-label::after,
 .bar-date .calendar-trigger::after {
   content: "";
   width: 6px;

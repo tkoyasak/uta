@@ -11,7 +11,7 @@ import {
   CalendarYearSelect,
 } from "@ui-sdk/solid/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
-import { createEffect, createSignal, flush } from "solid-js";
+import { createEffect, createSignal, flush, onSettled } from "solid-js";
 import { formatDay } from "../../../shared/date";
 import { loadDates } from "../../entries/api";
 import { monthRange } from "./month";
@@ -25,6 +25,8 @@ const RETRY_AT_MOST = 8000;
 export default function CalendarPopup(props: {
   date: string;
   today: string;
+  /** Whether to open as soon as it is there. */
+  openAtOnce: boolean;
   onPick: (date: string) => void;
 }) {
   const [open, setOpen] = createSignal(false);
@@ -78,6 +80,12 @@ export default function CalendarPopup(props: {
     }
     setOpen(next);
   };
+
+  onSettled(() => {
+    if (props.openAtOnce) {
+      change(true);
+    }
+  });
 
   const pick = (date: string) => {
     // Not left to the popover: it gives focus back a moment after closing, over what `onPick` focused.

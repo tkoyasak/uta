@@ -1,5 +1,5 @@
 import { addDays } from "@ui-sdk/core/date";
-import type { Page } from "playwright-core";
+import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { focused, startApp, text, visit } from "./app";
 import type { App } from "./app";
@@ -149,18 +149,45 @@ describe("the calendar without a connection", () => {
   });
 });
 
+/** A page whose calendar does not arrive until `arrive`. */
+async function calendarOnTheWay(context: BrowserContext, at: string) {
+  const calendar = Promise.withResolvers<void>();
+  await context.route("**/assets/CalendarPopup-*.js", async (route) => {
+    await calendar.promise;
+    await route.continue();
+  });
+  const page = await visit(context, app, at);
+  return { page, arrive: calendar.resolve };
+}
+
 describe("before the calendar has loaded", () => {
+  it("opens it once it is there, if the date was tapped", async () => {
+    const context = await app.device();
+    const { page, arrive } = await calendarOnTheWay(context, "/2026-01-27");
+    await page.locator(".bar-label").click();
+    arrive();
+    await expect.poll(() => focused(page)).toContain("calendar-day");
+  });
+
+  it("does not open it over a writer who went on typing after the tap", async () => {
+    const context = await app.device();
+    const { page, arrive } = await calendarOnTheWay(context, "/2026-01-28");
+    await page.locator(".bar-label").click();
+    await page.locator(".cm-content").click();
+    await page.keyboard.type("on");
+    arrive();
+    await page.locator(".calendar-trigger").waitFor();
+    await page.keyboard.type(" and on");
+    expect(await page.getByRole("dialog").count()).toBe(0);
+    expect(await text(page)).toBe("on and on");
+  });
+
   it("shows the date where its button will be", async () => {
     const context = await app.device({ viewport: { width: 390, height: 844 } });
-    const calendar = Promise.withResolvers<void>();
-    await context.route("**/assets/CalendarPopup-*.js", async (route) => {
-      await calendar.promise;
-      await route.continue();
-    });
-    const page = await visit(context, app, "/2026-01-25");
+    const { page, arrive } = await calendarOnTheWay(context, "/2026-01-25");
     const label = page.locator(".bar-label");
     const [shown, place] = [await label.textContent(), await label.boundingBox()];
-    calendar.resolve();
+    arrive();
     const button = page.locator(".calendar-trigger");
     await button.waitFor();
     expect(await button.textContent()).toBe(shown);

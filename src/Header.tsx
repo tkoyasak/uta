@@ -1,13 +1,22 @@
 import { useShortcutHint } from "@ui-sdk/solid/shortcuts";
-import { Errored, Loading, Show } from "solid-js";
+import { createSignal, Errored, Loading, Show } from "solid-js";
 import type { Element } from "solid-js";
 import { formatDay } from "../shared/date";
 import { CalendarPopup } from "./parts";
 import "./header.css";
 
-/** Stands where the calendar's button comes once it has loaded. */
-function DateLabel(props: { date: string }) {
-  return <span class="bar-label">{formatDay(props.date)}</span>;
+/** Stands where the calendar's button comes once it has loaded, and notes a tap made before that. */
+function DateButton(props: { date: string; asked: boolean; onAsk: () => void }) {
+  return (
+    <button
+      type="button"
+      class="bar-label"
+      aria-busy={props.asked ? "true" : "false"}
+      onClick={() => props.onAsk()}
+    >
+      {formatDay(props.date)}
+    </button>
+  );
 }
 
 /** The date, which opens the calendar, and the button of the search. */
@@ -20,20 +29,49 @@ export function Header(props: {
   children?: Element;
 }) {
   const searchKeys = useShortcutHint("mod+k");
+  const [calendarAsked, setCalendarAsked] = createSignal(false);
+
+  /** Has the calendar open once it is there, unless the user has gone on to something else. */
+  function askForCalendar() {
+    setCalendarAsked(true);
+    const forget = new AbortController();
+    for (const type of ["pointerdown", "keydown"]) {
+      addEventListener(
+        type,
+        () => {
+          forget.abort();
+          setCalendarAsked(false);
+        },
+        { capture: true, signal: forget.signal },
+      );
+    }
+  }
 
   return (
     <header class="bar">
       <div class="bar-date">
         <Show when={props.date}>
-          {(day) => (
-            <Show when={props.withCalendar} fallback={<DateLabel date={day()} />}>
-              <Errored fallback={<DateLabel date={day()} />}>
-                <Loading fallback={<DateLabel date={day()} />}>
-                  <CalendarPopup date={day()} today={props.today ?? day()} onPick={props.onPick} />
-                </Loading>
-              </Errored>
-            </Show>
-          )}
+          {(day) => {
+            const standIn = () => (
+              <DateButton date={day()} asked={calendarAsked()} onAsk={askForCalendar} />
+            );
+            // Not a button: a calendar that failed to load never comes.
+            const label = <span class="bar-label">{formatDay(day())}</span>;
+            return (
+              <Show when={props.withCalendar} fallback={standIn()}>
+                <Errored fallback={label}>
+                  <Loading fallback={standIn()}>
+                    <CalendarPopup
+                      date={day()}
+                      today={props.today ?? day()}
+                      openAtOnce={calendarAsked()}
+                      onPick={props.onPick}
+                    />
+                  </Loading>
+                </Errored>
+              </Show>
+            );
+          }}
         </Show>
       </div>
       {props.children}
