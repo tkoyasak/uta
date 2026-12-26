@@ -763,6 +763,22 @@ describe("failing storage", () => {
     expect(entry.state).toMatchObject({ kept: true });
   });
 
+  it("does not drop a closed date's text when its save fails and only the page held it", async () => {
+    const world = createWorld();
+    const { entry, device } = await openTab(world);
+    device.broken = true;
+    entry.edit("a");
+    entry.close();
+    await world.drop();
+    await world.wait(1000);
+    await world.drop();
+    await world.wait(2000);
+    await world.settle();
+    expect(await world.body(TODAY)).toBe("a");
+    await world.wait(60_000);
+    expect(world.requests).toHaveLength(0);
+  });
+
   it("says that a draft is kept when it was stored", async () => {
     const world = createWorld();
     const { entry } = await openTab(world);

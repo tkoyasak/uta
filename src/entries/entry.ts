@@ -467,6 +467,7 @@ export function openEntry(target: string, deps: Deps): Entry {
       // The lock is kept until the answer, so that the draft is not saved from two places at once.
       const { date } = entry;
       const save = prepare(entry);
+      const onlyHere = deps.drafts.read(date)?.body !== save.body;
       let holding = true;
       const release = () => {
         holding = false;
@@ -474,12 +475,25 @@ export function openEntry(target: string, deps: Deps): Entry {
         unlock.resolve();
       };
       const cancelRelease = deps.later(REQUEST_TIMEOUT, release);
-      deps.save(date, save, {}).then((refusal) => {
-        if (holding && (refusal === undefined || isStoredAs(refusal.body, save.body))) {
-          removeSaved(deps.drafts, date, save.body, refusal?.version ?? save.version);
-        }
-        release();
-      }, release);
+      const deliver = (attempt: number) => {
+        deps.save(date, save, {}).then(
+          (refusal) => {
+            if (holding && (refusal === undefined || isStoredAs(refusal.body, save.body))) {
+              removeSaved(deps.drafts, date, save.body, refusal?.version ?? save.version);
+            }
+            release();
+          },
+          () => {
+            // A draft is saved later. Without one, nothing else would keep the text.
+            if (onlyHere) {
+              deps.later(retryDelay(attempt), () => deliver(attempt + 1));
+            } else {
+              release();
+            }
+          },
+        );
+      };
+      deliver(1);
     },
   };
 }
