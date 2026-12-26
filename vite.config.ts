@@ -4,7 +4,7 @@ import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
 
-const GENERATED = [".cloudflare/**", "packages/tidy-markdown/pkg/**"];
+const GENERATED = [".cloudflare/**"];
 
 /** Allows `files` to leave their folder only for the places that `outside` names. */
 function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverride {

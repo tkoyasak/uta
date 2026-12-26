@@ -75,7 +75,7 @@ describe("a part that is missing after a deploy", () => {
     const context = await app.device();
     await context.clock.install();
     let deleted = false;
-    await deletePart(context, "**/assets/tidy_markdown-*.js", () => deleted);
+    await deletePart(context, "**/assets/bmd-*.js", () => deleted);
     await deploy(context, () => deleted);
     const page = await context.newPage();
     const loads = countLoads(page);
@@ -107,7 +107,7 @@ describe("a part that is missing after a deploy", () => {
     let offline = false;
     await deploy(context, () => true);
     await context.route(app.url + "/", (route) => (offline ? route.abort() : route.fallback()));
-    await deletePart(context, "**/assets/tidy_markdown-*.js", () => offline);
+    await deletePart(context, "**/assets/bmd-*.js", () => offline);
     const page = await visit(context, app);
     const loads = countLoads(page);
     await page.locator(".calendar-trigger").waitFor();
@@ -151,7 +151,7 @@ describe("a part that is missing because the connection is gone", () => {
     const context = await app.device();
     await context.clock.install();
     let deployed = false;
-    await deletePart(context, "**/assets/tidy_markdown-*.js", () => true);
+    await deletePart(context, "**/assets/bmd-*.js", () => true);
     await deploy(context, () => deployed);
     const page = await visit(context, app);
     await page.locator(".calendar-trigger").waitFor();

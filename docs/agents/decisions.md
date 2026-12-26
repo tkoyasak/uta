@@ -38,8 +38,8 @@ Why Uta is built this way, what was rejected, and what it cannot do. Codes such 
   answered with `index.html`, and a lifetime in `_headers` applies to the path, so to that answer
   too (tried with `vpr preview` on 2026-12-26). A device that asks for a file which the running
   version lacks, as after a rollback, would then keep HTML in place of its JavaScript.
-- **Formatting refuses rather than changes a sign.** tidy's default preset renumbers lists and rewrites
-  markers, which in a diary are often words. `Preset::Preserve` keeps most of them, and the wrapper
+- **Formatting refuses rather than changes a sign.** bmd's default preset renumbers lists and rewrites
+  markers, which in a diary are often words. The preset `preserve` keeps most of them, and `format.ts`
   compares what both texts say, for the cases that no option covers.
 
 ## Stack

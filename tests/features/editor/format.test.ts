@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import init, { format } from "@uta/tidy-markdown";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
+import { loadFormatter } from "../../../app/features/editor/format";
+import type { Formatter } from "../../../app/features/editor/format";
+
+let format: Formatter["format"];
 
 beforeAll(async () => {
-  const wasm = createRequire(import.meta.url).resolve("@uta/tidy-markdown/tidy_markdown_bg.wasm");
-  await init({ module_or_path: readFileSync(wasm) });
+  ({ format } = await loadFormatter());
 });
 
 const formatted = (text: string) => format(text) ?? text;

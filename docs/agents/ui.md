@@ -38,7 +38,7 @@ as one step of undo. Formatting waits for the end of a conversion and gives up a
 
 Formatting tidies white space, blank lines and tables. It keeps list markers, numbers and every other
 sign as typed, because in a diary they are often words, such as `1986.` at the start of a line. In a
-few cases tidy would still change what the text says. `format` in `packages/tidy-markdown` then
+few cases bmd would still change what the text says. `format` in `app/features/editor/format.ts` then
 throws, the text stays as it is, and the header says so.
 
 ## Messages

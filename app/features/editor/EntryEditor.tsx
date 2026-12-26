@@ -97,11 +97,11 @@ export function EntryEditor(props: EntryEditorProps) {
       timer = setTimeout(() => reject(new Error("Formatting timed out")), FORMAT_DEADLINE_MS);
     });
     try {
-      const { format: tidy, diff } = await Promise.race([loadAfterConversion(), deadline]);
+      const { format, diff } = await Promise.race([loadAfterConversion(), deadline]);
       if (view === undefined) {
         return;
       }
-      const formatted = tidy(view.state.doc.toString());
+      const formatted = format(view.state.doc.toString());
       if (formatted !== undefined) {
         view.dispatch(formatChange(view.state, formatted, diff));
       }

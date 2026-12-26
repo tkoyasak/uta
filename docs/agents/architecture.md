@@ -77,5 +77,7 @@ colors are custom properties in `app/global.css`, for light and dark mode.
 
 ## The formatter
 
-`packages/tidy-markdown` builds tidy's Markdown formatter from Rust to WebAssembly. `AGENTS.md`
-says when to build it.
+`bmd-wasm` formats Markdown in WebAssembly. It is the owner's package and is only on the
+[releases of blood-playground](https://github.com/tkoyasak/blood-playground/releases), not on npm.
+To update it, put the address of the newer release into the catalog in `pnpm-workspace.yaml` and run
+`vp install`.
