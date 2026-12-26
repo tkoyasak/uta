@@ -1,0 +1,155 @@
+import type { BrowserContext, Page } from "playwright-core";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { comeBack, loseReply, notice, startApp, text, visit } from "./app";
+import type { App } from "./app";
+
+let app: App;
+beforeAll(async () => {
+  app = await startApp();
+});
+afterEach(() => app.closeDevices());
+afterAll(() => app.stop());
+
+const drafts = (page: Page) =>
+  page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("uta:draft:")));
+
+/** A page with a conflict on `date`: it typed " mine" after "theirs" replaced "base". */
+async function conflicted(context: BrowserContext, date: string) {
+  await app.write(date, "base");
+  const page = await visit(context, app, `/${date}`);
+  await app.write(date, "theirs");
+  await page.keyboard.type(" mine");
+  await page.getByRole("alert").waitFor();
+  return page;
+}
+
+describe("a conflict", () => {
+  it("says so, shows both texts, and saves neither until the writer chooses", async () => {
+    const context = await app.device();
+    const page = await conflicted(context, "2026-02-01");
+    expect(await page.getByRole("alert").textContent()).toContain("changed elsewhere");
+    expect(await page.locator(".conflict-text").textContent()).toBe("theirs");
+    await page.keyboard.type(", still typing");
+    expect(await text(page)).toBe("base mine, still typing");
+    expect(await app.body("2026-02-01")).toBe("theirs");
+  });
+
+  it("does not let a button take a tap that was meant for the text", async () => {
+    const context = await app.device();
+    await context.clock.install();
+    await app.write("2026-02-02", "base");
+    const page = await visit(context, app, "/2026-02-02");
+    await app.write("2026-02-02", "theirs");
+    await page.keyboard.type(" mine");
+    await page.clock.runFor(1500);
+    const keep = page.getByRole("button", { name: "Keep my text" });
+    await keep.waitFor();
+    expect(await keep.isDisabled()).toBe(true);
+    await page.clock.runFor(1000);
+    await expect.poll(() => keep.isDisabled()).toBe(false);
+  });
+
+  it("saves the writer's text when told to keep it, and their typing can still be undone", async () => {
+    const context = await app.device();
+    const page = await conflicted(context, "2026-02-03");
+    await page.getByRole("button", { name: "Keep my text" }).click();
+    await expect.poll(() => app.body("2026-02-03")).toBe("base mine");
+    await expect.poll(() => page.getByRole("alert").count()).toBe(0);
+    await expect.poll(() => drafts(page)).toEqual([]);
+    await page.keyboard.press("ControlOrMeta+z");
+    expect(await text(page)).toBe("base");
+    await expect.poll(() => app.body("2026-02-03")).toBe("base");
+  });
+
+  it("loads the other text when told to, and undo does not take that back", async () => {
+    const context = await app.device();
+    const page = await conflicted(context, "2026-02-04");
+    await page.getByRole("button", { name: "Use the other text" }).click();
+    await expect.poll(() => text(page)).toBe("theirs");
+    expect(await drafts(page)).toEqual([]);
+    for (let step = 0; step < 4; step++) {
+      await page.keyboard.press("ControlOrMeta+z");
+    }
+    expect(await text(page)).toBe("theirs");
+    expect(await app.body("2026-02-04")).toBe("theirs");
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type(" and on");
+    await expect.poll(() => app.body("2026-02-04")).toBe("theirs and on");
+  });
+
+  it("marks where the other text differs", async () => {
+    const context = await app.device();
+    await app.write("2026-02-05", "one two three\n");
+    const page = await visit(context, app, "/2026-02-05");
+    await app.write("2026-02-05", "one 2 three\n");
+    await page.keyboard.type("four");
+    await expect.poll(() => page.locator(".conflict-differs").allTextContents()).toEqual(["2", ""]);
+  });
+
+  it("is found again by a page that opens the date later", async () => {
+    const context = await app.device();
+    await (await conflicted(context, "2026-02-06")).close();
+    const page = await visit(context, app, "/2026-02-06");
+    await page.getByRole("alert").waitFor();
+    expect(await text(page)).toBe("base mine");
+    expect(await notice(page).textContent()).toBe("");
+  });
+});
+
+describe("a reply that was lost", () => {
+  it("is no conflict with the writer's next save", async () => {
+    const context = await app.device();
+    let lose = true;
+    await context.route("**/api/entries/*", async (route) => {
+      return route.request().method() === "PUT" && lose ? loseReply(route) : route.continue();
+    });
+    await app.write("2026-02-07", "base");
+    const page = await visit(context, app, "/2026-02-07");
+    await page.keyboard.type(" one");
+    await expect.poll(() => app.body("2026-02-07")).toBe("base one");
+    await page.keyboard.type(" two");
+    lose = false;
+    await expect.poll(() => app.body("2026-02-07"), { timeout: 15_000 }).toBe("base one two");
+    await expect.poll(() => drafts(page)).toEqual([]);
+    expect(await page.getByRole("alert").count()).toBe(0);
+  });
+
+  it("is no conflict after the page was closed in between", async () => {
+    const context = await app.device();
+    await context.route("**/api/entries/*", async (route) => {
+      return route.request().method() === "PUT" ? loseReply(route) : route.continue();
+    });
+    await app.write("2026-02-08", "base");
+    const first = await visit(context, app, "/2026-02-08");
+    await first.keyboard.type(" one");
+    await expect.poll(() => app.body("2026-02-08")).toBe("base one");
+    expect(await drafts(first)).toEqual(["uta:draft:2026-02-08"]);
+    await first.close();
+    await context.unrouteAll();
+    const page = await visit(context, app, "/2026-02-08");
+    await expect.poll(() => drafts(page)).toEqual([]);
+    expect(await text(page)).toBe("base one");
+    expect(await page.getByRole("alert").count()).toBe(0);
+  });
+});
+
+describe("two tabs on one date", () => {
+  it("pass the text to each other without a question", async () => {
+    const context = await app.device();
+    await app.write("2026-02-09", "base");
+    const first = await visit(context, app, "/2026-02-09");
+    const second = await visit(context, app, "/2026-02-09");
+
+    await first.keyboard.type(", first");
+    await expect.poll(() => app.body("2026-02-09")).toBe("base, first");
+    await comeBack(second);
+    await expect.poll(() => text(second)).toBe("base, first");
+    await second.keyboard.press("ControlOrMeta+End");
+    await second.keyboard.type(", second");
+    await expect.poll(() => app.body("2026-02-09")).toBe("base, first, second");
+    await comeBack(first);
+    await expect.poll(() => text(first)).toBe("base, first, second");
+    expect(await first.getByRole("alert").count()).toBe(0);
+    expect(await second.getByRole("alert").count()).toBe(0);
+  });
+});

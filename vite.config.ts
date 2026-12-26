@@ -35,8 +35,13 @@ function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverr
 export default defineConfig({
   plugins: lazyPlugins(() => [
     solid(),
-    // The browser tests set their own folder, so that they never touch the local diary.
-    cloudflare(process.env.DIARY_STATE ? { persistState: { path: process.env.DIARY_STATE } } : {}),
+    // The browser tests set their own folder, so that they never touch the local diary. Their
+    // servers start side by side, and would race for the inspector's port.
+    cloudflare(
+      process.env.DIARY_STATE
+        ? { persistState: { path: process.env.DIARY_STATE }, inspectorPort: false }
+        : {},
+    ),
   ]),
   lint: {
     extends: [cloudflareLint],

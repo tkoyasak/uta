@@ -1,0 +1,152 @@
+import { addDays } from "@ui-sdk/core/date";
+import type { Page } from "playwright-core";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { focused, startApp, text, visit } from "./app";
+import type { App } from "./app";
+
+let app: App;
+beforeAll(async () => {
+  app = await startApp();
+});
+afterEach(() => app.closeDevices());
+afterAll(() => app.stop());
+
+const path = (page: Page) => new URL(page.url()).pathname;
+const inEditor = (page: Page) => expect.poll(() => focused(page)).toContain("cm-content");
+
+async function openPalette(page: Page) {
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect.poll(() => focused(page)).toContain("palette-input");
+}
+
+/** A page at today, with everything loaded. */
+async function ready() {
+  const page = await visit(await app.device(), app);
+  await page.locator(".calendar-trigger").waitFor();
+  const { date } = await app.read("today");
+  return { page, today: date };
+}
+
+describe("by keyboard alone", () => {
+  it("goes through the calendar to another date and types there", async () => {
+    const { page, today } = await ready();
+    const yesterday = addDays(today, -1);
+    await app.write(yesterday, "");
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
+    await expect.poll(() => focused(page)).toContain("calendar-trigger");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => focused(page)).toContain("calendar-day");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`${app.url}/${yesterday}`);
+    await inEditor(page);
+    await page.keyboard.type("yesterday");
+    await expect.poll(() => app.body(yesterday)).toBe("yesterday");
+  });
+
+  it("goes through the palette to a typed date and back to today", async () => {
+    await app.write("2026-01-20", "");
+    const { page } = await ready();
+    await openPalette(page);
+    await page.keyboard.type("2026-01-20");
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`${app.url}/2026-01-20`);
+    await inEditor(page);
+    await page.keyboard.type("that day");
+    await expect.poll(() => app.body("2026-01-20")).toBe("that day");
+
+    await openPalette(page);
+    await page.keyboard.type("go to today");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => path(page)).toBe("/");
+    await inEditor(page);
+  });
+
+  it("finds a text and goes to its date", async () => {
+    await app.write("2026-01-21", "the zebra ran");
+    const { page } = await ready();
+    await openPalette(page);
+    await page.keyboard.type("Zebra");
+    await page.locator(".palette-match").waitFor();
+    await page.keyboard.press("Enter");
+    await page.waitForURL(`${app.url}/2026-01-21`);
+    await inEditor(page);
+    await expect.poll(() => text(page)).toBe("the zebra ran");
+  });
+
+  it("formats from the palette, with the cursor back in the editor", async () => {
+    await app.write("2026-01-22", "*  one");
+    const page = await visit(await app.device(), app, "/2026-01-22");
+    await page.locator(".calendar-trigger").waitFor();
+    await openPalette(page);
+    await page.keyboard.type("format");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => text(page)).toBe("- one\n");
+    await inEditor(page);
+  });
+
+  it("returns to the editor when the date picked is the one in sight", async () => {
+    const { page, today } = await ready();
+    await openPalette(page);
+    await page.keyboard.type(today);
+    await page.keyboard.press("Enter");
+    await inEditor(page);
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => focused(page)).toContain("calendar-day");
+    await page.keyboard.press("Enter");
+    await inEditor(page);
+    expect(path(page)).toBe("/");
+  });
+});
+
+describe("the address", () => {
+  it("follows back and forward", async () => {
+    await app.write("2026-01-23", "one");
+    await app.write("2026-01-24", "two");
+    const page = await visit(await app.device(), app, "/2026-01-23");
+    await page.locator(".calendar-trigger").waitFor();
+    await openPalette(page);
+    await page.keyboard.type("2026-01-24");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => text(page)).toBe("two");
+    await page.goBack();
+    await expect.poll(() => text(page)).toBe("one");
+    await page.goForward();
+    await expect.poll(() => text(page)).toBe("two");
+  });
+
+  for (const [name, at] of [
+    ["a later date", "/2126-01-01"],
+    ["no date", "/2026-02-30"],
+  ] as const) {
+    it(`leads to today when it names ${name}`, async () => {
+      const page = await visit(await app.device(), app, at);
+      const { date } = await app.read("today");
+      await expect.poll(() => path(page)).toBe("/");
+      await expect.poll(() => page.title()).toContain(date.slice(0, 4));
+      await page.goto("about:blank");
+    });
+  }
+});
+
+describe("before the calendar has loaded", () => {
+  it("shows the date where its button will be", async () => {
+    const context = await app.device({ viewport: { width: 390, height: 844 } });
+    const calendar = Promise.withResolvers<void>();
+    await context.route("**/assets/CalendarPopup-*.js", async (route) => {
+      await calendar.promise;
+      await route.continue();
+    });
+    const page = await visit(context, app, "/2026-01-25");
+    const label = page.locator(".bar-label");
+    const [shown, place] = [await label.textContent(), await label.boundingBox()];
+    calendar.resolve();
+    const button = page.locator(".calendar-trigger");
+    await button.waitFor();
+    expect(await button.textContent()).toBe(shown);
+    expect(await button.boundingBox()).toEqual(place);
+  });
+});
