@@ -10,6 +10,14 @@ export interface Save {
   replaces: Array<string>;
 }
 
+/** The entry that refused a save. */
+export interface Refusal {
+  body: string;
+  version: string;
+  /** Whether the save had been stored before, and other text has replaced it since. */
+  builtUpon: boolean;
+}
+
 export interface Match {
   date: string;
   /** The text around the first match, on one line. */
@@ -17,6 +25,9 @@ export interface Match {
 }
 
 export const SEARCH_PAGE = 50;
+
+/** How many earlier versions a row keeps. */
+const EARLIER = 100;
 
 const BEFORE_MATCH = 20;
 const SNIPPET = 80;
@@ -29,25 +40,44 @@ export async function readEntry(db: D1Database, date: string): Promise<Stored> {
   return row ?? { body: "", version: null };
 }
 
-/** Returns the stored entry that refused the save, or `undefined` if the save is stored. */
+/** Returns the entry that refused the save, or `undefined` if the save is stored. */
 export async function saveEntry(
   db: D1Database,
   date: string,
   { body, version, replaces }: Save,
-): Promise<Stored | undefined> {
+): Promise<Refusal | undefined> {
   const kept = body.trim() === "" ? "" : body;
-  const [saved, current] = await db.batch<{ body: string; version: string }>([
+  const [saved, current] = await db.batch<{ body: string; version: string; builtUpon: number }>([
     db
       .prepare(
         `INSERT INTO entries (date, body, version) VALUES (?1, ?2, ?3)
-         ON CONFLICT (date) DO UPDATE SET body = excluded.body, version = excluded.version
+         ON CONFLICT (date) DO UPDATE SET
+           body = excluded.body,
+           version = excluded.version,
+           earlier = CASE
+             WHEN entries.version = excluded.version THEN entries.earlier
+             ELSE json_insert(
+               CASE
+                 WHEN json_array_length(entries.earlier) < ${EARLIER} THEN entries.earlier
+                 ELSE json_remove(entries.earlier, '$[0]')
+               END,
+               '$[#]',
+               entries.version
+             )
+           END
          WHERE entries.version = excluded.version
             OR entries.version IN (SELECT value FROM json_each(?4))`,
       )
       .bind(date, kept, version, JSON.stringify(replaces)),
-    db.prepare("SELECT body, version FROM entries WHERE date = ?1").bind(date),
+    db
+      .prepare(
+        `SELECT body, version, ?2 IN (SELECT value FROM json_each(earlier)) AS builtUpon
+         FROM entries WHERE date = ?1`,
+      )
+      .bind(date, version),
   ]);
-  return saved?.meta.changes === 0 ? current?.results[0] : undefined;
+  const row = saved?.meta.changes === 0 ? current?.results[0] : undefined;
+  return row && { ...row, builtUpon: row.builtUpon === 1 };
 }
 
 export async function datesWithEntry(

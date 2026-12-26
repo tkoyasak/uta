@@ -50,7 +50,7 @@ describe("saving", () => {
     await save("2026-01-02", "two", second, [first]);
     const refused = await save("2026-01-02", "stale", version(), [first]);
     expect(refused.status).toBe(409);
-    expect(await refused.json()).toEqual({ body: "two", version: second });
+    expect(await refused.json()).toEqual({ body: "two", version: second, builtUpon: false });
     expect(await stored("2026-01-02")).toMatchObject({ body: "two", version: second });
   });
 
@@ -70,6 +70,38 @@ describe("saving", () => {
     await save("2026-01-05", "one", loaded);
     await save("2026-01-05", "two", lost, [loaded]);
     expect((await save("2026-01-05", "three", version(), [loaded, lost])).status).toBe(200);
+  });
+
+  it("tells a save that was stored, and built upon since, from one that never was", async () => {
+    const date = "2026-01-08";
+    const [lost, second, third] = [version(), version(), version()];
+    await save(date, "one", lost);
+    await save(date, "one", lost);
+    await save(date, "one two", second, [lost]);
+    await save(date, "one two three", third, [second]);
+    const current = { body: "one two three", version: third };
+    expect(await (await save(date, "one", lost)).json()).toEqual({ ...current, builtUpon: true });
+    expect(await (await save(date, "one", version())).json()).toEqual({
+      ...current,
+      builtUpon: false,
+    });
+    expect(await stored(date)).toMatchObject(current);
+  });
+
+  it("remembers the last 100 versions that it replaced", async () => {
+    const date = "2026-01-09";
+    const versions = Array.from({ length: 102 }, version);
+    for (const [index, as] of versions.entries()) {
+      await save(date, `${index}`, as, versions.slice(0, index));
+    }
+    for (let again = 0; again < 3; again++) {
+      await save(date, "101", versions.at(-1) ?? "");
+    }
+    const builtUpon = async (as: string | undefined) =>
+      (await save(date, "again", as ?? "")).json<{ builtUpon: boolean }>();
+    expect(await builtUpon(versions[0])).toMatchObject({ builtUpon: false });
+    expect(await builtUpon(versions[1])).toMatchObject({ builtUpon: true });
+    expect(await builtUpon(versions[100])).toMatchObject({ builtUpon: true });
   });
 
   it("lets one of two saves at the same time through", async () => {
@@ -155,10 +187,15 @@ describe("search", () => {
     );
     // One statement for all: 11,000 prepared ones take longer than the test itself.
     await env.DB.prepare(
-      `INSERT INTO entries (date, body, version)
-       SELECT value, ?2 || CASE WHEN key % 100 = 0 THEN '珍しい' ELSE '' END, 'v' FROM json_each(?1)`,
+      `INSERT INTO entries (date, body, version, earlier)
+       SELECT value, ?2 || CASE WHEN key % 100 = 0 THEN '珍しい' ELSE '' END, 'v', ?3
+       FROM json_each(?1)`,
     )
-      .bind(JSON.stringify(days), "日記の本文。".repeat(100))
+      .bind(
+        JSON.stringify(days),
+        "日記の本文。".repeat(100),
+        JSON.stringify(Array.from({ length: 100 }, version)),
+      )
       .run();
 
     const found: Array<string> = [];
