@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 
-const styles = ["src/global.css", "src/features/editor/editor.css"]
+const styles = ["app/global.css", "app/features/editor/editor.css"]
   .map((file) => readFileSync(path.join(import.meta.dirname, "../..", file), "utf8"))
   .join("\n");
 

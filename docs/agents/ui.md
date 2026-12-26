@@ -109,7 +109,7 @@ while it pauses or while the key is held down.
 ## Reload after a deploy
 
 An open page can ask for a file that the new version no longer has, or for something that the new
-API answers with 400, 404 or 405. `src/session/reload.ts` then reloads the page [C4]:
+API answers with 400, 404 or 405. `app/session/reload.ts` then reloads the page [C4]:
 
 - after 2 seconds without typing, outside of a conversion, and only if no text would be lost
 - only if `/` names another script than this page runs, or redirects. A part also fails to load

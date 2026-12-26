@@ -6,25 +6,25 @@ what the code and the config files don't say. The reasons are in [decisions.md](
 
 ## Layout
 
-`src/` is the page, `worker/` is the server, and `lib/` holds small helpers that more than one place
-uses, such as the date rules. In `src/`, `App.tsx` and the files beside it compose the page out of
+`app/` is the page, `worker/` is the server, and `lib/` holds small helpers that more than one place
+uses, such as the date rules. In `app/`, `App.tsx` and the files beside it compose the page out of
 these parts:
 
-- `src/entries/` is saving on the device: one open date (`entry.ts`), the drafts (`draft.ts`),
+- `app/entries/` is saving on the device: one open date (`entry.ts`), the drafts (`draft.ts`),
   the drafts of other dates (`leftovers.ts`), what counts as saved (`saved.ts`) and the requests
   (`api.ts`). It knows neither
   Solid nor CodeMirror. `entry.ts` and `leftovers.ts` get the network, the storage, the locks
   and the time as arguments (`deps.ts`), so that tests can lose replies and end tabs.
-- `src/session/` follows the address and the life of the page: which entry is open, when it saves and
+- `app/session/` follows the address and the life of the page: which entry is open, when it saves and
   refreshes, and when the page reloads. `view.ts` gives this to Solid as signals.
-- `src/features/{editor,conflict,calendar,palette}/` hold one feature each.
+- `app/features/{editor,conflict,calendar,palette}/` hold one feature each.
 
 `mayImport` in `vite.config.ts` lets the linter enforce who may import whom:
 
 - `lib/` imports nothing outside itself. `worker/` imports from `lib/` only.
-- A feature imports from `src/entries/` and `lib/`, never from another feature. What two
-  features need moves to `src/entries/` or `lib/`, or a file at the top of `src/` passes it in.
-- `src/entries/api.ts` takes the API's type from `worker/index.ts`. Keep it `import type`, or the
+- A feature imports from `app/entries/` and `lib/`, never from another feature. What two
+  features need moves to `app/entries/` or `lib/`, or a file at the top of `app/` passes it in.
+- `app/entries/api.ts` takes the API's type from `worker/index.ts`. Keep it `import type`, or the
   Worker's code ends up in the page.
 
 All SQL is in `worker/entries.ts`. To change the table, add a file to `migrations/`. Never change
@@ -32,7 +32,7 @@ one that was applied. `tests/support/world.ts` reads the first migration by its 
 new one there too.
 
 Class names are global. Each one starts with the name of its part, such as `calendar-day`. The
-colors are custom properties in `src/global.css`, for light and dark mode.
+colors are custom properties in `app/global.css`, for light and dark mode.
 
 ## Serving
 

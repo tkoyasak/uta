@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import type { LoadedEntry, Refusal, Save } from "../../src/entries/api";
-import type { Deps, Locks } from "../../src/entries/deps";
-import { draftsIn } from "../../src/entries/draft";
-import type { DraftStorage, Drafts } from "../../src/entries/draft";
-import { openEntry } from "../../src/entries/entry";
-import type { Entry } from "../../src/entries/entry";
-import { watchLeftovers } from "../../src/entries/leftovers";
+import type { LoadedEntry, Refusal, Save } from "../../app/entries/api";
+import type { Deps, Locks } from "../../app/entries/deps";
+import { draftsIn } from "../../app/entries/draft";
+import type { DraftStorage, Drafts } from "../../app/entries/draft";
+import { openEntry } from "../../app/entries/entry";
+import type { Entry } from "../../app/entries/entry";
+import { watchLeftovers } from "../../app/entries/leftovers";
 import { readEntry, saveEntry } from "../../worker/entries";
 
 export const TODAY = "2026-01-02";

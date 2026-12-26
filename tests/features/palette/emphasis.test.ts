@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { emphasize } from "../../../src/features/palette/emphasis";
+import { emphasize } from "../../../app/features/palette/emphasis";
 
 const marked = (snippet: string, searched: string) =>
   emphasize(snippet, searched)

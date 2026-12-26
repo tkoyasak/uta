@@ -26,7 +26,7 @@ function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverr
             {
               group: ["../**", ...outside.map((place) => `!${place}`)],
               message:
-                "This folder may not import from there. Compose features in src/, and move what two places need to src/entries/ or lib/.",
+                "This folder may not import from there. Compose features in app/, and move what two places need to app/entries/ or lib/.",
             },
           ],
         },
@@ -62,11 +62,11 @@ export default defineConfig({
     overrides: [
       mayImport(["lib/**"]),
       mayImport(["worker/**"], "../lib/*"),
-      mayImport(["src/*"], "../lib/*"),
+      mayImport(["app/*"], "../lib/*"),
       // The type of the API comes from the Worker.
-      mayImport(["src/entries/**"], "../../lib/*", "../../worker/index"),
-      mayImport(["src/session/**"], "../entries/*", "../../lib/*"),
-      mayImport(["src/features/**"], "../../entries/*", "../../../lib/*"),
+      mayImport(["app/entries/**"], "../../lib/*", "../../worker/index"),
+      mayImport(["app/session/**"], "../entries/*", "../../lib/*"),
+      mayImport(["app/features/**"], "../../entries/*", "../../../lib/*"),
     ],
     options: { typeAware: true, typeCheck: true },
   },

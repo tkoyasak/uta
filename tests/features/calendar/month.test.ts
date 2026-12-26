@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { monthRange } from "../../../src/features/calendar/month";
+import { monthRange } from "../../../app/features/calendar/month";
 
 describe("the days of a month", () => {
   it("run from its first to its last", () => {

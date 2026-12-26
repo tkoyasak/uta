@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { expect } from "vite-plus/test";
-import type { Entry } from "../../src/entries/entry";
+import type { Entry } from "../../app/entries/entry";
 import { TODAY, createWorld } from "./world";
 import type { Tab } from "./world";
 

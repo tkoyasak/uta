@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { openEntry } from "../../src/entries/entry";
+import { openEntry } from "../../app/entries/entry";
 import { EARLIER, TODAY, createWorld, openTab, pause } from "../support/world";
 import type { Tab, World } from "../support/world";
 

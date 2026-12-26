@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { draftsIn } from "../../src/entries/draft";
+import { draftsIn } from "../../app/entries/draft";
 import { createWorld } from "../support/world";
 
 const KEY = "uta:draft:2026-01-02";

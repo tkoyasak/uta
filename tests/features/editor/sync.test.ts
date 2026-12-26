@@ -10,7 +10,7 @@ import {
   normalizeLineBreaks,
   serverChange,
   smallestChange,
-} from "../../../src/features/editor/sync";
+} from "../../../app/features/editor/sync";
 
 function editor(doc: string, cursor = doc.length) {
   let state = EditorState.create({ doc, selection: { anchor: cursor }, extensions: [history()] });
