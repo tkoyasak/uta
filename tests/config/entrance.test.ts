@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
-import { expect, it } from "vite-plus/test";
+import { expect, it, vi } from "vite-plus/test";
 import config from "../../cloudflare.config";
+
+vi.mock("cloudflare:workers", () => ({ DurableObject: class {} }));
 
 it("answers only on the domain that Cloudflare Access protects, and not in a frame", () => {
   expect(config).toMatchObject({

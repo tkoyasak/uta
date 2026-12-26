@@ -1,3 +1,4 @@
+import { DurableObject } from "cloudflare:workers";
 import { sValidator } from "@hono/standard-validator";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
@@ -72,6 +73,9 @@ const app = new Hono<{ Bindings: Env }>()
     const { text, before } = c.req.valid("json");
     return c.json(await searchEntries(c.env.DB, text, before), 200);
   });
+
+/** Holds the diary of the app before this one until the owner has it deleted. */
+export class Diary extends DurableObject {}
 
 export type Api = typeof app;
 
