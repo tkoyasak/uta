@@ -1,4 +1,4 @@
-import { array, literal, object, optional, safeParse, string } from "valibot";
+import * as v from "valibot";
 import { isEntryDate } from "../../shared/date";
 
 /** The copy of unsaved text that the device keeps for one date. */
@@ -37,16 +37,16 @@ export const lockName = (date: string) => `${PREFIX}${date}`;
 
 const PREFIX = "uta:draft:";
 
-const Stored = object({
-  format: literal(1),
-  body: string(),
-  replaces: array(string()),
-  sent: optional(string()),
+const Stored = v.object({
+  format: v.literal(1),
+  body: v.string(),
+  replaces: v.array(v.string()),
+  sent: v.optional(v.string()),
 });
 
 function parse(value: string): Draft | undefined {
   try {
-    const parsed = safeParse(Stored, JSON.parse(value));
+    const parsed = v.safeParse(Stored, JSON.parse(value));
     if (!parsed.success) {
       return undefined;
     }

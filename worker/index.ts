@@ -1,30 +1,18 @@
 import { DurableObject } from "cloudflare:workers";
-import { sValidator } from "@hono/standard-validator";
+import { vValidator } from "@hono/valibot-validator";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
-import {
-  array,
-  check,
-  literal,
-  maxLength,
-  minLength,
-  object,
-  optional,
-  pipe,
-  string,
-  union,
-  uuid,
-} from "valibot";
+import * as v from "valibot";
 import { dateInTokyo, isEntryDate } from "../shared/date";
 import { datesWithEntry, readEntry, saveEntry, searchEntries } from "./entries";
 
-const EntryDate = pipe(string(), check(isEntryDate, "Not a date"));
-const Version = pipe(string(), uuid());
+const EntryDate = v.pipe(v.string(), v.check(isEntryDate, "Not a date"));
+const Version = v.pipe(v.string(), v.uuid());
 
-const Save = object({ body: string(), version: Version, replaces: array(Version) });
-const Search = object({
-  text: pipe(string(), minLength(1), maxLength(200)),
-  before: optional(EntryDate),
+const Save = v.object({ body: v.string(), version: Version, replaces: v.array(Version) });
+const Search = v.object({
+  text: v.pipe(v.string(), v.minLength(1), v.maxLength(200)),
+  before: v.optional(EntryDate),
 });
 
 const guard = createMiddleware(async (c, next) => {
@@ -42,7 +30,7 @@ const app = new Hono<{ Bindings: Env }>()
   .use(guard)
   .get(
     "/entries/:date",
-    sValidator("param", object({ date: union([literal("today"), EntryDate]) })),
+    vValidator("param", v.object({ date: v.union([v.literal("today"), EntryDate]) })),
     async (c) => {
       const today = dateInTokyo(new Date());
       const { date: asked } = c.req.valid("param");
@@ -52,8 +40,8 @@ const app = new Hono<{ Bindings: Env }>()
   )
   .put(
     "/entries/:date",
-    sValidator("param", object({ date: EntryDate })),
-    sValidator("json", Save),
+    vValidator("param", v.object({ date: EntryDate })),
+    vValidator("json", Save),
     async (c) => {
       const { date } = c.req.valid("param");
       if (date > dateInTokyo(new Date())) {
@@ -65,11 +53,11 @@ const app = new Hono<{ Bindings: Env }>()
         : c.json(refusedBy, 409);
     },
   )
-  .get("/dates", sValidator("query", object({ from: EntryDate, to: EntryDate })), async (c) => {
+  .get("/dates", vValidator("query", v.object({ from: EntryDate, to: EntryDate })), async (c) => {
     const { from, to } = c.req.valid("query");
     return c.json(await datesWithEntry(c.env.DB, from, to), 200);
   })
-  .post("/search", sValidator("json", Search), async (c) => {
+  .post("/search", vValidator("json", Search), async (c) => {
     const { text, before } = c.req.valid("json");
     return c.json(await searchEntries(c.env.DB, text, before), 200);
   });

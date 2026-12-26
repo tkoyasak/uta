@@ -210,9 +210,9 @@ catalogs:
     '@codemirror/view':
       specifier: 6.44.3
       version: 6.44.3
-    '@hono/standard-validator':
-      specifier: 0.4.2
-      version: 0.4.2
+    '@hono/valibot-validator':
+      specifier: 0.6.3
+      version: 0.6.3
     '@lezer/highlight':
       specifier: 1.2.5
       version: 1.2.5
@@ -294,9 +294,9 @@ importers:
       '@codemirror/view':
         specifier: 'catalog:'
         version: 6.44.3
-      '@hono/standard-validator':
+      '@hono/valibot-validator':
         specifier: 'catalog:'
-        version: 0.4.2(@standard-schema/spec@1.1.0)(hono@5.0.3)
+        version: 0.6.3(hono@5.0.3)(valibot@1.6.0(typescript@7.1.2))
       '@lezer/highlight':
         specifier: 'catalog:'
         version: 1.2.5
@@ -695,11 +695,11 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@hono/standard-validator@0.4.2':
-    resolution: {integrity: sha512-DRYrtOk+IJTvToEplMA0CE0kJ3LiRBuF1sOdlVqObn9HBTQvkWNExnnJf67n8h6o4NDnbGG32oyMOEThbc4uSw==}
+  '@hono/valibot-validator@0.6.3':
+    resolution: {integrity: sha512-deqZCCvP4xrI0f+1otHc0ZoaQthWXJq8hzDFhRYYDfk+h7ErlNmFqMjImKlc7XH2GoeoTMVYzUYwCsprACSA+A==}
     peerDependencies:
-      '@standard-schema/spec': ^1.0.0
-      hono: '>=4.11.2'
+      hono: '>=3.9.0'
+      valibot: ^1.0.0 || ^1.0.0-beta.4 || ^1.0.0-rc
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1273,9 +1273,6 @@ packages:
 
   '@speed-highlight/core@1.2.24':
     resolution: {integrity: sha512-qeW2e1l78afw8VhRPfPQ1Gjj+KU5XFQ/OFV5ti6eTa9bruO7mJyZtA4vw0ofqmA3tKCkROE9xLk3VZoeRc98nw==}
-
-  '@standard-schema/spec@1.1.0':
-    resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
 
   '@testing-library/dom@10.4.2':
     resolution: {integrity: sha512-yzr2S9HyAIdhz2/6qHgbs665Q7PKVcDF05vsOlHPxG1mo36gKVesdYVeDLnXgfjJ03CrKRk08knc6+E/9m8v2Q==}
@@ -2532,10 +2529,10 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/standard-validator@0.4.2(@standard-schema/spec@1.1.0)(hono@5.0.3)':
+  '@hono/valibot-validator@0.6.3(hono@5.0.3)(valibot@1.6.0(typescript@7.1.2))':
     dependencies:
-      '@standard-schema/spec': 1.1.0
       hono: 5.0.3
+      valibot: 1.6.0(typescript@7.1.2)
 
   '@img/colour@1.1.0': {}
 
@@ -2905,8 +2902,6 @@ snapshots:
       solid-js: 2.0.5
 
   '@speed-highlight/core@1.2.24': {}
-
-  '@standard-schema/spec@1.1.0': {}
 
   '@testing-library/dom@10.4.2':
     dependencies:

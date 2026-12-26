@@ -24,7 +24,7 @@
     "@codemirror/merge": "catalog:",
     "@codemirror/state": "catalog:",
     "@codemirror/view": "catalog:",
-    "@hono/standard-validator": "catalog:",
+    "@hono/valibot-validator": "catalog:",
     "@lezer/highlight": "catalog:",
     "@solidjs/vite-plugin": "catalog:",
     "@solidjs/web": "catalog:",

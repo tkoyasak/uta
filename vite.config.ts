@@ -52,6 +52,8 @@ export default defineConfig({
       "vite-plus/prefer-vite-plus-imports": "error",
       // It knows React's `className`, not Solid's `class`.
       "react/no-unknown-property": "off",
+      // Valibot recommends `v`, and cf/config takes the Worker's entry whole.
+      "import/no-namespace": ["error", { ignore: ["valibot", "./worker/index"] }],
     },
     overrides: [
       mayImport(["shared/**"]),
@@ -60,11 +62,6 @@ export default defineConfig({
       // The type of the API comes from the Worker.
       mayImport(["src/entries/**"], "../../shared/*", "../../worker/index"),
       mayImport(["src/features/**"], "../../entries/*", "../../../shared/*"),
-      {
-        // cf/config takes the Worker's entry as a namespace import.
-        files: ["cloudflare.config.ts"],
-        rules: { "import/no-namespace": "off" },
-      },
     ],
     options: { typeAware: true, typeCheck: true },
   },
