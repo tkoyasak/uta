@@ -1,17 +1,16 @@
 # Deploy
 
 Nothing here runs by itself, and there is no CI. The owner takes or approves every step that writes
-to the Cloudflare account. Checked on 2026-12-26 with `cf` 1.2.0: the commands exist, and the
-build passes `cf deploy --dry-run`. Only the database was made in the account.
+to the Cloudflare account. The app was first deployed on 2026-12-26 with `cf` 1.2.0. The
+commands for a rollback, a copy and a restore exist, but none of them was run on the account.
 
 In the commands, `<id>` is the id of the D1 database. It stands in `cloudflare.config.ts` and in the
 script `migrate:local` in `package.json`.
 
-## First deploy
+The database `uta` runs in Osaka. To create one again, leave out `--primary-location-hint`: with
+`apac` it ran in Singapore.
 
-The database `uta` was created on 2026-12-26, with the table of `migrations/0001_entries.sql`. It
-runs in Osaka. To create one again, leave out `--primary-location-hint`: with `apac` it ran in
-Singapore.
+## Deploy
 
 1. Run `vpr check`, `vpr test`, `vpr test:browser` and `vpx cf deploy --dry-run`.
 
@@ -20,6 +19,9 @@ Singapore.
    ```sh
    vpr deploy
    ```
+
+3. Without a login, `/`, a file under `/assets/` and `/api/entries/today` must all redirect to the
+   login.
 
 ## Check on the devices
 
@@ -41,7 +43,7 @@ and on the Mac:
 - Turn on airplane mode on the iPhone, type there, and type into the same date on the Mac. With the
   connection back, the iPhone asks which text to keep.
 
-## Later deploys
+## Change the table
 
 `vpr deploy` does not touch the database. Apply a new migration before you deploy the code that
 needs it, and write it so that the running version still works with it. The first command lists what
@@ -103,7 +105,6 @@ To undo it, run the same command with `--bookmark` and the bookmark from step 3.
 
 ## Not verified
 
-- The form of the JSON that `cf d1 query` prints for the real database.
 - That the live site answers a missing file in `/assets/` with `index.html`, as `vpr preview` does.
 - How an open page behaves when its login at Access ends. A test with a redirect in place of Access
   passes: the page reloads and keeps the draft.

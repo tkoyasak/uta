@@ -72,7 +72,8 @@ On 2026-12-26, on localhost:
 
 ## Known limits
 
-- **Safari on an iPhone was never tried,** nor was the app behind Cloudflare Access.
+- **Safari on an iPhone was never tried.** On a Mac, the login at Cloudflare
+  Access and saving to the real database worked.
   [deploy.md](../deploy.md) lists what to check.
 - ui-sdk is a beta. It had 23 releases in 90 days, so its version is exact. Read its changes before
   you update it.

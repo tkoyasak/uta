@@ -6,9 +6,11 @@ must be behind Access.
 
 ## Cloudflare Access
 
-A self-hosted application in Access covers the whole hostname `uta.tkoyasak.dev`, with no path
-left out. The login is a one-time PIN to the owner's email, and a session lasts 1 month. This
-is set in the Cloudflare dashboard, and no test checks it.
+The application in Access has the Worker `uta` itself as its destination, not a hostname. By
+[Cloudflare's docs](https://developers.cloudflare.com/workers/configuration/cloudflare-access/) it
+then covers every domain of the Worker. Its policy lets in the members of the Cloudflare account, and
+a session lasts 1 week. This is set in the Cloudflare dashboard, and no test checks it. Deleting the
+Worker takes this protection with it: a new Worker needs Access before it holds a diary.
 
 When the session ends under an open page, Access answers the API with a redirect. The page then
 reloads, as [ui.md](ui.md#reload-after-a-deploy) says, and the browser shows the login.
@@ -16,11 +18,8 @@ reloads, as [ui.md](ui.md#reload-after-a-deploy) says, and the browser shows the
 ## No way around Access
 
 `uta.tkoyasak.dev` is the only entry in `domains`, and `workersDev` and `previewUrls` are off.
-Each of these would show the diary to anyone:
-
-- another domain or route for the Worker
-- `workersDev` or `previewUrls` turned on
-- the application in Access removed or limited to some paths
+Keep it so, because the diary would be open to anyone if the application in Access were removed, or
+tied to a hostname again while the Worker had another address.
 
 `tests/config/entrance.test.ts` fails if the config opens another entrance.
 
