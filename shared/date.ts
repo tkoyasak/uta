@@ -14,3 +14,16 @@ export function isEntryDate(text: string): boolean {
   const time = Date.parse(`${text}T00:00:00Z`);
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text);
 }
+
+/** A day for people to read, such as "Sat, Dec 26, 2026". */
+export function formatDay(date: string): string {
+  return long.format(new Date(`${date}T00:00:00Z`));
+}
+
+const long = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  weekday: "short",
+  year: "numeric",
+  month: "short",
+  day: "numeric",
+});
