@@ -56,18 +56,19 @@ Rules for the device:
    It is written again with the new version in `replaces` before that save is sent, so a crash
    cannot turn the device's own save into a conflict [S4].
 2. Sending the same body again reuses its version and its `replaces`.
-3. Text counts as saved only when the newest save is confirmed and the body is still the one it
-   sent. Only then is the draft deleted.
+3. Only the answer to the newest save counts. Text counts as saved when that save is confirmed and
+   the body is still the one it sent.
 4. After a confirmation, `replaces` starts at the confirmed version.
-5. A refusal is a conflict only if the server's version is not in `replaces`. An older save that
-   arrives late is refused too, but is not a conflict.
-6. On a conflict, replacing the server's body means saving with its version as `replaces`.
+5. The draft is deleted once its text is saved, but not while another save that it names may still
+   be on the way. Such a save holds text that the user has undone since.
+6. A refusal of the newest save is a conflict, unless the server holds the same text as this
+   device, or the text that the device loaded. A second tab can store either again under a new version.
+7. On a conflict, replacing the server's body means saving with its version as `replaces`.
    Loading it means dropping the draft [S3].
 
-Rules 2 and 3 come from a simulation with late requests, lost requests and replies, and
-crashes. Without them, a device came into conflict with itself. With them, 20,000 runs with one
-device and 20,000 with two lost no text silently and showed no such conflict. The statement was
-also tried on a local D1.
+A simulation with late requests, lost requests and replies, crashes, several tabs and two devices
+led to these rules. It runs in `tests/entries/`, against the Worker's own SQL. Rules 2 and 4 only keep
+the requests small; without any one of the others, a test fails.
 
 On the server:
 
@@ -116,8 +117,9 @@ type EntryState =
 `src/entries/leftovers.ts` saves the drafts of dates that are not open [D4]. An open editor
 holds a shared Web Lock for its date, and this code takes an exclusive one only if it is free.
 Without the lock, the editor would not know the version that another tab saved for it and would
-come into conflict with its own text. On an iPhone, a suspended tab can keep the lock. Its text
-is then saved when that tab comes back or is closed.
+come into conflict with its own text. A closed editor keeps the lock until its last save is
+answered. On an iPhone, a suspended tab can keep the lock, so an editor waits 3 seconds for it at
+most.
 
 ## API
 
