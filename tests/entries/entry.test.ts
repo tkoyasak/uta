@@ -873,6 +873,14 @@ describe("leaving the date", () => {
     expect(notified).toBe(0);
   });
 
+  it("saves with keepalive, as the tab may close right after that", async () => {
+    const world = createWorld();
+    const { entry } = await openTab(world);
+    entry.edit("a");
+    entry.close();
+    expect(world.requests).toMatchObject([{ leaving: true, save: { body: "a" } }]);
+  });
+
   it("keeps the draft if that save gets no answer", async () => {
     const world = createWorld();
     const { tab, entry } = await openTab(world);

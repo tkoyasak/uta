@@ -529,7 +529,8 @@ export function openEntry(target: string, deps: Deps): Entry {
       };
       const cancelRelease = deps.later(REQUEST_TIMEOUT, release);
       const deliver = (attempt: number) => {
-        deps.save(date, save, {}).then(
+        // The tab may close right after the user went to another date.
+        deps.save(date, save, { leaving: true }).then(
           (refusal) => {
             if (holding && reached(save, refusal)) {
               removeSaved(deps.drafts, date, save.body, refusal ?? save);
