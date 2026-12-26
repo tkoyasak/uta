@@ -2,7 +2,6 @@ import { render } from "@solidjs/web";
 import { useShortcut } from "@ui-sdk/solid/shortcuts";
 import {
   createEffect,
-  createMemo,
   createSignal,
   Errored,
   flush,
@@ -15,48 +14,36 @@ import { formatDay } from "../shared/date";
 import { EntryEditor } from "./features/editor/EntryEditor";
 import type { EditorHandle } from "./features/editor/EntryEditor";
 import { Header } from "./Header";
-import { startSession } from "./session";
-import type { Session, Shown } from "./session";
+import { Notice, Waiting } from "./Notices";
+import { createView } from "./view";
 import { followViewport } from "./viewport";
 import "./global.css";
 import "./page.css";
 
 const CommandPalette = lazy(() => import("./features/palette/CommandPalette"));
 
+const FORMAT_NOTICE = 6000;
+
 function setTitle(day: string | undefined) {
   document.title = day === undefined ? "Uta" : `${formatDay(day)} · Uta`;
 }
 
 function App() {
-  const [shown, setShown] = createSignal<Shown>();
-  const [today, setToday] = createSignal<string>();
+  const view = createView();
   const [paletteOpen, setPaletteOpen] = createSignal(false);
   const [partsWanted, setPartsWanted] = createSignal(false);
-  // Set once they exist, and never drawn.
-  const page: { session?: Session; editor?: EditorHandle } = {};
+  const [formatFailed, setFormatFailed] = createSignal(false);
+  // Set once it exists, and never drawn.
+  const page: { editor?: EditorHandle } = {};
 
-  onSettled(() => {
-    page.session = startSession(
-      (next) => {
-        setShown(next);
-        if (next.state.kind !== "loading") {
-          setToday(next.state.today);
-        }
-      },
-      () => {},
-    );
+  createEffect(view.date, setTitle);
+  createEffect(formatFailed, (failed) => {
+    if (!failed) {
+      return undefined;
+    }
+    const timer = setTimeout(() => setFormatFailed(false), FORMAT_NOTICE);
+    return () => clearTimeout(timer);
   });
-
-  const loaded = createMemo(() => {
-    const state = shown()?.state;
-    return state === undefined || state.kind === "loading" ? undefined : state;
-  });
-  const opened = createMemo(() => (loaded() === undefined ? undefined : shown()?.entry));
-  const date = createMemo(() => {
-    const target = shown()?.target;
-    return loaded()?.date ?? (target === "today" ? today() : target);
-  });
-  createEffect(date, setTitle);
 
   function ready(handle: EditorHandle) {
     page.editor = handle;
@@ -68,16 +55,23 @@ function App() {
   }
 
   function pick(day: string) {
-    const known = today();
-    if (known !== undefined && !page.session?.go(day, known)) {
+    if (!view.go(day)) {
       page.editor?.focus();
     }
   }
 
-  const format = () => void page.editor?.format();
+  async function formatEntry() {
+    try {
+      await page.editor?.format();
+      setFormatFailed(false);
+    } catch {
+      setFormatFailed(true);
+    }
+  }
+  const format = () => void formatEntry();
 
   const openPalette = () => {
-    if (today() !== undefined) {
+    if (view.today() !== undefined) {
       setPaletteOpen(true);
       // Within the tap, or iOS opens the palette without a keyboard.
       flush();
@@ -88,7 +82,7 @@ function App() {
   onSettled(followViewport);
 
   const commands = [
-    { label: "Go to today", run: () => pick(today() ?? "") },
+    { label: "Go to today", run: () => pick(view.today() ?? "") },
     {
       label: "Format entry",
       shortcut: "mod+s",
@@ -102,18 +96,29 @@ function App() {
   return (
     <>
       <Header
-        date={date()}
-        today={today()}
+        date={view.date()}
+        today={view.today()}
         withCalendar={partsWanted()}
         onPick={pick}
         onSearch={openPalette}
-      />
+      >
+        <Notice
+          late={view.late()}
+          formatFailed={formatFailed()}
+          conflicts={view.conflicts()}
+          today={view.today()}
+          onPick={pick}
+        />
+      </Header>
       <main class="page">
+        <Show when={view.opened() === undefined}>
+          <Waiting failed={view.loadFailed()} />
+        </Show>
         <div class="page-text">
-          <Show when={opened()} keyed>
+          <Show when={view.opened()} keyed>
             {(entry) => (
               <EntryEditor
-                body={loaded()?.body ?? ""}
+                body={view.loaded()?.body ?? ""}
                 onEdit={(body) => entry.edit(body)}
                 onComposing={(active) => entry.compose(active)}
                 onReady={ready}
@@ -128,7 +133,7 @@ function App() {
             <CommandPalette
               open={paletteOpen()}
               onOpenChange={(open) => setPaletteOpen(open)}
-              today={today() ?? ""}
+              today={view.today() ?? ""}
               commands={commands}
               onPick={pick}
             />

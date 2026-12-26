@@ -73,3 +73,26 @@
   stroke-width: 1.6;
   stroke-linecap: round;
 }
+
+.bar-notice {
+  grid-column: 2;
+  min-width: 0;
+  color: var(--warning);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.bar-notice-day {
+  white-space: nowrap;
+}
+
+/* The whole height is the target. */
+.bar-notice a {
+  display: grid;
+  place-content: center;
+  min-height: 44px;
+  color: inherit;
+  text-underline-offset: 2px;
+}

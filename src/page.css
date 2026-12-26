@@ -23,3 +23,13 @@
   flex: 1;
   flex-direction: column;
 }
+
+.page-waiting {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--faint);
+}
+
+.page-failed {
+  color: var(--warning);
+}
