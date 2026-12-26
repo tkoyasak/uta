@@ -1,16 +1,16 @@
-import { type } from "arktype";
-
-export const TIME_ZONE = "Asia/Tokyo";
-
-const todayFormat = new Intl.DateTimeFormat("en-CA", {
-  timeZone: TIME_ZONE,
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-export function todayIn(now: Date = new Date()): string {
-  return todayFormat.format(now);
+/** Today's date, as `YYYY-MM-DD`, in the place where the diary's days begin. */
+export function dateInTokyo(now: Date): string {
+  return day.format(now);
 }
 
-export const EntryDate = type("string.date.iso.date");
+// "sv-SE" writes dates as YYYY-MM-DD.
+const day = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Tokyo" });
+
+/** Whether `text` is a day that exists, as `YYYY-MM-DD`. The 30th of February is not. */
+export function isEntryDate(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+    return false;
+  }
+  const time = Date.parse(`${text}T00:00:00Z`);
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(text);
+}

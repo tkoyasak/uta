@@ -1,0 +1,5 @@
+CREATE TABLE entries (
+  date TEXT PRIMARY KEY,
+  body TEXT NOT NULL,
+  version TEXT NOT NULL
+) STRICT;

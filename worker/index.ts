@@ -1,40 +1,78 @@
-import { exports } from "cloudflare:workers";
-import { arktypeValidator } from "@hono/arktype-validator";
-import { type } from "arktype";
+import { sValidator } from "@hono/standard-validator";
 import { Hono } from "hono";
-import { DatesRequest, SearchRequest, SyncRequest, SyncTarget } from "../shared/protocol";
+import { createMiddleware } from "hono/factory";
+import {
+  array,
+  check,
+  literal,
+  maxLength,
+  minLength,
+  object,
+  optional,
+  pipe,
+  string,
+  union,
+  uuid,
+} from "valibot";
+import { dateInTokyo, isEntryDate } from "../shared/date";
+import { datesWithEntry, readEntry, saveEntry, searchEntries } from "./entries";
 
-export { Diary } from "./diary";
+const EntryDate = pipe(string(), check(isEntryDate, "Not a date"));
+const Version = pipe(string(), uuid());
 
-// Not "diary": that object holds the text written to try the first deploy.
-const DIARY_NAME = "owner";
-const diary = () => exports.Diary.getByName(DIARY_NAME);
-
-const app = new Hono();
-
-// Not hono/csrf: it lets GET through, and any POST whose body is not a form.
-app.use(async (c, next) => {
-  // Access lets the owner's browser in even when another website sent the request.
-  if (c.req.header("sec-fetch-site") !== "same-origin") {
-    return c.text("Only the app may call this", 403);
-  }
-  c.header("cache-control", "no-store");
-  return next();
+const Save = object({ body: string(), version: Version, replaces: array(Version) });
+const Search = object({
+  text: pipe(string(), minLength(1), maxLength(200)),
+  before: optional(EntryDate),
 });
 
-// Reading is a POST too: in a URL, the text of a search would end up in logs.
-// Not defineHandler of hono/handler: 5.0.3 mistypes ArkType's checks and awaits no Durable Object call by itself.
-app.post(
-  "/api/entries/:target",
-  arktypeValidator("param", type({ target: SyncTarget })),
-  arktypeValidator("json", SyncRequest),
-  async (c) => c.json(await diary().sync(c.req.valid("param").target, c.req.valid("json"))),
-);
-app.post("/api/dates", arktypeValidator("json", DatesRequest), async (c) =>
-  c.json(await diary().dates(c.req.valid("json"))),
-);
-app.post("/api/search", arktypeValidator("json", SearchRequest), async (c) =>
-  c.json(await diary().search(c.req.valid("json"))),
-);
+const guard = createMiddleware(async (c, next) => {
+  c.header("cache-control", "no-store");
+  // A browser sets this header itself, so a page on another website cannot leave it out or change it.
+  if (c.req.header("sec-fetch-site") !== "same-origin") {
+    return c.text("Only Uta's own page may use this API", 403);
+  }
+  await next();
+  return undefined;
+});
+
+const app = new Hono<{ Bindings: Env }>()
+  .basePath("/api")
+  .use(guard)
+  .get(
+    "/entries/:date",
+    sValidator("param", object({ date: union([literal("today"), EntryDate]) })),
+    async (c) => {
+      const today = dateInTokyo(new Date());
+      const { date: asked } = c.req.valid("param");
+      const date = asked === "today" ? today : asked;
+      return c.json({ date, today, ...(await readEntry(c.env.DB, date)) }, 200);
+    },
+  )
+  .put(
+    "/entries/:date",
+    sValidator("param", object({ date: EntryDate })),
+    sValidator("json", Save),
+    async (c) => {
+      const { date } = c.req.valid("param");
+      if (date > dateInTokyo(new Date())) {
+        return c.json({ error: "later than today" as const }, 422);
+      }
+      const refusedBy = await saveEntry(c.env.DB, date, c.req.valid("json"));
+      return refusedBy === undefined
+        ? c.json({ saved: true as const }, 200)
+        : c.json(refusedBy, 409);
+    },
+  )
+  .get("/dates", sValidator("query", object({ from: EntryDate, to: EntryDate })), async (c) => {
+    const { from, to } = c.req.valid("query");
+    return c.json(await datesWithEntry(c.env.DB, from, to), 200);
+  })
+  .post("/search", sValidator("json", Search), async (c) => {
+    const { text, before } = c.req.valid("json");
+    return c.json(await searchEntries(c.env.DB, text, before), 200);
+  });
+
+export type Api = typeof app;
 
 export default app;

@@ -1,0 +1,87 @@
+export interface Stored {
+  body: string;
+  /** `null` until the date is saved for the first time. */
+  version: string | null;
+}
+
+export interface Save {
+  body: string;
+  version: string;
+  replaces: Array<string>;
+}
+
+export interface Match {
+  date: string;
+  /** The text around the first match, on one line. */
+  snippet: string;
+}
+
+export const SEARCH_PAGE = 50;
+
+const BEFORE_MATCH = 20;
+const SNIPPET = 80;
+
+export async function readEntry(db: D1Database, date: string): Promise<Stored> {
+  const row = await db
+    .prepare("SELECT body, version FROM entries WHERE date = ?1")
+    .bind(date)
+    .first<{ body: string; version: string }>();
+  return row ?? { body: "", version: null };
+}
+
+/** Returns the stored entry that refused the save, or `undefined` if the save is stored. */
+export async function saveEntry(
+  db: D1Database,
+  date: string,
+  { body, version, replaces }: Save,
+): Promise<Stored | undefined> {
+  const kept = body.trim() === "" ? "" : body;
+  const [saved, current] = await db.batch<{ body: string; version: string }>([
+    db
+      .prepare(
+        `INSERT INTO entries (date, body, version) VALUES (?1, ?2, ?3)
+         ON CONFLICT (date) DO UPDATE SET body = excluded.body, version = excluded.version
+         WHERE entries.version = excluded.version
+            OR entries.version IN (SELECT value FROM json_each(?4))`,
+      )
+      .bind(date, kept, version, JSON.stringify(replaces)),
+    db.prepare("SELECT body, version FROM entries WHERE date = ?1").bind(date),
+  ]);
+  return saved?.meta.changes === 0 ? current?.results[0] : undefined;
+}
+
+export async function datesWithEntry(
+  db: D1Database,
+  from: string,
+  to: string,
+): Promise<Array<string>> {
+  const { results } = await db
+    .prepare("SELECT date FROM entries WHERE date BETWEEN ?1 AND ?2 AND body <> '' ORDER BY date")
+    .bind(from, to)
+    .all<{ date: string }>();
+  return results.map(({ date }) => date);
+}
+
+/** Matches newest first, `SEARCH_PAGE` at most, all of them earlier than `before`. */
+export async function searchEntries(
+  db: D1Database,
+  text: string,
+  before: string | undefined,
+): Promise<{ matches: Array<Match>; more: boolean }> {
+  const { results } = await db
+    .prepare(
+      // Not LIKE: it gives % and _ in the text a meaning, and D1 refuses patterns over 50 bytes.
+      `SELECT date, substr(body, max(1, at - ${BEFORE_MATCH}), ${SNIPPET}) AS snippet
+       FROM (SELECT date, body, instr(lower(body), lower(?1)) AS at FROM entries
+             WHERE ?2 IS NULL OR date < ?2)
+       WHERE at > 0 ORDER BY date DESC LIMIT ${SEARCH_PAGE + 1}`,
+    )
+    .bind(text, before ?? null)
+    .all<Match>();
+  return {
+    matches: results
+      .slice(0, SEARCH_PAGE)
+      .map(({ date, snippet }) => ({ date, snippet: snippet.replaceAll(/\s+/g, " ").trim() })),
+    more: results.length > SEARCH_PAGE,
+  };
+}

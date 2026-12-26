@@ -1,0 +1,50 @@
+:root {
+  color-scheme: light dark;
+
+  --paper: light-dark(#faf8f5, #1c1b20);
+  --raised: light-dark(#ffffff, #27252d);
+  --ink: light-dark(#2b2833, #e6e2ea);
+  --faint: light-dark(#6f6a78, #9d97a8);
+  --line: light-dark(#e4dfe6, #3a3742);
+  --accent: light-dark(#6b4e9b, #b79ce6);
+  --selected: light-dark(#ebe4f5, #3b3249);
+  --warning: light-dark(#9a4a12, #f0ab74);
+
+  --radius: 10px;
+  --shadow: 0 8px 30px light-dark(rgb(43 40 51 / 0.16), rgb(0 0 0 / 0.5));
+
+  font-family: system-ui, "Hiragino Sans", sans-serif;
+  line-height: 1.8;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
