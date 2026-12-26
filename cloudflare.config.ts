@@ -11,7 +11,7 @@ export default defineConfig({
     domains: ["uta.tkoyasak.dev"],
     workersDev: false,
     previewUrls: false,
-    observability: { enabled: true, logs: { enabled: true } },
+    observability: { enabled: true, issues: { enabled: true } },
     // `migrate:local` in package.json names the same id.
     env: { DB: bindings.d1({ name: "uta", id: "aa1e0cbd-5e4a-40c3-8da3-bb5cc51bb443" }) },
   },
