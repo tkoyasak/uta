@@ -8,7 +8,6 @@ import type { EditorHandle } from "./features/editor/EntryEditor";
 import { createFormatting } from "./formatting";
 import { Header } from "./Header";
 import { Notice, Waiting } from "./Notices";
-import "./old-app";
 import { CommandPalette, loadParts } from "./parts";
 import { createView } from "./view";
 import { followViewport } from "./viewport";

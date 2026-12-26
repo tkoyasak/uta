@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
-import { cutOff, leaveDraft, startApp, text, visit } from "./app";
+import { cutOff, startApp, text, visit } from "./app";
 import type { App } from "./app";
 
 let app: App;
@@ -49,54 +49,6 @@ describe("the API", () => {
       expect(await read.text()).not.toContain("private");
     }
     expect((await app.read("2026-01-06")).body).toBe("private");
-  });
-});
-
-/** The app before this one answered every opening with the page that it had stored. */
-const OLD_WORKER = `
-  addEventListener("install", (event) => event.waitUntil(caches.open("old-app").then((cache) =>
-    cache.put("/", new Response("<h1>old app</h1>", { headers: { "content-type": "text/html" } })))));
-  addEventListener("activate", (event) => event.waitUntil(clients.claim()));
-  addEventListener("fetch", (event) => {
-    if (event.request.mode === "navigate") event.respondWith(caches.match("/"));
-  });
-`;
-
-describe("a device with the old app's Service Worker", () => {
-  it("gets the new app, and the worker and its caches are gone", async () => {
-    const context = await app.device();
-    await context.route("**/sw.js", (route) =>
-      route.fulfill({ contentType: "text/javascript", body: OLD_WORKER }),
-    );
-    const page = await context.newPage();
-    await page.goto(app.url);
-    await page.evaluate(async () => {
-      await navigator.serviceWorker.register("/sw.js");
-      await navigator.serviceWorker.ready;
-    });
-    await page.goto(app.url);
-    expect(await page.locator("h1").textContent()).toBe("old app");
-
-    await context.unrouteAll();
-    await page.goto(app.url);
-    await page.locator(".cm-content").waitFor({ timeout: 20_000 });
-    await expect.poll(() => stored(page)).toMatchObject({ caches: [], workers: 0 });
-  });
-});
-
-describe("a device with unsaved text of the old app", () => {
-  it("forgets it, and keeps the drafts of this one", async () => {
-    const context = await app.device();
-    await leaveDraft(context, app, "2026-01-10", "draft");
-    await context.addInitScript(() => {
-      localStorage.setItem("uta:unsent:2026-01-01", "old diary text");
-      localStorage.setItem("uta:unsent:2026-01-02", "old diary text");
-    });
-    await context.route("**/api/**", (route) => route.abort());
-    const page = await context.newPage();
-    await page.goto(app.url);
-    await page.locator(".page-waiting").waitFor({ state: "attached" });
-    expect((await stored(page)).local).toEqual(["uta:draft:2026-01-10"]);
   });
 });
 
