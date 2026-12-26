@@ -1,6 +1,6 @@
 .bar {
   position: sticky;
-  top: var(--view-top, 0px);
+  top: 0;
   z-index: 1;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;

@@ -91,8 +91,9 @@ after 0.8 seconds, because the view can appear under a finger that is typing.
 - Text in an input or a select is 16px or more, or Safari zooms in.
 - `interactive-widget=resizes-content` in `index.html` makes the page shorter while the keyboard is
   open, so that the sticky header stays in place. Safari knows it since
-  [27.3](https://webkit.org/blog/18661/webkit-features-for-safari-27-3/). For older versions,
-  `src/viewport.ts` moves the header after the visible part, which shows as a jump while scrolling.
+  [27.3](https://webkit.org/blog/18661/webkit-features-for-safari-27-3/). In older versions the
+  keyboard can push the header out of sight. Do not move it by `visualViewport.offsetTop`: each
+  correction comes late, and the header shook while scrolling.
 - `scroll-padding-top` holds what the header covers, and the editor reads it from there, because
   CodeMirror scrolls by itself.
 

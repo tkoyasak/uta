@@ -1,5 +1,5 @@
 import { useShortcut } from "@ui-sdk/solid/shortcuts";
-import { createEffect, createSignal, Errored, flush, Loading, onSettled, Show } from "solid-js";
+import { createEffect, createSignal, Errored, flush, Loading, Show } from "solid-js";
 import { formatDay } from "../lib/date";
 import { OtherText, OwnText } from "./features/conflict/Conflict";
 import { EntryEditor } from "./features/editor/EntryEditor";
@@ -9,7 +9,6 @@ import { Header } from "./Header";
 import { Notice, Waiting } from "./Notices";
 import { CommandPalette, loadParts } from "./parts";
 import { createView } from "./session/view";
-import { followViewport } from "./viewport";
 import "./page.css";
 
 function setTitle(day: string | undefined) {
@@ -70,7 +69,6 @@ export function App() {
   };
   useShortcut("mod+k", openPalette);
   useShortcut("mod+s", formatting.run);
-  onSettled(followViewport);
 
   /** Ends the conflict of the open date. */
   function settle(choice: "replaceServer" | "loadServer") {
