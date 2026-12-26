@@ -8,6 +8,14 @@ html {
   scroll-padding-top: var(--bar-height);
 }
 
+/* Pulled past its end, the page would take the sticky header along. Not with a mouse: in WebKit its
+   wheel can stop working. */
+@media (pointer: coarse) {
+  html {
+    overscroll-behavior-y: none;
+  }
+}
+
 #root {
   display: flex;
   flex-direction: column;
