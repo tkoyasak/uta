@@ -65,10 +65,8 @@ export function startSession(
     update();
   }
 
-  const kept = () => current.state.kind === "loading" || current.state.kept;
-
   function move(target: string) {
-    droppedUnkept ||= !kept();
+    droppedUnkept ||= !current.kept();
     current.close();
     saveLeftovers();
     open(target);
@@ -100,7 +98,7 @@ export function startSession(
 
   return {
     /** Whether a reload now would lose no text. */
-    kept: () => !droppedUnkept && kept(),
+    kept: () => !droppedUnkept && current.kept(),
     /** Goes to `date`. Whether that opens another entry. */
     go(date: string, today: string): boolean {
       const target = date === today ? "today" : date;

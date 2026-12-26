@@ -940,7 +940,8 @@ describe("two tabs on one date", () => {
     second.leave();
     await world.deliver(1);
     await world.reply();
-    expect(second.state).toMatchObject({ kind: "open", body: "a", kept: true });
+    expect(second.state).toMatchObject({ kind: "open", body: "a" });
+    expect(second.kept()).toBe(true);
     expect(device.drafts.read(TODAY)).toMatchObject({ body: "a" });
   });
 
@@ -980,10 +981,10 @@ describe("failing storage", () => {
     const { entry, device } = await openTab(world);
     device.broken = true;
     entry.edit("a");
-    expect(entry.state).toMatchObject({ kept: false });
+    expect(entry.kept()).toBe(false);
     await pause(world);
     expect(await world.body(TODAY)).toBe("a");
-    expect(entry.state).toMatchObject({ kept: true });
+    expect(entry.kept()).toBe(true);
   });
 
   it("does not bring back an older draft when newer text did not fit", async () => {
@@ -1030,7 +1031,17 @@ describe("failing storage", () => {
     const world = createWorld();
     const { entry } = await openTab(world);
     entry.edit("a");
-    expect(entry.state).toMatchObject({ kept: true });
+    expect(entry.kept()).toBe(true);
+  });
+
+  it("says that a draft is not kept once another tab has removed it", async () => {
+    const world = createWorld();
+    const { entry, device } = await openTab(world);
+    const { entry: other } = await openTab(world, TODAY, device);
+    entry.edit("a");
+    other.edit("b");
+    other.edit("");
+    expect(entry.kept()).toBe(false);
   });
 });
 

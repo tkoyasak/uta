@@ -11,22 +11,15 @@ export type EntryState =
       body: string;
       /** Text could not be saved for 30 seconds. */
       late: boolean;
-      /** A reload now would lose no text. */
-      kept: boolean;
     }
-  | {
-      kind: "conflict";
-      date: string;
-      today: string;
-      body: string;
-      serverBody: string;
-      kept: boolean;
-    };
+  | { kind: "conflict"; date: string; today: string; body: string; serverBody: string };
 
 export interface Entry {
   /** An immutable snapshot, replaced on every change. */
   readonly state: EntryState;
   subscribe(listener: () => void): () => void;
+  /** Whether a reload now would lose no text. Not in the state: another tab can change the draft. */
+  kept(): boolean;
   /** Ignored while loading. */
   edit(body: string): void;
   /** While `true`, no save starts and nothing from the server changes the state. */
@@ -143,10 +136,9 @@ export function openEntry(target: string, deps: Deps): Entry {
       return { kind: "loading", failed: loadFailed };
     }
     const { date, today, body, refusedBy } = entry;
-    const drafted = () => deps.drafts.read(date)?.body === body;
     return refusedBy === undefined
-      ? { kind: "open", date, today, body, late, kept: !isUnsaved(entry) || drafted() }
-      : { kind: "conflict", date, today, body, serverBody: refusedBy.body, kept: drafted() };
+      ? { kind: "open", date, today, body, late }
+      : { kind: "conflict", date, today, body, serverBody: refusedBy.body };
   }
 
   function publish() {
@@ -424,6 +416,10 @@ export function openEntry(target: string, deps: Deps): Entry {
       listeners.add(listener);
       return () => void listeners.delete(listener);
     },
+    kept: () =>
+      entry === undefined ||
+      (entry.refusedBy === undefined && !isUnsaved(entry)) ||
+      deps.drafts.read(entry.date)?.body === entry.body,
     edit(body) {
       if (closed || entry === undefined || body === entry.body) {
         return;
