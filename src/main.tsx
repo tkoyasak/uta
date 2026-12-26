@@ -26,6 +26,9 @@ function showConflict() {
   scrollTo({ top: 0 });
 }
 
+// The editor takes the focus with it when it goes, and WebKit then has nowhere to Tab on from.
+const focusDate = () => document.querySelector<HTMLElement>(".bar-date button")?.focus();
+
 function App() {
   const view = createView();
   const [paletteOpen, setPaletteOpen] = createSignal(false);
@@ -36,6 +39,12 @@ function App() {
   const formatting = createFormatting(() => page.editor);
 
   createEffect(view.date, setTitle);
+  // For Back and Forward, which do not go through `pick`.
+  createEffect(view.opened, (entry, previous) => {
+    if (entry === undefined && previous !== undefined && document.activeElement === document.body) {
+      focusDate();
+    }
+  });
   function ready(handle: EditorHandle) {
     page.editor = handle;
     // Not over a popup that the user opened while the entry was loading.
@@ -48,7 +57,9 @@ function App() {
   }
 
   function pick(day: string) {
-    if (!view.go(day)) {
+    if (view.go(day)) {
+      focusDate();
+    } else {
       page.editor?.focus();
     }
   }

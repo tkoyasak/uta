@@ -102,6 +102,59 @@ describe("by keyboard alone", () => {
   });
 });
 
+/** A page at today, and a date whose entry does not arrive until `arrive`. */
+async function slowDate(date: string) {
+  await app.write(date, "slow");
+  const context = await app.device();
+  const answer = Promise.withResolvers<void>();
+  let slow = false;
+  await context.route(`**/api/entries/${date}`, async (route) => {
+    if (slow) {
+      await answer.promise;
+    }
+    await route.continue();
+  });
+  const page = await visit(context, app);
+  await page.locator(".calendar-trigger").waitFor();
+  const hold = () => {
+    slow = true;
+  };
+  return { page, hold, arrive: answer.resolve };
+}
+
+/** Picks `date` with the pointer, which leaves the focus in the editor until the palette opens. */
+async function searchFor(page: Page, date: string) {
+  await page.locator(".bar-search").click();
+  await page.locator(".palette-input").fill(date);
+  await page.keyboard.press("Enter");
+}
+
+describe("while another date loads slowly", () => {
+  it("keeps the focus in the header, not on the page as a whole", async () => {
+    const { page, hold, arrive } = await slowDate("2026-01-29");
+    hold();
+    await searchFor(page, "2026-01-29");
+    await expect.poll(() => page.locator(".cm-content, [role=dialog]").count()).toBe(0);
+    // Chrome gives it back to the search button that was clicked, which WebKit never focused.
+    await expect.poll(() => focused(page)).toMatch(/calendar-trigger|bar-search/);
+    arrive();
+    await inEditor(page);
+  });
+
+  it("does the same after Back", async () => {
+    const { page, hold, arrive } = await slowDate("2026-01-30");
+    await searchFor(page, "2026-01-30");
+    await expect.poll(() => text(page)).toBe("slow");
+    await page.goBack();
+    await inEditor(page);
+    hold();
+    await page.goForward();
+    await expect.poll(() => focused(page)).toContain("calendar-trigger");
+    arrive();
+    await inEditor(page);
+  });
+});
+
 describe("the address", () => {
   it("follows back and forward", async () => {
     await app.write("2026-01-23", "one");
