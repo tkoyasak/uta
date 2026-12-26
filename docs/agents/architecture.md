@@ -1,110 +1,79 @@
 # Architecture
 
-`package.json`, `vite.config.ts` and `cloudflare.config.ts` show the stack and its
-versions. This doc records what they don't explain.
+One static page and one Worker with one D1 table. The device owns the text while the user
+edits it. The server only decides whether a save may replace what it holds. This page records
+what the code and the config files don't say. The reasons are in [decisions.md](decisions.md).
 
-## Code layout
+## Layout
 
-The code runs in three places: `src/` on the page, `worker/` on the server and
-`service-worker/` in the browser's background. They share code only through `shared/`,
-which holds the messages between the page and the Worker (`protocol.ts`), the Yjs document
-of an entry (`document.ts`) and the date rules (`date.ts`). It imports from none of the
-others. The `uta/layers` lint rule (`lint/layers.ts`) enforces these borders and the layers
-of `src/`.
+`src/` is the page, `worker/` is the server, and `shared/` holds the date rules that both use.
+In `src/`, the files at the top compose the page out of these parts:
 
-`src/` has four layers. A module imports from its own slice or from a lower
-layer, never from a sibling slice or a higher layer.
+- `src/entries/` is saving on the device: one open date (`entry.ts`), the drafts (`draft.ts`),
+  the drafts of other dates (`leftovers.ts`) and the requests (`api.ts`). It knows neither
+  Solid nor CodeMirror. `entry.ts` and `leftovers.ts` get the network, the storage, the locks
+  and the time as arguments, so that tests can lose replies and end tabs.
+- `src/features/{editor,calendar,palette}/` hold one feature each.
 
-1. `src/routes/` and the files at the top of `src/`: route definitions and the
-   pages that compose features.
-2. `src/features/<name>/`: one slice per user-facing feature.
-3. `src/entries/`: the device's half of saving and finding entries.
-4. `src/libraries/` and `src/styles/`: code shared by every
-   layer.
+`mayImport` in `vite.config.ts` lets the linter enforce who may import whom:
 
-Code that one feature uses stays in that feature. Move it down a layer when a
-second feature needs it.
+- `shared/` imports nothing outside itself. `worker/` imports from `shared/` only.
+- A feature imports from `src/entries/` and `shared/`, never from another feature. What two
+  features need moves to `src/entries/` or `shared/`, or a file at the top of `src/` passes it in.
+- `src/entries/api.ts` takes the API's type from `worker/index.ts`. Keep it `import type`, or the
+  Worker's code ends up in the page.
 
-`worker/` is the server: `worker/index.ts` answers the HTTP API with
-Hono and `worker/diary.ts` is the Durable Object that holds the whole diary, with its
-tables, history rules and search next to it.
+All SQL is in `worker/entries.ts`. To change the table, add a file to `migrations/`. Never change
+one that was applied. `tests/support/world.ts` reads the first migration by its name, so add the
+new one there too.
 
-In `src/entries/`, `session.ts` is one date in one tab, `outbox.ts` is all unsent text
-that a tab can send, `autosave.ts` decides when it sends, and `device.ts` is the browser's
-storage, locks and `fetch`. The first three use the browser only through the interfaces
-that `device.ts` implements, so the tests can lose replies and end tabs. `saving.ts` puts
-the four together for the running app. `finding.ts` asks the Worker for the marked days and
-the search matches.
-
-Inside a slice, decisions are pure functions that take what they read as
-arguments, such as `today` or `now`. Tests in `tests/` run in Node, where
-`tests/cloudflare-workers.ts` stands in for the `cloudflare:workers` module.
-
-`tests/entries/saving.property.test.ts` runs random edits, crashes and lost replies on
-three devices against the real Durable Object class on Node's SQLite. `RUNS=3000` runs
-it for longer. `vpr test:worker` runs the same steps against the real local Worker, and
-kills it during saves. It takes about a minute and is not part of `vpr test`.
-
-`vpr test:browser` drives headless Chromium through typing, conversion, lost connections
-and several tabs. It first makes a build, because `tests/offline.browser.ts` opens that
-build without a connection. It uses the browser that `playwright-core` finds in its cache. Don't
-run it together with `vpr test:worker` or `vpr dev`: a second dev server does not start.
-
-The page is a client-only SPA. The device runs the routes in `src/routes/`
-(TanStack Router), their redirects and their loaders.
+Class names are global. Each one starts with the name of its part, such as `calendar-day`. The
+colors are custom properties in `src/global.css`, for light and dark mode.
 
 ## Serving
 
-`index.html` is the only page. Cloudflare's asset layer answers every request
-outside `/api` itself, and returns `index.html` for any path that is not a file,
-so opening a page never runs the Worker. `assets` in `cloudflare.config.ts` says
-so, and `tests/entrance.test.ts` pins it.
+- Cloudflare answers everything outside `/api/` from the built files, and with `index.html` when
+  there is no such file. The Worker runs only for `/api/`.
+- A missing file in `/assets/` is therefore answered with HTML and status 200, not with 404.
+  Files in `/assets/` are revalidated on every load, on purpose. Read
+  [decisions.md](decisions.md#page) before you add a cache lifetime.
+- The script in `index.html` asks for the entry before the JavaScript has loaded, and `loadEntry`
+  takes that answer once. If you add a Content-Security-Policy with `script-src`, it has to
+  allow this script.
+- The calendar and the palette load after the editor. The formatter loads on its first use.
+- `public/sw.js` removes the Service Worker that an earlier app left on the devices. Without this
+  file they keep opening the page that the earlier app stored.
 
-`service-worker/sw.ts` opens the app without a connection. A build step in
-`vite.config.ts` writes the page and the list of files into it, so that one version
-always belongs together. It keeps only the app's own files, never an answer of `/api`.
+## Local development
 
-- It asks the network for the page and waits up to 3 seconds, so that a redirect to
-  Cloudflare Access gets through. It leaves paths under `/cdn-cgi/` alone, where that login
-  ends. In every other case it shows the page it keeps.
-- So a deploy shows up the second time the app is opened. The first time fetches it in the
-  background. The server's own page would stay blank if the connection dropped before its
-  files arrived.
-- The files of the version before stay, because an open tab may still load them.
-- It exists only in a build: `vpr dev` runs without it.
+- `vpr dev` applies the migrations to a local D1 database in `.cloudflare/state/` and starts the
+  app without Cloudflare Access. To start with an empty diary, delete that folder. The local
+  database belongs to the database id in the config, so a new id also starts empty.
+- `vpr preview` serves the last build. It neither builds nor migrates.
+- `cf workers types` writes `.cloudflare/types/`, which the type check needs. It runs with
+  `vp install`, so run that first on a fresh checkout.
+- The check for staged files in `vite.config.ts` is a git hook. jj does not run git hooks, so run
+  `vpr check` yourself before you commit with jj.
 
-## Styling
+## Tests
 
-- ui-sdk is unstyled. Plain CSS styles it, keyed on ui-sdk's `data-*` state
-  attributes. Each component imports its own `.css` file next to it.
-- `src/styles/global.css` holds what every layer shares: the tokens as custom
-  properties (dark mode through `light-dark()`), the page defaults and the
-  `button` classes. `src/main.tsx` imports it.
-- Class names are global, so each one starts with its component's name
-  (`calendar-day`, `palette-item`).
-- The editor is CodeMirror 6 with `markdownLanguage` only, not `markdown()`,
-  which bundles the HTML, CSS and JS languages. Its DOM is CodeMirror's, so
-  the editor styles it with `EditorView.theme` and a `HighlightStyle` that
-  read the same custom properties.
+- `vpr test` runs the projects `unit` in Node and `worker` in the Workers runtime.
+  `tests/worker/` calls the real API with a local D1 database.
+- `vpr test:browser` builds the app and drives an installed Google Chrome, without a window. It
+  takes about a minute. Each file starts its own server with its own empty diary, so it can run
+  beside `vpr dev`. Japanese input is simulated through Chrome's debugging protocol. No test runs
+  in Safari.
+- To run one file or folder, use `vp test run --project unit tests/entries`. For the browser,
+  build first.
+- [saving.md](saving.md#what-the-property-test-covers) explains the property test.
+- **Keep one copy of Vitest.** `@cloudflare/vitest-plugin` works under `vp test` only then. With
+  two copies it fails with "failed to find the current suite". The `overrides` in
+  `pnpm-workspace.yaml` keep it at one. When you update `vite-plus`, set `vitest` to the version
+  that the new `vite-plus` depends on.
+- `vitest.config.ts` is apart from `vite.config.ts` because the app's plugins must not load for
+  the tests.
 
-## Tooling
+## The formatter
 
-- `pnpm-workspace.yaml` sets `minimumReleaseAge` (7 days), and the owner's
-  pnpm config sets `trustPolicy: no-downgrade`, so a newly published version
-  may be skipped or rejected.
-- `cf workers types` writes `.cloudflare/types/`, which `tsconfig.json` includes. It
-  runs with `vp install`, so run that before `vp check` on a fresh checkout. The dev
-  server and the build refresh it.
-- `vpr dev` keeps the local Durable Object in `.cloudflare/state/`, so deleting that
-  folder also deletes the local entries.
-
-## Deploy
-
-- Manual from the owner's machine: `vpr deploy` builds and uploads with `cf`. There
-  is no CI.
-- Served only at `uta.tkoyasak.dev`; see [auth.md](auth.md).
-- The diary is the `Diary` object named `owner`. The object named `diary` holds only
-  text from trying the first deploy.
-- Download the whole diary as a SQLite file:
-  `vpx cf durable-objects export --worker uta --class Diary --name owner -o uta.sqlite`.
-  `.gitignore` keeps `*.sqlite` out of the repository, which is public.
+`packages/tidy-markdown` builds tidy's Markdown formatter from Rust to WebAssembly. `AGENTS.md`
+says when to build it.

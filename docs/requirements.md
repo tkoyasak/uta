@@ -1,9 +1,7 @@
 # Requirements
 
-This page lists what Uta must do. It was rewritten on 2026-12-26 to drop writing without a
-connection. The app is not rebuilt yet, and the [plan](plan.md) says how it will be. Until then,
-`docs/agents/` describes the app that runs now, and the codes there, such as K2, point to
-[the earlier requirements](https://github.com/tkoyasak/uta/blob/349f635/docs/requirements.md).
+This page lists what Uta must do. The other docs name a requirement by its code, such as S2.
+[decisions.md](agents/decisions.md) says why the app is built the way it is.
 
 "Entry", "entry date" and "body" have the meanings in the
 [glossary](agents/glossary.md). Three more terms are used here:

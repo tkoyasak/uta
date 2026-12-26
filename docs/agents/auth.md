@@ -1,34 +1,37 @@
 # Authentication
 
-There are no in-app accounts and no auth code in the Worker. Cloudflare
-Access is the only protection, so every URL that reaches the Worker must be
-behind it.
+Cloudflare Access is the only login. The app has no accounts and no code for it, and the Worker
+does not check the `Cf-Access-Jwt-Assertion` header. So every address that reaches the Worker
+must be behind Access.
 
 ## Cloudflare Access
 
-- A Cloudflare Access self-hosted application covers the whole hostname
-  `uta.tkoyasak.dev` (no path restriction).
-- Login: One-time PIN to the owner's email. Session duration: 1 month.
-- The Worker trusts every request it receives and does not check the
-  `Cf-Access-Jwt-Assertion` header.
+A self-hosted application in Access covers the whole hostname `uta.tkoyasak.dev`, with no path
+left out. The login is a one-time PIN to the owner's email, and a session lasts 1 month. This
+is set in the Cloudflare dashboard, and no test checks it.
 
 ## No way around Access
 
-`cloudflare.config.ts` turns off `workersDev` and `previewUrls`, so the Worker
-answers only on its Custom Domain. `domains` holds exactly one entry,
-`uta.tkoyasak.dev`.
+`uta.tkoyasak.dev` is the only entry in `domains`, and `workersDev` and `previewUrls` are off.
+Each of these would show the diary to anyone:
 
-Adding a route or domain, turning on `workersDev` or preview URLs, or
-removing the Access application exposes the diary without login.
-`tests/entrance.test.ts` pins the config side. Access itself lives in the
-Cloudflare dashboard and is not checked by any test.
+- another domain or route for the Worker
+- `workersDev` or `previewUrls` turned on
+- the application in Access removed or limited to some paths
+
+`tests/config/entrance.test.ts` fails if the config opens another entrance.
 
 ## Other websites
 
-Access lets the owner's browser in even when another website made it send the request.
-The Worker therefore answers only requests that the browser marks as `same-origin` in
-`Sec-Fetch-Site`, and `public/_headers` forbids showing the app in a frame.
+Access lets the owner's browser in, also when another website made it send the request. The Worker
+therefore answers only if `Sec-Fetch-Site` is `same-origin`. The browser sets this header, and a
+page cannot change it. `public/_headers` forbids showing the app in a frame. Keep both.
 
-## Local
+To call the API of `vpr dev` by hand, send `sec-fetch-site: same-origin` yourself.
 
-`vpr dev` and `vpr preview` run without Access and serve everything.
+## Private data
+
+- Every answer of the API has `cache-control: no-store`, also an error. Drafts are the only diary
+  text that the device keeps [D1].
+- Search is a `POST`, so that the searched text does not end up in a log with the URL.
+- The repository is public. Never commit a copy of the diary.

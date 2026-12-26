@@ -1,21 +1,17 @@
 # Glossary
 
-- **Entry**: the diary text for one entry date. At most one per date.
-- **Entry date**: the calendar day (`YYYY-MM-DD`, `Asia/Tokyo`) an entry
-  belongs to. Chosen by the user; not derived from when it was written.
-- **Today**: the current date in `Asia/Tokyo`, computed by the Worker. The
-  device's clock decides it only without a connection.
+[requirements.md](../requirements.md) defines unsaved text, draft and conflict.
+
+- **Entry**: the diary text for one entry date. At most one for each date.
+- **Entry date**: the calendar day (`YYYY-MM-DD`) that an entry belongs to. The user chooses it.
+  It does not say when the text was written.
+- **Today**: the current day in `Asia/Tokyo`, by the server's clock.
 - **Body**: an entry's text, Markdown by convention.
-- **Unsent text**: text the user typed that the server has not confirmed. The device
-  keeps it until then.
-- **Addition**: unsent text typed before the date's body was loaded. It goes to the end
-  of the entry.
-- **Edits made apart**: edits to the same date from two editors, where neither had
-  received the other's edit. The server merges them and keeps both sides.
-- **History**: the earlier bodies of an entry that the server keeps. The app has no
-  screen for them.
-- **Calendar popup**: the date picker opened from the entry page's top bar.
-- **Marked day**: a day shown with a dot in the calendar because it has an
-  entry.
-- **Search palette**: the dialog that searches bodies, goes to a typed date and runs
-  commands.
+- **Version**: the name of one save, a UUID made by the device. Versions have no order.
+- **Replaces**: the versions that the text of a save is known to build on.
+- **Refusal**: the server's answer 409 to a save. Not every refusal is a conflict.
+- **Refresh**: loading an open date again when the page comes back to the front.
+- **Leftover**: a draft of a date that no editor has open.
+- **Marked day**: a day with a dot in the calendar, because it has an entry.
+- **Palette**: the dialog that finds commands, dates and entries.
+- **Part**: a piece of the page's code that loads after the editor.
