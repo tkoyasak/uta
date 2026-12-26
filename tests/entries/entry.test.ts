@@ -986,6 +986,30 @@ describe("failing storage", () => {
     expect(entry.state).toMatchObject({ kept: true });
   });
 
+  it("does not bring back an older draft when newer text did not fit", async () => {
+    const world = createWorld();
+    const { tab, entry, device } = await openTab(world);
+    entry.edit("a");
+    device.full = true;
+    entry.edit("ab");
+    entry.edit("");
+    device.full = false;
+    tab.kill();
+    const { entry: reopened } = await openTab(world, TODAY, device);
+    expect(reopened.state).toMatchObject({ body: "" });
+    expect(world.writes).toEqual([]);
+  });
+
+  it("leaves the draft of another tab when newer text did not fit", async () => {
+    const world = createWorld();
+    const { entry, device } = await openTab(world);
+    const { entry: other } = await openTab(world, TODAY, device);
+    other.edit("other");
+    device.full = true;
+    entry.edit("a");
+    expect(device.drafts.read(TODAY)).toMatchObject({ body: "other" });
+  });
+
   it("does not drop a closed date's text when its save fails and only the page held it", async () => {
     const world = createWorld();
     const { entry, device } = await openTab(world);

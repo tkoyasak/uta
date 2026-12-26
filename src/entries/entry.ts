@@ -438,7 +438,10 @@ export function openEntry(target: string, deps: Deps): Entry {
         deps.drafts.remove(entry.date, previous);
         catchUp(entry);
       } else {
-        deps.drafts.write(entry.date, draftOf(entry));
+        if (!deps.drafts.write(entry.date, draftOf(entry))) {
+          // An older draft would later come back as if it were the newest text.
+          deps.drafts.remove(entry.date, previous);
+        }
         if (entry.refusedBy === undefined && entry.sent === undefined) {
           schedule(TYPING_PAUSE);
         }

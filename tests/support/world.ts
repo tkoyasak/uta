@@ -88,8 +88,10 @@ export interface Device {
   drafts: Drafts;
   held: Set<Holder>;
   queue: Array<Waiter>;
-  /** Makes the storage throw, as a full or a forbidden one does. */
+  /** Makes the storage throw, as a forbidden one does. */
   broken: boolean;
+  /** Makes the storage take nothing new. */
+  full: boolean;
   stored: Map<string, string>;
   tab(): Tab;
 }
@@ -197,14 +199,14 @@ export function createWorld() {
 
   function createDevice(): Device {
     const items = new Map<string, string>();
-    const guard = () => {
-      if (device.broken) {
-        throw new Error("QuotaExceededError");
+    const guard = (writing = false) => {
+      if (device.broken || (writing && device.full)) {
+        throw new Error(device.broken ? "SecurityError" : "QuotaExceededError");
       }
     };
     const storage: DraftStorage = {
       getItem: (key) => (guard(), items.get(key) ?? null),
-      setItem: (key, value) => (guard(), void items.set(key, value)),
+      setItem: (key, value) => (guard(true), void items.set(key, value)),
       removeItem: (key) => (guard(), void items.delete(key)),
       key: (index) => (guard(), [...items.keys()][index] ?? null),
       get length() {
@@ -217,6 +219,7 @@ export function createWorld() {
       held: new Set(),
       queue: [],
       broken: false,
+      full: false,
       stored: items,
       tab: () => createTab(device),
     };
