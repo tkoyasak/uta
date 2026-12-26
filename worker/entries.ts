@@ -26,8 +26,8 @@ export interface Match {
 
 export const SEARCH_PAGE = 50;
 
-/** How many earlier versions a row keeps. */
-const EARLIER = 100;
+/** How many earlier versions a row keeps. Not a few: each pause in the typing is one. */
+const EARLIER = 1000;
 
 const BEFORE_MATCH = 20;
 const SNIPPET = 80;

@@ -88,20 +88,24 @@ describe("saving", () => {
     expect(await stored(date)).toMatchObject(current);
   });
 
-  it("remembers the last 100 versions that it replaced", async () => {
+  it("remembers the last 1,000 versions that it replaced", async () => {
     const date = "2026-01-09";
-    const versions = Array.from({ length: 102 }, version);
-    for (const [index, as] of versions.entries()) {
-      await save(date, `${index}`, as, versions.slice(0, index));
-    }
+    const versions = Array.from({ length: 1002 }, version);
+    await env.DB.prepare(
+      "INSERT INTO entries (date, body, version, earlier) VALUES (?1, '', ?2, ?3)",
+    )
+      .bind(date, versions[999], JSON.stringify(versions.slice(0, 999)))
+      .run();
+    await save(date, "1000", versions[1000] ?? "", versions.slice(999, 1000));
+    await save(date, "1001", versions[1001] ?? "", versions.slice(1000, 1001));
     for (let again = 0; again < 3; again++) {
-      await save(date, "101", versions.at(-1) ?? "");
+      await save(date, "1001", versions.at(-1) ?? "");
     }
     const builtUpon = async (as: string | undefined) =>
       (await save(date, "again", as ?? "")).json<{ builtUpon: boolean }>();
     expect(await builtUpon(versions[0])).toMatchObject({ builtUpon: false });
     expect(await builtUpon(versions[1])).toMatchObject({ builtUpon: true });
-    expect(await builtUpon(versions[100])).toMatchObject({ builtUpon: true });
+    expect(await builtUpon(versions[1000])).toMatchObject({ builtUpon: true });
   });
 
   it("lets one of two saves at the same time through", async () => {

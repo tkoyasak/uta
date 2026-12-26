@@ -861,12 +861,12 @@ describe("text that another device built on after the reply to its save was lost
   it("is a conflict if the other device saved more often than the server remembers", async () => {
     const world = createWorld();
     const { entry } = await builtUpon(world);
-    for (let save = 0; save < 100; save++) {
+    for (let save = 0; save < 1000; save++) {
       await world.writeElsewhere(`mine, theirs ${save}`);
     }
     entry.comeBack();
     await world.settle();
-    expect(entry.state).toMatchObject({ kind: "conflict", serverBody: "mine, theirs 99" });
+    expect(entry.state).toMatchObject({ kind: "conflict", serverBody: "mine, theirs 999" });
   });
 });
 
