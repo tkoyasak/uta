@@ -142,7 +142,7 @@ describe("a part that is missing because the connection is gone", () => {
     offline = false;
     await runFor(page, 5);
     await page.keyboard.press("ControlOrMeta+s");
-    await expect.poll(() => text(page)).toBe("- one\n");
+    await expect.poll(() => text(page)).toBe("* one\n");
     await runFor(page, 10);
     expect(loads.count).toBe(0);
   });

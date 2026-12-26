@@ -82,7 +82,7 @@ describe("by keyboard alone", () => {
     await openPalette(page);
     await page.keyboard.type("format");
     await page.keyboard.press("Enter");
-    await expect.poll(() => text(page)).toBe("- one\n");
+    await expect.poll(() => text(page)).toBe("* one\n");
     await inEditor(page);
   });
 

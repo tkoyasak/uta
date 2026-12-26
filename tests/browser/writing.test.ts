@@ -186,8 +186,8 @@ describe("Mod-S", () => {
     await app.write("2026-01-16", "*  one\n\n\n*  two");
     const page = await visit(await app.device(), app, "/2026-01-16");
     await page.keyboard.press("ControlOrMeta+s");
-    await expect.poll(() => text(page)).toBe("- one\n\n- two\n");
-    await expect.poll(() => app.body("2026-01-16")).toBe("- one\n\n- two\n");
+    await expect.poll(() => text(page)).toBe("* one\n\n* two\n");
+    await expect.poll(() => app.body("2026-01-16")).toBe("* one\n\n* two\n");
     await page.keyboard.press("ControlOrMeta+z");
     expect(await text(page)).toBe("*  one\n\n\n*  two");
   });

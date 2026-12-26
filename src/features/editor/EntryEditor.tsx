@@ -9,7 +9,7 @@ import { formatChange, fromServer, Incoming, normalizeLineBreaks, serverChange }
 
 export interface EditorHandle {
   focus(): void;
-  /** Rejects, leaving the text as it is, if it cannot format within 10 seconds. */
+  /** Rejects, leaving the text as it is, if it cannot format it within 10 seconds or without changing what it says. */
   format(): Promise<void>;
 }
 
