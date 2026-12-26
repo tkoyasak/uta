@@ -69,6 +69,6 @@ registries:
   https://npm.flatt.tech/:
     scopes: ["@"]
 
-runtimeOnFail: ignore
+runtimeOnFail: warn
 
-pmOnFail: ignore
+pmOnFail: warn
