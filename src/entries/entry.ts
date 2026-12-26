@@ -1,0 +1,485 @@
+import type { LoadedEntry, Save, ServerBody, loadEntry, saveEntry } from "./api";
+import { lockName } from "./draft";
+import type { Draft, Drafts, Locks } from "./draft";
+
+export type EntryState =
+  | { kind: "loading"; failed: boolean }
+  | {
+      kind: "open";
+      date: string;
+      today: string;
+      body: string;
+      /** Text could not be saved for 30 seconds. */
+      late: boolean;
+      /** A reload now would lose no text. */
+      kept: boolean;
+    }
+  | {
+      kind: "conflict";
+      date: string;
+      today: string;
+      body: string;
+      serverBody: string;
+      kept: boolean;
+    };
+
+export interface Entry {
+  /** An immutable snapshot, replaced on every change. */
+  readonly state: EntryState;
+  subscribe(listener: () => void): () => void;
+  /** Ignored while loading. */
+  edit(body: string): void;
+  /** While `true`, no save starts and nothing from the server changes the state. */
+  compose(active: boolean): void;
+  /** The page is hidden or closing. */
+  leave(): void;
+  /** The page is in front again, or the device is online again. */
+  comeBack(): void;
+  /** Conflict: keep this text. */
+  replaceServer(): void;
+  /** Conflict: drop this text. */
+  loadServer(): void;
+  /** The user goes to another date. */
+  close(): void;
+}
+
+export interface Deps {
+  load: typeof loadEntry;
+  save: typeof saveEntry;
+  drafts: Drafts;
+  locks: Locks;
+  /** Runs `run` after `ms`, unless the returned function is called first. */
+  later(ms: number, run: () => void): () => void;
+  newVersion(): string;
+}
+
+const TYPING_PAUSE = 1000;
+const LATE_AFTER = 30_000;
+const LOCK_WAIT = 3000;
+export const REQUEST_TIMEOUT = 10_000;
+export const retryDelay = (failures: number) => Math.min(1000 * 2 ** (failures - 1), 8000);
+
+/** Whether the server's `stored` body is what saving `body` leaves there. */
+export const isStoredAs = (stored: string, body: string) =>
+  stored === (body.trim() === "" ? "" : body);
+
+const versions = (version: string | null) => (version === null ? [] : [version]);
+
+/** Whether no save that `draft` knows of can still replace the server's `version`. */
+const nothingOnTheWay = ({ replaces }: Draft, version: string | null) =>
+  (replaces.at(-1) ?? null) === version || (version !== null && !replaces.includes(version));
+
+/**
+ * Removes the draft of a body that the server confirmed as `version`. It stays while a save of
+ * other text may be on the way, because the user went back to this body after sending that.
+ */
+export function removeSaved(drafts: Drafts, date: string, body: string, version: string | null) {
+  const draft = drafts.read(date);
+  if (draft !== undefined && nothingOnTheWay(draft, version)) {
+    drafts.remove(date, body);
+  }
+}
+
+interface Opened {
+  date: string;
+  today: string;
+  body: string;
+  /** The last body that the server confirmed. Unknown for a draft of an earlier page. */
+  saved: string | undefined;
+  replaces: Array<string>;
+  /** The newest save without an answer. */
+  sent: Save | undefined;
+  /** The entry that refused a save. Set while there is a conflict. */
+  refusedBy: ServerBody | undefined;
+}
+
+const isUnsaved = ({ sent, body, saved }: Opened) => sent !== undefined || body !== saved;
+
+export function openEntry(target: string, deps: Deps): Entry {
+  let entry: Opened | undefined;
+  /** The date whose lock was asked for. "today" must not move to another one after that. */
+  let lockedDate: string | undefined;
+  let locked: Promise<void> | undefined;
+  const unlock = Promise.withResolvers<void>();
+  let closed = false;
+  let composing = false;
+  let afterComposing: (() => void) | undefined;
+  let loadFailed = false;
+  let late = false;
+  let failures = 0;
+  // Counts edits and saves: an answer to a refresh from before one of them is out of date.
+  let changes = 0;
+  let refreshes = 0;
+  let shownRefresh = 0;
+  let cancelTimer: (() => void) | undefined;
+  let cancelLate: (() => void) | undefined;
+  let state: EntryState = { kind: "loading", failed: false };
+  const listeners = new Set<() => void>();
+
+  function snapshot(): EntryState {
+    if (entry === undefined) {
+      return { kind: "loading", failed: loadFailed };
+    }
+    const { date, today, body, refusedBy } = entry;
+    const drafted = () => deps.drafts.read(date)?.body === body;
+    return refusedBy === undefined
+      ? { kind: "open", date, today, body, late, kept: !isUnsaved(entry) || drafted() }
+      : { kind: "conflict", date, today, body, serverBody: refusedBy.body, kept: drafted() };
+  }
+
+  function publish() {
+    const next = snapshot();
+    const before = new Map<string, unknown>(Object.entries(state));
+    if (Object.entries(next).every(([key, value]) => before.get(key) === value)) {
+      return;
+    }
+    state = next;
+    for (const listener of listeners) {
+      listener();
+    }
+  }
+
+  function stopTimer() {
+    cancelTimer?.();
+    cancelTimer = undefined;
+  }
+
+  function schedule(ms: number) {
+    stopTimer();
+    cancelTimer = deps.later(ms, () => {
+      cancelTimer = undefined;
+      if (entry === undefined) {
+        loadFailed = true;
+        load();
+        publish();
+      } else if (!composing) {
+        if (isUnsaved(entry)) {
+          send(entry);
+        } else {
+          refresh(entry);
+        }
+      }
+    });
+  }
+
+  function stopLate() {
+    cancelLate?.();
+    cancelLate = undefined;
+    late = false;
+  }
+
+  function lock(date: string) {
+    lockedDate = date;
+    locked ??= new Promise((granted) => {
+      // A tab that iOS suspends can hold the lock for good. Opening without it risks a conflict, not text.
+      deps.later(LOCK_WAIT, granted);
+      void deps.locks.request(lockName(date), { mode: "shared" }, () => {
+        granted();
+        return unlock.promise;
+      });
+    });
+    return locked;
+  }
+
+  async function attemptLoad(): Promise<void> {
+    const drafted = deps.drafts.dates();
+    const answer = await deps.load(lockedDate ?? target);
+    if (closed || entry !== undefined || (lockedDate ?? answer.date) !== answer.date) {
+      return;
+    }
+    await lock(answer.date);
+    if (closed || entry !== undefined) {
+      return;
+    }
+    // A draft that is gone was saved while the answer was on its way, which may make it older.
+    if (drafted.includes(answer.date) && deps.drafts.read(answer.date) === undefined) {
+      return attemptLoad();
+    }
+    open(answer);
+  }
+
+  function load() {
+    schedule(REQUEST_TIMEOUT);
+    void attemptLoad().catch(() => {
+      if (!closed && entry === undefined) {
+        loadFailed = true;
+        schedule(retryDelay(++failures));
+        publish();
+      }
+    });
+  }
+
+  function open({ date, today, body, version }: LoadedEntry) {
+    stopTimer();
+    failures = 0;
+    const fromServer = {
+      date,
+      today,
+      body,
+      saved: body,
+      replaces: versions(version),
+      sent: undefined,
+      refusedBy: undefined,
+    };
+    const draft = deps.drafts.read(date);
+    if (draft !== undefined && !(isStoredAs(body, draft.body) && nothingOnTheWay(draft, version))) {
+      entry = { ...fromServer, body: draft.body, saved: undefined, replaces: draft.replaces };
+      send(entry);
+    } else {
+      entry = fromServer;
+      if (draft !== undefined) {
+        deps.drafts.remove(date, draft.body);
+      }
+    }
+    publish();
+  }
+
+  /** Notes a new save in the draft, unless another tab typed something else later. */
+  function note({ date, body, replaces }: Opened) {
+    const draft = deps.drafts.read(date);
+    if (draft === undefined || draft.body === body) {
+      // Another tab may have written the same body and know of saves that this one does not.
+      const known = new Set([...(draft?.replaces ?? []), ...replaces]);
+      deps.drafts.write(date, { body, replaces: [...known] });
+    }
+  }
+
+  /** The save for the text as it is now, noted in the draft before anything is sent. */
+  function prepare(current: Opened): Save {
+    let save = current.sent;
+    if (save?.body !== current.body) {
+      save = { body: current.body, version: deps.newVersion(), replaces: current.replaces };
+      current.sent = save;
+      current.replaces = [...save.replaces, save.version];
+    }
+    changes++;
+    note(current);
+    return save;
+  }
+
+  function send(current: Opened, leaving = false) {
+    const save = prepare(current);
+    cancelLate ??= deps.later(LATE_AFTER, () => {
+      late = true;
+      publish();
+    });
+    schedule(REQUEST_TIMEOUT);
+    deps.save(current.date, save, { leaving }).then(
+      (refusal) => answered(current, save, refusal),
+      () => {
+        if (!closed && current.sent?.version === save.version) {
+          schedule(retryDelay(++failures));
+        }
+      },
+    );
+  }
+
+  function confirmed(current: Opened, body: string, version: string) {
+    current.saved = body;
+    current.replaces = [version];
+    current.sent = undefined;
+    failures = 0;
+    stopLate();
+    if (current.body === body) {
+      stopTimer();
+      removeSaved(deps.drafts, current.date, body, version);
+    } else {
+      if ((deps.drafts.read(current.date)?.body ?? current.body) === current.body) {
+        deps.drafts.write(current.date, { body: current.body, replaces: current.replaces });
+      }
+      schedule(TYPING_PAUSE);
+    }
+  }
+
+  function answered(current: Opened, save: Save, refusal: ServerBody | undefined) {
+    // Only the newest save counts. An older one is refused because a newer one arrived first, and a
+    // late reply may name a version that `replaces` no longer holds.
+    if (closed || current.sent?.version !== save.version) {
+      return;
+    }
+    if (refusal === undefined) {
+      confirmed(current, save.body, save.version);
+    } else if (refusal.version !== null && isStoredAs(refusal.body, current.body)) {
+      confirmed(current, current.body, refusal.version);
+    } else if (
+      refusal.version !== null &&
+      current.saved !== undefined &&
+      isStoredAs(refusal.body, current.saved)
+    ) {
+      // A new version of the text that was loaded: the user has nothing to decide.
+      current.replaces = [...current.replaces, refusal.version];
+      current.sent = undefined;
+      if (composing) {
+        stopTimer();
+      } else {
+        send(current);
+      }
+    } else if (composing) {
+      afterComposing = () => answered(current, save, refusal);
+    } else {
+      current.refusedBy = refusal;
+      current.sent = undefined;
+      stopTimer();
+      stopLate();
+    }
+    publish();
+  }
+
+  function refresh(current: Opened) {
+    const order = ++refreshes;
+    const from = changes;
+    schedule(REQUEST_TIMEOUT);
+    deps.load(current.date).then(
+      (answer) => show(current, answer, order, from),
+      () => {
+        if (!closed && from === changes && order > shownRefresh) {
+          schedule(retryDelay(++failures));
+        }
+      },
+    );
+  }
+
+  function show(current: Opened, answer: LoadedEntry, order: number, from: number) {
+    if (closed || from !== changes || order <= shownRefresh) {
+      return;
+    }
+    if (composing) {
+      afterComposing = () => show(current, answer, order, from);
+      return;
+    }
+    shownRefresh = order;
+    failures = 0;
+    stopTimer();
+    current.today = answer.today;
+    // Not by body: the server stores a blank one as empty, and the editor keeps what was typed.
+    if (answer.version !== (current.replaces.at(-1) ?? null)) {
+      current.body = current.saved = answer.body;
+      current.replaces = versions(answer.version);
+    }
+    publish();
+  }
+
+  load();
+
+  return {
+    get state() {
+      return state;
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    edit(body) {
+      if (closed || entry === undefined || body === entry.body) {
+        return;
+      }
+      const previous = entry.body;
+      entry.body = body;
+      changes++;
+      if (entry.refusedBy === undefined && !isUnsaved(entry)) {
+        stopTimer();
+        stopLate();
+        // Writing this body first would end a draft that another tab typed.
+        deps.drafts.remove(entry.date, previous);
+      } else {
+        deps.drafts.write(entry.date, { body, replaces: entry.replaces });
+        if (entry.refusedBy === undefined && entry.sent === undefined) {
+          schedule(TYPING_PAUSE);
+        }
+      }
+      publish();
+    },
+    compose(active) {
+      composing = active;
+      if (active || closed) {
+        return;
+      }
+      const waiting = afterComposing;
+      afterComposing = undefined;
+      waiting?.();
+      if (entry !== undefined && entry.refusedBy === undefined && isUnsaved(entry)) {
+        if (cancelTimer === undefined) {
+          schedule(TYPING_PAUSE);
+        }
+      }
+    },
+    leave() {
+      if (!closed && entry !== undefined && entry.refusedBy === undefined && isUnsaved(entry)) {
+        send(entry, true);
+        publish();
+      }
+    },
+    comeBack() {
+      if (closed) {
+        return;
+      }
+      failures = 0;
+      if (entry === undefined) {
+        load();
+      } else if (entry.refusedBy === undefined) {
+        if (!isUnsaved(entry)) {
+          refresh(entry);
+        } else if (!composing) {
+          send(entry);
+          publish();
+        }
+      }
+    },
+    replaceServer() {
+      if (closed || entry?.refusedBy === undefined) {
+        return;
+      }
+      const { body, version } = entry.refusedBy;
+      entry.refusedBy = undefined;
+      entry.saved = body;
+      entry.replaces = versions(version);
+      if (isUnsaved(entry)) {
+        send(entry);
+      } else {
+        deps.drafts.remove(entry.date, body);
+      }
+      publish();
+    },
+    loadServer() {
+      if (closed || entry?.refusedBy === undefined) {
+        return;
+      }
+      const { body, version } = entry.refusedBy;
+      deps.drafts.remove(entry.date, entry.body);
+      entry.refusedBy = undefined;
+      entry.body = entry.saved = body;
+      entry.replaces = versions(version);
+      changes++;
+      publish();
+    },
+    close() {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      stopTimer();
+      stopLate();
+      listeners.clear();
+      if (entry === undefined || entry.refusedBy !== undefined || !isUnsaved(entry)) {
+        unlock.resolve();
+        return;
+      }
+      // The lock is kept until the answer, so that the draft is not saved from two places at once.
+      const { date } = entry;
+      const save = prepare(entry);
+      let holding = true;
+      const release = () => {
+        holding = false;
+        cancelRelease();
+        unlock.resolve();
+      };
+      const cancelRelease = deps.later(REQUEST_TIMEOUT, release);
+      deps.save(date, save, {}).then((refusal) => {
+        if (holding && (refusal === undefined || isStoredAs(refusal.body, save.body))) {
+          removeSaved(deps.drafts, date, save.body, refusal?.version ?? save.version);
+        }
+        release();
+      }, release);
+    },
+  };
+}
