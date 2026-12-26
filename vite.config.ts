@@ -14,16 +14,19 @@ function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverr
       "typescript/no-restricted-imports": [
         "error",
         {
+          // Not a pattern: a place that the pattern below lets through is let through by all of them.
+          paths: [
+            {
+              name: "../../worker/index",
+              allowTypeImports: true,
+              message: "Import only types from the Worker, or its code ends up in the page.",
+            },
+          ],
           patterns: [
             {
               group: ["../**", ...outside.map((place) => `!${place}`)],
               message:
                 "This folder may not import from there. Compose features in src/, and move what two places need to src/entries/ or lib/.",
-            },
-            {
-              group: ["**/worker/**"],
-              allowTypeImports: true,
-              message: "Import only types from the Worker, or its code ends up in the page.",
             },
           ],
         },
