@@ -87,6 +87,18 @@ describe("loading", () => {
     expect(entry.state).toMatchObject({ kind: "open" });
   });
 
+  it("does not show an answer from before the page was left once it has come back", async () => {
+    const world = createWorld();
+    const entry = world.device().tab().open(TODAY);
+    await world.deliver();
+    await world.writeElsewhere("written meanwhile");
+    entry.comeBack();
+    await world.reply();
+    expect(entry.state).toMatchObject({ kind: "loading" });
+    await world.settle();
+    expect(entry.state).toMatchObject({ kind: "open", body: "written meanwhile" });
+  });
+
   it("gives up on a request that gets no answer, and takes the answer of the next one", async () => {
     const world = createWorld();
     const entry = world.device().tab().open(TODAY);
@@ -490,6 +502,45 @@ describe("coming back", () => {
     expect(entry.state).toMatchObject({ body: "mine" });
   });
 
+  it("shows the server's current body once what was unsaved is confirmed", async () => {
+    const world = createWorld();
+    const { entry } = await openTab(world);
+    entry.edit("mine");
+    entry.leave();
+    await world.deliver();
+    await world.writeElsewhere("mine, theirs");
+    entry.comeBack();
+    // The answer from before the page was left.
+    await world.reply();
+    expect(entry.state).toMatchObject({ body: "mine" });
+    await world.settle();
+    expect(entry.state).toMatchObject({ kind: "open", body: "mine, theirs" });
+  });
+
+  it("asks again for the server's body if typing that was undone outdated the answer", async () => {
+    const world = createWorld();
+    const { entry } = await openTab(world);
+    await world.writeElsewhere("theirs");
+    entry.comeBack();
+    entry.edit("a");
+    entry.edit("");
+    await world.settle();
+    expect(entry.state).toMatchObject({ body: "theirs" });
+  });
+
+  it("does not ask for the server's body after an ordinary save", async () => {
+    const world = createWorld();
+    const { entry } = await openTab(world);
+    entry.comeBack();
+    await world.settle();
+    entry.edit("a");
+    await world.wait(1000);
+    await world.deliver();
+    await world.reply();
+    await world.wait(60_000);
+    expect(world.requests).toHaveLength(0);
+  });
+
   it("does not put an older answer over a newer one", async () => {
     const world = createWorld();
     const { entry } = await openTab(world);
@@ -559,6 +610,16 @@ describe("a conflict", () => {
     entry.edit("theirs and more");
     await pause(world);
     expect(await world.body(TODAY)).toBe("theirs and more");
+  });
+
+  it("ends with the newest body if the page came back since the server's body was shown", async () => {
+    const world = createWorld();
+    const { entry } = await conflicting(world);
+    await world.writeElsewhere("theirs again");
+    entry.comeBack();
+    entry.loadServer();
+    await world.settle();
+    expect(entry.state).toMatchObject({ kind: "open", body: "theirs again" });
   });
 
   it("is not raised when the same text was only saved again under a new version", async () => {

@@ -128,10 +128,11 @@ export function openEntry(target: string, deps: Deps): Entry {
   let loadFailed = false;
   let late = false;
   let failures = 0;
-  // Counts edits and saves: an answer to a refresh from before one of them is out of date.
+  // Counts edits, saves, returns to the page and texts taken from the server: the answer to a load
+  // that was asked before one of them is out of date.
   let changes = 0;
-  let refreshes = 0;
-  let shownRefresh = 0;
+  /** The page has come back to the front, and has not shown the server's body since. */
+  let behind = false;
   let cancelTimer: (() => void) | undefined;
   let cancelLate: (() => void) | undefined;
   let state: EntryState = { kind: "loading", failed: false };
@@ -204,27 +205,29 @@ export function openEntry(target: string, deps: Deps): Entry {
     return locked;
   }
 
-  async function attemptLoad(): Promise<void> {
+  async function attemptLoad(isOutdated: () => boolean): Promise<void> {
     const drafted = deps.drafts.dates();
     const answer = await deps.load(lockedDate ?? target);
-    if (closed || entry !== undefined || (lockedDate ?? answer.date) !== answer.date) {
+    if (isOutdated() || (lockedDate ?? answer.date) !== answer.date) {
       return;
     }
     await lock(answer.date);
-    if (closed || entry !== undefined) {
+    if (isOutdated()) {
       return;
     }
     // A draft that is gone was saved while the answer was on its way, which may make it older.
     if (drafted.includes(answer.date) && deps.drafts.read(answer.date) === undefined) {
-      return attemptLoad();
+      return attemptLoad(isOutdated);
     }
     open(answer);
   }
 
   function load() {
+    const from = changes;
+    const isOutdated = () => closed || entry !== undefined || from !== changes;
     schedule(REQUEST_TIMEOUT);
-    void attemptLoad().catch(() => {
-      if (!closed && entry === undefined) {
+    void attemptLoad(isOutdated).catch(() => {
+      if (!isOutdated()) {
         loadFailed = true;
         schedule(retryDelay(++failures));
         publish();
@@ -235,6 +238,7 @@ export function openEntry(target: string, deps: Deps): Entry {
   function open({ date, today, body, version }: LoadedEntry) {
     stopTimer();
     failures = 0;
+    behind = false;
     const fromServer = {
       date,
       today,
@@ -368,32 +372,38 @@ export function openEntry(target: string, deps: Deps): Entry {
       stopTimer();
       stopLate();
     }
+    catchUp(current);
     publish();
   }
 
+  function catchUp(current: Opened) {
+    if (behind && current.refusedBy === undefined && !isUnsaved(current)) {
+      refresh(current);
+    }
+  }
+
   function refresh(current: Opened) {
-    const order = ++refreshes;
     const from = changes;
     schedule(REQUEST_TIMEOUT);
     deps.load(current.date).then(
-      (answer) => show(current, answer, order, from),
+      (answer) => show(current, answer, from),
       () => {
-        if (!closed && from === changes && order > shownRefresh) {
+        if (!closed && from === changes) {
           schedule(retryDelay(++failures));
         }
       },
     );
   }
 
-  function show(current: Opened, answer: LoadedEntry, order: number, from: number) {
-    if (closed || from !== changes || order <= shownRefresh) {
+  function show(current: Opened, answer: LoadedEntry, from: number) {
+    if (closed || from !== changes) {
       return;
     }
     if (composing) {
-      afterComposing = () => show(current, answer, order, from);
+      afterComposing = () => show(current, answer, from);
       return;
     }
-    shownRefresh = order;
+    behind = false;
     failures = 0;
     stopTimer();
     current.today = answer.today;
@@ -426,6 +436,7 @@ export function openEntry(target: string, deps: Deps): Entry {
         stopLate();
         // Writing this body first would end a draft that another tab typed.
         deps.drafts.remove(entry.date, previous);
+        catchUp(entry);
       } else {
         deps.drafts.write(entry.date, draftOf(entry));
         if (entry.refusedBy === undefined && entry.sent === undefined) {
@@ -459,15 +470,16 @@ export function openEntry(target: string, deps: Deps): Entry {
         return;
       }
       failures = 0;
+      changes++;
+      behind = true;
       if (entry === undefined) {
         load();
-      } else if (entry.refusedBy === undefined) {
-        if (!isUnsaved(entry)) {
-          refresh(entry);
-        } else if (!composing) {
-          send(entry);
-          publish();
-        }
+        return;
+      }
+      catchUp(entry);
+      if (entry.refusedBy === undefined && isUnsaved(entry) && !composing) {
+        send(entry);
+        publish();
       }
     },
     replaceServer() {
@@ -491,6 +503,7 @@ export function openEntry(target: string, deps: Deps): Entry {
       }
       deps.drafts.remove(entry.date, entry.body);
       take(entry, entry.refusedBy);
+      catchUp(entry);
       publish();
     },
     close() {

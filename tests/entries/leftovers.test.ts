@@ -195,14 +195,14 @@ describe("a draft of a date that is not open", () => {
   it("keeps an editor that waits for it on the date whose lock it asked for", async () => {
     const world = createWorld();
     const device = await leftOver(world, "left over", TODAY);
+    const entry = device.tab().open("today");
+    await world.wait(10_000);
     device.tab().saveLeftovers();
     await world.flush();
-    const entry = device.tab().open("today");
-    entry.comeBack();
-    await world.deliver(1);
+    await world.deliver();
     await world.reply();
     world.today = "2026-01-03";
-    await world.deliver(1);
+    await world.deliver();
     await world.reply();
     await world.settle();
     expect(entry.state).toMatchObject({ kind: "open", date: TODAY, body: "left over" });
