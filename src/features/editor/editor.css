@@ -1,0 +1,72 @@
+.entry-editor {
+  --code: light-dark(#2f6b5a, #8fcbb8);
+
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+/* CodeMirror's own theme has two classes in each selector, so these need three. */
+.entry-editor .cm-editor.cm-focused {
+  outline: none;
+}
+
+.entry-editor .cm-editor,
+.entry-editor .cm-editor .cm-scroller {
+  display: flex;
+  flex: 1;
+}
+
+.entry-editor .cm-editor {
+  flex-direction: column;
+}
+
+.entry-editor .cm-editor .cm-scroller {
+  font-family: inherit;
+  line-height: inherit;
+}
+
+.entry-editor .cm-editor .cm-content {
+  /* CodeMirror's `align-items: flex-start` is !important, and a tap below the text must hit this. */
+  align-self: stretch;
+  min-width: 0;
+  padding: 12px 16px 48px;
+  font-size: 1.0625rem;
+  line-break: strict;
+  caret-color: var(--ink);
+  outline: none;
+}
+
+.entry-editor .cm-editor .cm-line {
+  padding: 0;
+}
+
+.entry-editor .md-heading {
+  font-weight: 700;
+}
+
+.entry-editor .md-strong {
+  font-weight: 700;
+}
+
+.entry-editor .md-emphasis {
+  font-style: italic;
+}
+
+.entry-editor .md-strikethrough {
+  text-decoration: line-through;
+}
+
+.entry-editor .md-link {
+  color: var(--accent);
+}
+
+.entry-editor .md-code {
+  color: var(--code);
+  font-family: ui-monospace, Menlo, "Hiragino Sans", monospace;
+}
+
+.entry-editor .md-quote,
+.entry-editor .md-mark {
+  color: var(--faint);
+}

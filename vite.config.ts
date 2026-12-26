@@ -43,7 +43,11 @@ export default defineConfig({
     env: cloudflareLint.env,
     ignorePatterns: [...cloudflareLint.ignorePatterns, ...GENERATED],
     jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
-    rules: { "vite-plus/prefer-vite-plus-imports": "error" },
+    rules: {
+      "vite-plus/prefer-vite-plus-imports": "error",
+      // It knows React's `className`, not Solid's `class`.
+      "react/no-unknown-property": "off",
+    },
     overrides: [
       mayImport(["shared/**"]),
       mayImport(["worker/**"], "../shared/*"),
