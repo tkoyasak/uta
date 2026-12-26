@@ -1,6 +1,6 @@
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
-import { startApp, text, visit } from "./app";
+import { notice, startApp, text, visit } from "./app";
 import type { App } from "./app";
 
 let app: App;
@@ -30,6 +30,18 @@ async function deletePart(context: BrowserContext, pattern: string, deleted: () 
   );
 }
 
+/** Lets the page find another version on the server while `deployed`. A reload still gets this one. */
+async function deploy(context: BrowserContext, deployed: () => boolean) {
+  await context.route(`${app.url}/`, (route) =>
+    deployed() && !route.request().isNavigationRequest()
+      ? route.fulfill({
+          contentType: "text/html",
+          body: '<!doctype html><script type="module" src="/assets/index-new.js"></script>',
+        })
+      : route.fallback(),
+  );
+}
+
 /** Lets the page's clock run until `settled`, a second at a time, so that its requests can finish. */
 async function runFor(page: Page, seconds: number) {
   for (let second = 0; second < seconds; second++) {
@@ -42,6 +54,7 @@ describe("a part that is missing after a deploy", () => {
     const context = await app.device();
     await context.clock.install();
     await deletePart(context, "**/assets/CalendarPopup-*.js", () => true);
+    await deploy(context, () => true);
     const page = await context.newPage();
     const loads = countLoads(page);
     await page.goto(app.url);
@@ -57,12 +70,13 @@ describe("a part that is missing after a deploy", () => {
     expect(loads.count).toBe(2);
   });
 
-  it("waits for a pause in typing, keeps what was typed, and may reload again later", async () => {
+  it("waits for a pause in typing and keeps what was typed", async () => {
     await app.write("2026-06-01", "before\n");
     const context = await app.device();
     await context.clock.install();
     let deleted = false;
     await deletePart(context, "**/assets/tidy_markdown-*.js", () => deleted);
+    await deploy(context, () => deleted);
     const page = await context.newPage();
     const loads = countLoads(page);
     await page.goto(`${app.url}/2026-06-01`);
@@ -76,7 +90,6 @@ describe("a part that is missing after a deploy", () => {
       await runFor(page, 1);
     }
     expect(loads.count).toBe(1);
-    deleted = false;
     await expect
       .poll(async () => {
         await runFor(page, 1);
@@ -86,17 +99,14 @@ describe("a part that is missing after a deploy", () => {
     await page.locator(".cm-content").waitFor();
     await expect.poll(() => text(page)).toBe(`before\n${"word ".repeat(6)}`);
     await expect.poll(() => app.body("2026-06-01")).toBe(`before\n${"word ".repeat(6)}`);
-
-    await page.locator(".calendar-trigger").waitFor();
-    await runFor(page, 15);
-    expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
   });
 
   it("does not reload while the server cannot be reached", async () => {
     const context = await app.device();
     await context.clock.install();
     let offline = false;
-    await context.route(app.url + "/", (route) => (offline ? route.abort() : route.continue()));
+    await deploy(context, () => true);
+    await context.route(app.url + "/", (route) => (offline ? route.abort() : route.fallback()));
     await deletePart(context, "**/assets/tidy_markdown-*.js", () => offline);
     const page = await visit(context, app);
     const loads = countLoads(page);
@@ -115,11 +125,57 @@ describe("a part that is missing after a deploy", () => {
   });
 });
 
+describe("a part that is missing because the connection is gone", () => {
+  it("loads once the connection is back, without a reload", async () => {
+    await app.write("2026-06-02", "*  one");
+    const context = await app.device();
+    await context.clock.install();
+    let offline = false;
+    await context.route("**/*", (route) => (offline ? route.abort() : route.fallback()));
+    const page = await visit(context, app, "/2026-06-02");
+    await page.locator(".calendar-trigger").waitFor();
+    const loads = countLoads(page);
+    offline = true;
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect.poll(() => notice(page).textContent()).toBe("Couldn’t format.");
+    await runFor(page, 5);
+    offline = false;
+    await runFor(page, 5);
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect.poll(() => text(page)).toBe("- one\n");
+    await runFor(page, 10);
+    expect(loads.count).toBe(0);
+  });
+
+  it("does not hide a later deploy", async () => {
+    const context = await app.device();
+    await context.clock.install();
+    let deployed = false;
+    await deletePart(context, "**/assets/tidy_markdown-*.js", () => true);
+    await deploy(context, () => deployed);
+    const page = await visit(context, app);
+    await page.locator(".calendar-trigger").waitFor();
+    const loads = countLoads(page);
+    await page.keyboard.press("ControlOrMeta+s");
+    await runFor(page, 10);
+    expect(loads.count).toBe(0);
+    deployed = true;
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect
+      .poll(async () => {
+        await runFor(page, 1);
+        return loads.count;
+      })
+      .toBe(1);
+  });
+});
+
 describe("a request that the API no longer accepts", () => {
   it("reloads the page once", async () => {
     const context = await app.device();
     await context.clock.install();
     await context.route("**/api/dates?*", (route) => route.fulfill({ status: 404, body: "" }));
+    await deploy(context, () => true);
     const page = await visit(context, app);
     const loads = countLoads(page);
     await page.locator(".calendar-trigger").click();

@@ -8,10 +8,10 @@ export function createView() {
   const [shown, setShown] = createSignal<Shown>();
   const [today, setToday] = createSignal<string>();
   const [conflicts, setConflicts] = createSignal<Array<string>>([]);
-  const running: { session?: Session; watch?: ReturnType<typeof reloadWhenOutdated> } = {};
+  const running: { session?: Session } = {};
 
   onSettled(() => {
-    running.watch = reloadWhenOutdated(() => running.session?.kept() ?? true);
+    reloadWhenOutdated(() => running.session?.kept() ?? true);
     running.session = startSession((next) => {
       setShown(next);
       if (next.state.kind !== "loading") {
@@ -57,7 +57,5 @@ export function createView() {
       const known = today();
       return known !== undefined && (running.session?.go(day, known) ?? false);
     },
-    /** The entry and every part have loaded. */
-    works: () => running.watch?.works(),
   };
 }

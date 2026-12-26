@@ -36,7 +36,7 @@ function App() {
     }
     setPartsWanted(true);
     // A part that fails to load is heard by the watch for a new version, which view.ts starts.
-    loadParts().then(view.works, () => {});
+    loadParts().catch(() => {});
   }
 
   function pick(day: string) {

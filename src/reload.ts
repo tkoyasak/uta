@@ -3,53 +3,61 @@ import { OUTDATED } from "./entries/api";
 const MARKER = "uta:reloaded";
 /** How long without typing before the page may go. */
 const PAUSE = 2000;
-/** How long the page must have worked before another reload is allowed. */
-const WORKED = 10_000;
+/** The page does not reload twice within this time, whatever the server says. */
+const APART = 10 * 60_000;
 
-/** Whether this tab has reloaded and not worked since. Without a place to remember, it says so. */
-function reloaded() {
+/** Whether this tab has just reloaded. Without a place to remember, it says so. */
+function reloadedLately() {
   try {
-    return sessionStorage.getItem(MARKER) !== null;
+    return Date.now() - Number(sessionStorage.getItem(MARKER)) < APART;
   } catch {
     return true;
   }
 }
 
-async function reachable() {
+/**
+ * Whether a reload would bring another page: the server names another script than this page runs.
+ * `undefined` if it does not answer, and a reload would leave the browser's error page where the
+ * diary was.
+ */
+async function isOutdated(): Promise<boolean | undefined> {
   try {
-    const response = await fetch("/", { cache: "no-store" });
-    return response.ok;
+    const answer = await fetch("/", { cache: "no-store" });
+    const own = document.querySelector("script[type=module]")?.getAttribute("src") ?? "";
+    return answer.ok ? !(await answer.text()).includes(own) : undefined;
   } catch {
-    return false;
+    return undefined;
   }
 }
 
 /**
- * Reloads once when a new version has made this page unusable: a part that it loads late is gone,
- * or the API refuses what it asks. `kept` tells whether a reload would lose no text.
+ * Reloads when this page no longer works because the server has another one: a part that it loads
+ * late is gone, or the API refuses what it asks. `kept` tells whether a reload would lose no text.
  */
 export function reloadWhenOutdated(kept: () => boolean) {
-  let outdated = false;
+  let checking = false;
   let composing = false;
   let typed = 0;
   const quiet = () => !composing && Date.now() - typed >= PAUSE && kept();
 
-  async function reload() {
-    // Not without the server: a part also fails to load when the connection is gone, and a reload
-    // would then leave the browser's error page where the diary was.
-    if (quiet() && (await reachable()) && quiet()) {
-      sessionStorage.setItem(MARKER, "1");
+  async function check() {
+    const outdated = quiet() ? await isOutdated() : undefined;
+    if (outdated === false) {
+      // The part or the answer was missing for another reason, such as a lost connection.
+      checking = false;
+    } else if (outdated === true && quiet()) {
+      sessionStorage.setItem(MARKER, `${Date.now()}`);
       location.reload();
     } else {
-      setTimeout(() => void reload(), PAUSE);
+      setTimeout(() => void check(), PAUSE);
     }
   }
 
   function found() {
-    if (!outdated && !reloaded()) {
-      setTimeout(() => void reload(), PAUSE);
+    if (!checking && !reloadedLately()) {
+      checking = true;
+      setTimeout(() => void check(), PAUSE);
     }
-    outdated = true;
   }
 
   addEventListener("vite:preloadError", found);
@@ -70,19 +78,4 @@ export function reloadWhenOutdated(kept: () => boolean) {
     },
     true,
   );
-
-  return {
-    /** The entry and every part have loaded. */
-    works() {
-      setTimeout(() => {
-        if (!outdated) {
-          try {
-            sessionStorage.removeItem(MARKER);
-          } catch {
-            // Then nothing was stored either.
-          }
-        }
-      }, WORKED);
-    },
-  };
 }
