@@ -69,6 +69,36 @@ describe("the first load", () => {
     await app.write("2026-03-03", "written since");
     await comeBack(page);
     await expect.poll(() => text(page)).toBe("written since");
+    expect(gets).toHaveLength(2);
+  });
+
+  it("asks again when the user comes back from a window next to it", async () => {
+    const context = await app.device();
+    const gets = counted(context);
+    const page = await visit(context, app, "/2026-03-07");
+    await app.write("2026-03-07", "written in the other window");
+    await page.evaluate(() => {
+      window.dispatchEvent(new Event("blur"));
+      window.dispatchEvent(new Event("focus"));
+    });
+    await expect.poll(() => text(page)).toBe("written in the other window");
+    expect(gets).toHaveLength(2);
+  });
+
+  it("asks for nothing when the focus moves within the page", async () => {
+    const context = await app.device();
+    const gets = counted(context);
+    const page = await visit(context, app, "/2026-03-08");
+    await page.locator(".calendar-trigger").waitFor();
+    await page.waitForTimeout(1100);
+    await page.locator(".calendar-trigger").click();
+    await page.locator(".calendar-day").first().waitFor();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.locator(".palette-input").waitFor();
+    await page.keyboard.press("Escape");
+    await page.locator(".cm-content").click();
+    expect(gets).toHaveLength(1);
   });
 
   it("asks again at once if the early request failed", async () => {

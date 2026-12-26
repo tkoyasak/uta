@@ -26,6 +26,9 @@ const device: Deps = {
   newVersion: () => crypto.randomUUID(),
 };
 
+/** Events closer than this belong to one return: a tab that is shown fires several. */
+const SAME_RETURN = 1000;
+
 function addressed() {
   const target = dateAt(location.pathname);
   if (target === undefined) {
@@ -79,20 +82,39 @@ export function startSession(
     }
   }
 
+  let returnedAt = Date.now();
+  function away() {
+    returnedAt = 0;
+  }
+  function leave() {
+    away();
+    current.leave();
+  }
+  function returned() {
+    const now = Date.now();
+    if (now - returnedAt > SAME_RETURN) {
+      returnedAt = now;
+      comeBack();
+    }
+  }
+
   open(addressed());
   addEventListener("popstate", () => move(addressed()));
   addEventListener("online", comeBack);
+  addEventListener("pagehide", leave);
   addEventListener("pageshow", ({ persisted }) => {
     if (persisted) {
-      comeBack();
+      returned();
     }
   });
-  addEventListener("pagehide", () => current.leave());
+  // A window next to another one is left without being hidden.
+  addEventListener("blur", away);
+  addEventListener("focus", returned);
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") {
-      comeBack();
+      returned();
     } else {
-      current.leave();
+      leave();
     }
   });
 

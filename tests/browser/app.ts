@@ -187,9 +187,13 @@ export async function leaveDraft(context: BrowserContext, app: App, date: string
   await page.close();
 }
 
-/** What a page hears when it is in front again. */
+/** What a page hears when the user goes to another tab and back, in the order of Chrome. */
 export const comeBack = (page: Page) =>
-  page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  page.evaluate(() => {
+    window.dispatchEvent(new Event("blur"));
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.dispatchEvent(new Event("focus"));
+  });
 
 /** Lets a save reach the server, and loses the reply. */
 export async function loseReply(route: Route) {
