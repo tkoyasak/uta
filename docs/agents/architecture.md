@@ -28,9 +28,10 @@ page out of these parts:
 - `src/web/entries/api.ts` takes the API's type from `src/api/index.ts`. Keep it `import type`, or
   the Worker's code ends up in the page.
 
-All SQL is in `src/api/entries.ts`. To change the table, add a file to `migrations/`. Never change
-one that was applied. `tests/support/world.ts` reads the first migration by its name, so add the new
-one there too.
+In `src/api/`, `app.ts` holds the routes, `index.ts` gives them the clock and is the Worker's
+entry, and all SQL is in `entries.ts`. [api.md](api.md) has the rules for writing them. To change
+the table, add a file to `migrations/`. Never change one that was applied.
+`tests/support/world.ts` reads the first migration by its name, so add the new one there too.
 
 Class names are global. Each one starts with the name of its part, such as `calendar-day`. The
 colors are custom properties in `src/web/global.css`, for light and dark mode.

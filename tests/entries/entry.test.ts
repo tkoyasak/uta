@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { MAX_BODY_BYTES } from "../../src/api/entries";
 import { openEntry } from "../../src/web/entries/entry";
 import { EARLIER, TODAY, createWorld, openTab, pause } from "../support/world";
 import type { Tab, World } from "../support/world";
@@ -386,6 +387,30 @@ describe("the message about unsaved text", () => {
     }
     expect(entry.state).toMatchObject({ kind: "open", body: "a", late: true });
     expect(draftOf(tab)).toMatchObject({ body: "a" });
+  });
+});
+
+describe("a body longer than the server stores", () => {
+  it("is tried again with the message about unsaved text, and saved once it is short enough", async () => {
+    const world = createWorld();
+    const { tab, entry } = await openTab(world);
+    entry.edit("short");
+    await world.wait(1000);
+    await world.drop();
+    const tooLong = "a".repeat(MAX_BODY_BYTES + 1);
+    entry.edit(tooLong);
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await world.wait(8000);
+      await world.settle();
+    }
+    expect(entry.state).toMatchObject({ kind: "open", late: true });
+    expect(draftOf(tab)).toMatchObject({ body: tooLong });
+    entry.edit("short again");
+    await world.wait(8000);
+    await world.settle();
+    expect(await world.body(TODAY)).toBe("short again");
+    expect(entry.state).toMatchObject({ late: false });
+    expect(draftOf(tab)).toBeUndefined();
   });
 });
 

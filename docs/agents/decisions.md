@@ -42,6 +42,24 @@ Why Uta is built this way, what was rejected, and what it cannot do. Codes such 
   markers, which in a diary are often words. The preset `preserve` keeps most of them, and `format.ts`
   compares what both texts say, for the cases that no option covers.
 
+## API
+
+Weighed on 2026-12-27 against [hono-kit](https://github.com/ashunar0/hono-kit), whose rules
+[api.md](api.md) borrows from.
+
+- **Not hono-kit itself.** It needs drizzle-orm, which the line on ORMs above rules out, reads a
+  signed-in user that Access makes unneeded, and had 8 releases in the two months before. Its routes
+  by folder and generated files do not pay for four routes.
+- **No `Result` library.** Only `saveEntry` fails in an expected way, so a union of two cases says
+  it without another package to update.
+- **No codes in the failures.** Each status has one cause, and a 409 in a new shape would reach
+  pages that have not reloaded, as [api.md](api.md) explains.
+- **One file of routes.** `/dates` and `/search` read the same table as `/entries`, so the four
+  routes are one resource.
+- **A lint plugin of our own, for two rules.** It sees the syntax only: a rule that needs types,
+  such as an unused result, cannot be written as a JS plugin, and a method taken out of the context
+  passes it. Whether the routes stay chained is checked by the types of the tests instead.
+
 ## Stack
 
 Trying new technology is one of the [priorities](../requirements.md#priorities), after safe text,
@@ -72,6 +90,16 @@ On 2026-12-26, on localhost:
 
 ## Known limits
 
+- **A body over 1,000,000 bytes is not saved.** The open date says so after 30 seconds, as for any
+  text that is not saved, but not why. A draft of another date that is too long is tried again
+  every 8 seconds and named nowhere, until its date is opened. A check on the page was tried on
+  2026-12-27 and taken out: it stopped saving in cases that the tests did not reach.
+- **`replaces` has no bound.** A device adds a version to it for each save of new text that gets
+  no answer, and starts again after a confirmation. A bound would make a long time without a
+  connection end in text that never saves. D1 takes about 50,000 versions in it (2 MB), which takes days of typing
+  without a confirmed save. Past that, a save fails like any other, and the draft keeps the text.
+- **The range of `/dates` has no bound.** The answer is one short date for each day with an entry,
+  under 11,000 for 30 years.
 - **No test runs in Safari.** The owner tried the app on an iPhone with iOS 27.3.1: Japanese input,
   scrolling with and without the keyboard, and saving on a switch to another app work. Check them
   again there after a change to the editor or the header. [deploy.md](../deploy.md) has the list.

@@ -1,9 +1,22 @@
 import { env, exports } from "cloudflare:workers";
+import { testClient } from "hono/testing";
 import { describe, expect, it } from "vite-plus/test";
-import { dateInTokyo } from "../../src/lib/date";
+import { buildApp } from "../../src/api/app";
+import { MAX_BODY_BYTES } from "../../src/api/entries";
 
 const OWN_PAGE = { "sec-fetch-site": "same-origin" };
 
+/** The tests' time, unless one passes its own: 12:00 on 2026-12-27 in Tokyo. */
+const NOW = new Date("2026-12-27T03:00:00Z");
+const TODAY = "2026-12-27";
+
+/** The API through its own types, so that a change to its requests or answers fails the type check. */
+const client = (now = NOW, headers: Record<string, string> = OWN_PAGE) =>
+  testClient(buildApp({ now: () => now }), env, undefined, { headers }).api;
+
+const api = client();
+
+/** A request that the types would not allow, through the Worker's own entry. */
 function call(
   path: string,
   method = "GET",
@@ -21,20 +34,41 @@ function call(
 
 const version = () => crypto.randomUUID();
 
-const save = (date: string, body: string, as: string, replaces: Array<string> = []) =>
-  call(`/entries/${date}`, "PUT", { body, version: as, replaces });
+const save = (date: string, body: string, as: string, replaces: Array<string> = [], to = api) =>
+  to.entries[":date"].$put({ param: { date }, json: { body, version: as, replaces } });
 
-const stored = async (date: string) => (await call(`/entries/${date}`)).json();
-
-const dates = async (from: string, to: string) =>
-  (await call(`/dates?from=${from}&to=${to}`)).json();
-
-interface Found {
-  matches: Array<{ date: string; snippet: string }>;
-  more: boolean;
+/** Fails the test unless the answer is a 200, whose body the types then know. */
+function succeeded(status: number): asserts status is 200 {
+  if (status !== 200) {
+    throw new Error(`The API answered ${status}`);
+  }
 }
-const search = async (text: string, before?: string): Promise<Found> =>
-  (await call("/search", "POST", { text, before })).json();
+
+async function stored(date: string) {
+  const answer = await api.entries[":date"].$get({ param: { date } });
+  succeeded(answer.status);
+  return answer.json();
+}
+
+async function dates(from: string, to: string) {
+  const answer = await api.dates.$get({ query: { from, to } });
+  succeeded(answer.status);
+  return answer.json();
+}
+
+async function search(text: string, before?: string) {
+  const answer = await api.search.$post({
+    json: before === undefined ? { text } : { text, before },
+  });
+  succeeded(answer.status);
+  return answer.json();
+}
+
+/** The entry that refused the save, or `undefined` if it was stored. */
+async function refusedBy(saving: ReturnType<typeof save>) {
+  const answer = await saving;
+  return answer.status === 409 ? answer.json() : undefined;
+}
 
 describe("saving", () => {
   it("replaces a version that the save builds on", async () => {
@@ -80,8 +114,8 @@ describe("saving", () => {
     await save(date, "one two", second, [lost]);
     await save(date, "one two three", third, [second]);
     const current = { body: "one two three", version: third };
-    expect(await (await save(date, "one", lost)).json()).toEqual({ ...current, builtUpon: true });
-    expect(await (await save(date, "one", version())).json()).toEqual({
+    expect(await refusedBy(save(date, "one", lost))).toEqual({ ...current, builtUpon: true });
+    expect(await refusedBy(save(date, "one", version()))).toEqual({
       ...current,
       builtUpon: false,
     });
@@ -102,10 +136,10 @@ describe("saving", () => {
       await save(date, "1001", versions.at(-1) ?? "");
     }
     const builtUpon = async (as: string | undefined) =>
-      (await save(date, "again", as ?? "")).json<{ builtUpon: boolean }>();
-    expect(await builtUpon(versions[0])).toMatchObject({ builtUpon: false });
-    expect(await builtUpon(versions[1])).toMatchObject({ builtUpon: true });
-    expect(await builtUpon(versions[1000])).toMatchObject({ builtUpon: true });
+      (await refusedBy(save(date, "again", as ?? "")))?.builtUpon;
+    expect(await builtUpon(versions[0])).toBe(false);
+    expect(await builtUpon(versions[1])).toBe(true);
+    expect(await builtUpon(versions[1000])).toBe(true);
   });
 
   it("lets one of two saves at the same time through", async () => {
@@ -116,10 +150,24 @@ describe("saving", () => {
     expect(answers.map(({ status }) => status).toSorted((a, b) => a - b)).toEqual([200, 409]);
   });
 
-  it("accepts today and refuses tomorrow", async () => {
-    const day = 24 * 60 * 60 * 1000;
-    expect((await save(dateInTokyo(new Date()), "today", version())).status).toBe(200);
-    expect((await save(dateInTokyo(new Date(Date.now() + day)), "x", version())).status).toBe(422);
+  it("accepts today and refuses tomorrow, with today as in Tokyo", async () => {
+    // 23:59:59 on 2026-12-27 in Tokyo, and the next second.
+    const late = client(new Date("2026-12-27T14:59:59Z"));
+    const midnight = client(new Date("2026-12-27T15:00:00Z"));
+    expect((await save(TODAY, "today", version(), [], late)).status).toBe(200);
+    expect((await save("2026-12-28", "x", version(), [], late)).status).toBe(422);
+    expect((await save("2026-12-28", "x", version(), [], midnight)).status).toBe(200);
+  });
+
+  it("refuses a body longer than it stores with 413, which the page does not take for a new version", async () => {
+    const date = "2026-01-10";
+    const first = version();
+    await save(date, "short", first);
+    const longest = "あ".repeat((MAX_BODY_BYTES - 1) / 3) + "a";
+    expect((await save(date, `${longest}a`, version(), [first])).status).toBe(413);
+    expect(await stored(date)).toMatchObject({ body: "short", version: first });
+    expect((await save(date, longest, version(), [first])).status).toBe(200);
+    expect((await stored(date)).body).toBe(longest);
   });
 
   it("refuses input that is not a save", async () => {
@@ -143,11 +191,10 @@ describe("a blank body", () => {
 
 describe("loading", () => {
   it("answers with today when asked for it, and with an empty body for a date never saved", async () => {
-    const today = dateInTokyo(new Date());
-    expect(await stored("today")).toMatchObject({ date: today, today });
+    expect(await stored("today")).toMatchObject({ date: TODAY, today: TODAY });
     expect(await stored("1999-01-01")).toEqual({
       date: "1999-01-01",
-      today,
+      today: TODAY,
       body: "",
       version: null,
     });
@@ -203,7 +250,7 @@ describe("search", () => {
       .run();
 
     const found: Array<string> = [];
-    let page: Found;
+    let page: Awaited<ReturnType<typeof search>>;
     do {
       const began = performance.now();
       page = await search("珍しい", found.at(-1));
@@ -215,19 +262,41 @@ describe("search", () => {
 });
 
 describe("requests from elsewhere", () => {
-  it("are refused, whether they read or write", async () => {
+  it("are refused on every route of the API, whether it reads or writes", async () => {
     const elsewhere: Array<Record<string, string>> = [
       {},
       { "sec-fetch-site": "cross-site" },
       { "sec-fetch-site": "same-site" },
       { "sec-fetch-site": "none" },
     ];
+    const written = version();
+    await save("2026-06-02", "secret", written);
+    // A save that would be stored, and a search that would find it.
+    const json = { body: "overwritten", version: version(), replaces: [written], text: "secret" };
+    const app = buildApp({ now: () => NOW });
+    // Every route that the app has, a new one too, and the middleware's "*" paths.
+    const routes = app.routes.map(({ method, path }) => ({
+      method: method === "ALL" ? "GET" : method,
+      path: path.replaceAll(/:[^/]+/g, "2026-06-02").replaceAll("*", "x"),
+    }));
+    // The four of today at least.
+    expect(routes.length).toBeGreaterThanOrEqual(4);
     for (const headers of elsewhere) {
-      expect((await call("/entries/today", "GET", undefined, headers)).status).toBe(403);
-      const written = { body: "x", version: version(), replaces: [] };
-      expect((await call("/entries/2026-06-01", "PUT", written, headers)).status).toBe(403);
+      for (const { method, path } of routes) {
+        const answer = await app.request(
+          path,
+          {
+            method,
+            headers: { ...headers, "content-type": "application/json" },
+            ...(method === "GET" ? null : { body: JSON.stringify(json) }),
+          },
+          env,
+        );
+        expect(`${method} ${path} ${answer.status}`).toBe(`${method} ${path} 403`);
+        expect(await answer.text()).not.toContain("secret");
+      }
     }
-    expect(await stored("2026-06-01")).toMatchObject({ version: null });
+    expect(await stored("2026-06-02")).toMatchObject({ body: "secret" });
   });
 });
 
