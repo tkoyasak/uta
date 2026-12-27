@@ -1,13 +1,13 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import type { LoadedEntry, Refusal, Save } from "../../app/entries/api";
-import type { Deps, Locks } from "../../app/entries/deps";
-import { draftsIn } from "../../app/entries/draft";
-import type { DraftStorage, Drafts } from "../../app/entries/draft";
-import { openEntry } from "../../app/entries/entry";
-import type { Entry } from "../../app/entries/entry";
-import { watchLeftovers } from "../../app/entries/leftovers";
-import { readEntry, saveEntry } from "../../worker/entries";
+import type { LoadedEntry, Refusal, Save } from "../../src/web/entries/api";
+import type { Deps, Locks } from "../../src/web/entries/deps";
+import { draftsIn } from "../../src/web/entries/draft";
+import type { DraftStorage, Drafts } from "../../src/web/entries/draft";
+import { openEntry } from "../../src/web/entries/entry";
+import type { Entry } from "../../src/web/entries/entry";
+import { watchLeftovers } from "../../src/web/entries/leftovers";
+import { readEntry, saveEntry } from "../../src/api/entries";
 
 export const TODAY = "2026-01-02";
 export const EARLIER = "2026-01-01";
@@ -16,7 +16,7 @@ const migration = readFileSync(new URL("../../migrations/0001_entries.sql", impo
   encoding: "utf8",
 });
 
-/** As much of D1 as `worker/entries.ts` uses, on the SQLite that Node brings. */
+/** As much of D1 as `src/api/entries.ts` uses, on the SQLite that Node brings. */
 function createDatabase(): D1Database {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(migration);

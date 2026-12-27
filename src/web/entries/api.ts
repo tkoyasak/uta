@@ -1,6 +1,6 @@
 import { hc } from "hono/client";
 import type { InferRequestType, InferResponseType } from "hono/client";
-import type { Api } from "../../worker/index";
+import type { Api } from "../../api/index";
 
 const { api } = hc<Api>("/", {
   // Followed, a redirect to a login page on another website fails like a lost connection.

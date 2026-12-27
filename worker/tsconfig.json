@@ -1,5 +1,0 @@
-{
-  "extends": "../tsconfig.json",
-  "include": [".", "../.cloudflare/types/index.d.ts"],
-  "compilerOptions": { "lib": ["ESNext"], "types": [] }
-}

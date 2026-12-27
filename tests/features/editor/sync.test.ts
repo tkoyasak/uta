@@ -3,14 +3,14 @@ import { EditorState } from "@codemirror/state";
 import type { StateCommand, TransactionSpec } from "@codemirror/state";
 import fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
-import { diff } from "../../../lib/diff";
+import { diff } from "../../../src/lib/diff";
 import {
   formatChange,
   Incoming,
   normalizeLineBreaks,
   serverChange,
   smallestChange,
-} from "../../../app/features/editor/sync";
+} from "../../../src/web/features/editor/sync";
 
 function editor(doc: string, cursor = doc.length) {
   let state = EditorState.create({ doc, selection: { anchor: cursor }, extensions: [history()] });

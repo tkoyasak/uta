@@ -17,7 +17,7 @@ function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverr
           // Not a pattern: a place that the pattern below lets through is let through by all of them.
           paths: [
             {
-              name: "../../worker/index",
+              name: "../../api/index",
               allowTypeImports: true,
               message: "Import only types from the Worker, or its code ends up in the page.",
             },
@@ -26,7 +26,7 @@ function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverr
             {
               group: ["../**", ...outside.map((place) => `!${place}`)],
               message:
-                "This folder may not import from there. Compose features in app/, and move what two places need to app/entries/ or lib/.",
+                "This folder may not import from there. Compose features in src/web/, and move what two places need to src/web/entries/ or src/lib/.",
             },
           ],
         },
@@ -57,16 +57,16 @@ export default defineConfig({
       // It knows React's `className`, not Solid's `class`.
       "react/no-unknown-property": "off",
       // Valibot recommends `v`, and cf/config takes the Worker's entry whole.
-      "import/no-namespace": ["error", { ignore: ["valibot", "./worker/index"] }],
+      "import/no-namespace": ["error", { ignore: ["valibot", "./src/api/index"] }],
     },
     overrides: [
-      mayImport(["lib/**"]),
-      mayImport(["worker/**"], "../lib/*"),
-      mayImport(["app/*"], "../lib/*"),
+      mayImport(["src/lib/**"]),
+      mayImport(["src/api/**"], "../lib/*"),
+      mayImport(["src/web/*"], "../lib/*"),
       // The type of the API comes from the Worker.
-      mayImport(["app/entries/**"], "../../lib/*", "../../worker/index"),
-      mayImport(["app/session/**"], "../entries/*", "../../lib/*"),
-      mayImport(["app/features/**"], "../../entries/*", "../../../lib/*"),
+      mayImport(["src/web/entries/**"], "../../lib/*", "../../api/index"),
+      mayImport(["src/web/session/**"], "../entries/*", "../../lib/*"),
+      mayImport(["src/web/features/**"], "../../entries/*", "../../../lib/*"),
     ],
     options: { typeAware: true, typeCheck: true },
   },

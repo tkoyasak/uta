@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
-import { readDate } from "../../../app/features/palette/read-date";
+import { readDate } from "../../../src/web/features/palette/read-date";
 
 const read = (text: string) => readDate(text, "2026-12-26");
 
