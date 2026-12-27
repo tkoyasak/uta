@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, it } from "vite-plus/test";
 import { relay, turns } from "../support/relay";
 import { simulate, steps } from "../support/simulation";
@@ -8,7 +8,7 @@ const RUNS = Number(process.env["UTA_RUNS"] ?? 120);
 
 const holds = (shape: Shape) =>
   fc.assert(
-    fc.asyncProperty(steps(shape), (script) => simulate(shape, script)),
+    fc.property(steps(shape), (script) => simulate(shape, script)),
     { numRuns: RUNS },
   );
 
@@ -39,7 +39,7 @@ describe("however requests, tabs and devices fail", () => {
 
   it(
     "two devices used in turn never ask, and each shows the other's text when it comes back",
-    () => fc.assert(fc.asyncProperty(turns, relay), { numRuns: RUNS }),
+    () => fc.assert(fc.property(turns, relay), { numRuns: RUNS }),
     600_000,
   );
 });

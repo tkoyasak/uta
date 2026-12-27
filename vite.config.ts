@@ -56,8 +56,9 @@ export default defineConfig({
       "typescript/no-deprecated": "error",
       // It knows React's `className`, not Solid's `class`.
       "react/no-unknown-property": "off",
-      // Valibot recommends `v`, and cf/config takes the Worker's entry whole.
-      "import/no-namespace": ["error", { ignore: ["valibot", "./src/api/index"] }],
+      // Valibot recommends `v`, fast-check has no default export, and cf/config takes the
+      // Worker's entry whole.
+      "import/no-namespace": ["error", { ignore: ["valibot", "fast-check", "./src/api/index"] }],
     },
     overrides: [
       mayImport(["src/lib/**"]),

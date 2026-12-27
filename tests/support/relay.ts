@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect } from "vite-plus/test";
 import type { Entry } from "../../src/web/entries/entry";
 import { TODAY, createWorld } from "./world";

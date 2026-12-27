@@ -1,7 +1,7 @@
 import { history, isolateHistory, redo, undo } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import type { StateCommand, TransactionSpec } from "@codemirror/state";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vite-plus/test";
 import { diff } from "../../../src/lib/diff";
 import {
@@ -61,11 +61,11 @@ describe("smallestChange", () => {
     });
   });
 
-  it("turns one text into the other without cutting a character", () => {
+  it("turns one text into the other without cutting a character", async () => {
     const text = fc.array(fc.constantFrom("a", "b", "\n", "　", "😀", "😁", "\u{1FA00}"), {
       maxLength: 8,
     });
-    fc.assert(
+    await fc.assert(
       fc.property(text, text, (a, b) => {
         const from = a.join("");
         const to = b.join("");
@@ -129,11 +129,11 @@ describe("formatting", () => {
     expect(view.cursor()).toBe("- one\n\nkept".length);
   });
 
-  it("turns the text into the formatter's result without cutting a character", () => {
+  it("turns the text into the formatter's result without cutting a character", async () => {
     const text = fc.array(fc.constantFrom("a", " ", "*", "\n", "　", "😀", "😁", "\u{1FA00}"), {
       maxLength: 12,
     });
-    fc.assert(
+    await fc.assert(
       fc.property(text, text, (a, b) => {
         const view = editor(a.join(""));
         view.format(b.join(""));
