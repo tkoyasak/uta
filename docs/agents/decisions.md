@@ -50,8 +50,8 @@ Weighed on 2026-12-27 against [hono-kit](https://github.com/ashunar0/hono-kit), 
 - **Not hono-kit itself.** It needs drizzle-orm, which the line on ORMs above rules out, reads a
   signed-in user that Access makes unneeded, and had 8 releases in the two months before. Its routes
   by folder and generated files do not pay for four routes.
-- **No `Result` library.** Only `saveEntry` fails in an expected way, so a union
-  of two cases says it without another package to update. [api.md](api.md) says when to change this.
+- **No `Result` library.** Only `saveEntry` fails in an expected way, so a union of two cases says
+  it without another package to update.
 - **No codes in the failures.** Each status has one cause, and a 409 in a new shape would reach
   pages that have not reloaded, as [api.md](api.md) explains.
 - **One file of routes.** `/dates` and `/search` read the same table as `/entries`, so the four
