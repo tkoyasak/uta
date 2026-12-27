@@ -31,7 +31,6 @@ const ownPageOnly = defineMiddleware(async (c, next) => {
     return c.text("Only Uta's own page may use this API", 403);
   }
   await next();
-  return undefined;
 });
 
 /** The API, with the clock that it reads for today. Tests pass their own. */
