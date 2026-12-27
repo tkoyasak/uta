@@ -7,7 +7,7 @@ import type { DraftStorage, Drafts } from "../../src/web/entries/draft";
 import { openEntry } from "../../src/web/entries/entry";
 import type { Entry } from "../../src/web/entries/entry";
 import { watchLeftovers } from "../../src/web/entries/leftovers";
-import { readEntry, saveEntry } from "../../src/api/entries";
+import { fitsInEntry, readEntry, saveEntry } from "../../src/api/entries";
 
 export const TODAY = "2026-01-02";
 export const EARLIER = "2026-01-01";
@@ -210,10 +210,14 @@ export function createWorld() {
     if (date > world.today) {
       throw new Error("The server answered 422");
     }
+    if (!fitsInEntry(save.body)) {
+      throw new Error("The server answered 413");
+    }
     const before = (await stored(date)).body;
-    const refusal = await saveEntry(database, date, save);
+    const saving = await saveEntry(database, date, save);
+    const refusal = saving.saved ? undefined : saving.refusedBy;
     const after = (await stored(date)).body;
-    if (refusal === undefined && before !== after) {
+    if (saving.saved && before !== after) {
       const { device } = request.tab;
       const seen = device.seen.has(shownAs(date, before));
       writes.push({ date, from: before, to: after, device, seen });

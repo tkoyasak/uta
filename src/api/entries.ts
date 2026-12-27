@@ -19,6 +19,9 @@ export interface Refusal {
   builtUpon: boolean;
 }
 
+/** Whether a save was stored, or else the entry that refused it. */
+export type Saving = { saved: true } | { saved: false; refusedBy: Refusal };
+
 export interface Match {
   date: string;
   /** The text around the first match, on one line. */
@@ -26,6 +29,19 @@ export interface Match {
 }
 
 export const SEARCH_PAGE = 50;
+
+/**
+ * The longest body that is stored, in bytes of UTF-8: about 330,000 Japanese characters. D1 stores
+ * at most 2 MB in a row, and the row also names up to 1,000 earlier versions.
+ */
+export const MAX_BODY_BYTES = 1_000_000;
+
+const encoder = new TextEncoder();
+
+export function fitsInEntry(body: string): boolean {
+  // One unit of UTF-16 takes at most 3 bytes of UTF-8, so a short body needs no encoding.
+  return body.length * 3 <= MAX_BODY_BYTES || encoder.encode(body).length <= MAX_BODY_BYTES;
+}
 
 /** How many earlier versions a row keeps. Not a few: each pause in the typing is one. */
 const EARLIER = 1000;
@@ -41,12 +57,11 @@ export async function readEntry(db: D1Database, date: string): Promise<Stored> {
   return row ?? { body: "", version: null };
 }
 
-/** Returns the entry that refused the save, or `undefined` if the save is stored. */
 export async function saveEntry(
   db: D1Database,
   date: string,
   { body, version, replaces }: Save,
-): Promise<Refusal | undefined> {
+): Promise<Saving> {
   const kept = body.trim() === "" ? "" : body;
   const [saved, current] = await db.batch<{ body: string; version: string; builtUpon: number }>([
     db
@@ -77,8 +92,18 @@ export async function saveEntry(
       )
       .bind(date, version),
   ]);
-  const row = saved?.meta.changes === 0 ? current?.results[0] : undefined;
-  return row && { ...row, builtUpon: row.builtUpon === 1 };
+  if (saved === undefined || current === undefined) {
+    throw new Error("D1 answered fewer statements than it was sent");
+  }
+  if (saved.meta.changes !== 0) {
+    return { saved: true };
+  }
+  // Nothing changed, so a row stopped the write, and the same batch read it.
+  const [row] = current.results;
+  if (row === undefined) {
+    throw new Error(`The save of ${date} was refused, but no row holds the date`);
+  }
+  return { saved: false, refusedBy: { ...row, builtUpon: row.builtUpon === 1 } };
 }
 
 export async function datesWithEntry(
