@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type { FoundPage } from "../../../app/entries/api";
-import { createSearch } from "../../../app/features/palette/search";
-import type { Results } from "../../../app/features/palette/search";
+import type { FoundPage } from "../../../src/web/entries/api";
+import { createSearch } from "../../../src/web/features/palette/search";
+import type { Results } from "../../../src/web/features/palette/search";
 
 interface Request {
   text: string;

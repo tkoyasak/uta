@@ -23,9 +23,8 @@ another device.
 
 ## The entry on the device
 
-`app/entries/entry.ts` holds one open date, and `saved.ts` says when its text has reached the server.
-These rules keep its text safe. Each one has a test
-that fails without it:
+`src/web/entries/entry.ts` holds one open date, and `saved.ts` says when its text has reached the
+server. These rules keep its text safe. Each one has a test that fails without it:
 
 1. The draft is written on every change. It is written again with the new version in `replaces`
    before that save is sent. A crash then cannot turn the device's own save into a conflict. If the
@@ -54,9 +53,9 @@ Three more things are easy to break:
   answer may be older than that save, so the date is loaded again. For the same reason,
   `index.html` asks for nothing early while the device holds any draft.
 
-`app/session/session.ts` keeps the entry of the address open. It saves when the page is hidden. When the
-page comes back, or its window gets the focus from another one, the entry refreshes as soon as
-nothing is unsaved.
+`src/web/session/session.ts` keeps the entry of the address open. It saves when the page is hidden.
+When the page comes back, or its window gets the focus from another one, the entry refreshes as soon
+as nothing is unsaved.
 
 ## Drafts
 
@@ -71,8 +70,8 @@ nothing is unsaved.
 
 ## Leftovers and the lock
 
-`app/entries/leftovers.ts` saves the drafts of dates that are not open, and names those that are a
-conflict. The choice stays with the user, who has to open the date.
+`src/web/entries/leftovers.ts` saves the drafts of dates that are not open, and names those that are
+a conflict. The choice stays with the user, who has to open the date.
 
 An editor holds a shared Web Lock for its date. Leftovers take the lock exclusively, and only if
 it is free. Without the lock, the editor would not know the version that another tab saved for

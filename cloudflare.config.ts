@@ -1,5 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./worker/index" with { type: "cf-worker" };
+import * as entrypoint from "./src/api/index" with { type: "cf-worker" };
 
 export default defineConfig({
   accountId: "38035c548aec8b9f948bc536e211c678",

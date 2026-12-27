@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
-import { loadFormatter } from "../../../app/features/editor/format";
-import type { Formatter } from "../../../app/features/editor/format";
+import { loadFormatter } from "../../../src/web/features/editor/format";
+import type { Formatter } from "../../../src/web/features/editor/format";
 
 let format: Formatter["format"];
 

@@ -36,10 +36,10 @@ Mod-S (Cmd-S on a Mac) formats the body, and so does "Format entry" in the palet
 without a keyboard. The result goes in as separate changes, so that the cursor keeps its place, and
 as one step of undo. Formatting waits for the end of a conversion and gives up after 10 seconds.
 
-Formatting tidies white space, blank lines and tables. It keeps list markers, numbers and every other
-sign as typed, because in a diary they are often words, such as `1986.` at the start of a line. In a
-few cases bmd would still change what the text says. `format` in `app/features/editor/format.ts` then
-throws, the text stays as it is, and the header says so.
+Formatting tidies white space, blank lines and tables. It keeps list markers, numbers and every
+other sign as typed, because in a diary they are often words, such as `1986.` at the start of a
+line. In a few cases bmd would still change what the text says. `format` in
+`src/web/features/editor/format.ts` then throws, the text stays as it is, and the header says so.
 
 ## Messages
 
@@ -109,7 +109,7 @@ while it pauses or while the key is held down.
 ## Reload after a deploy
 
 An open page can ask for a file that the new version no longer has, or for something that the new
-API answers with 400, 404 or 405. `app/session/reload.ts` then reloads the page [C4]:
+API answers with 400, 404 or 405. `src/web/session/reload.ts` then reloads the page [C4]:
 
 - after 2 seconds without typing, outside of a conversion, and only if no text would be lost
 - only if `/` names another script than this page runs, or redirects. A part also fails to load
