@@ -42,6 +42,24 @@ Why Uta is built this way, what was rejected, and what it cannot do. Codes such 
   markers, which in a diary are often words. The preset `preserve` keeps most of them, and `format.ts`
   compares what both texts say, for the cases that no option covers.
 
+## API
+
+Weighed on 2026-12-27 against [hono-kit](https://github.com/ashunar0/hono-kit), whose rules
+[api.md](api.md) borrows from.
+
+- **Not hono-kit itself.** It needs drizzle-orm, which the line on ORMs above rules out, reads a
+  signed-in user that Access makes unneeded, and had 8 releases in the two months before. Its routes
+  by folder and generated files do not pay for four routes.
+- **No `Result` library.** Only `saveEntry` fails in an expected way, so a union
+  of two cases says it without another package to update. [api.md](api.md) says when to change this.
+- **No codes in the failures.** Each status has one cause, and a 409 in a new shape would reach
+  pages that have not reloaded, as [api.md](api.md) explains.
+- **One file of routes.** `/dates` and `/search` read the same table as `/entries`, so the four
+  routes are one resource.
+- **A lint plugin of our own, for two rules.** A rule that needs types, such as an unused result,
+  cannot be written as a JS plugin. Whether the routes stay chained is checked by the types of the
+  tests instead.
+
 ## Stack
 
 Trying new technology is one of the [priorities](../requirements.md#priorities), after safe text,

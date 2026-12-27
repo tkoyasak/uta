@@ -211,9 +211,10 @@ export function createWorld() {
       throw new Error("The server answered 422");
     }
     const before = (await stored(date)).body;
-    const refusal = await saveEntry(database, date, save);
+    const saving = await saveEntry(database, date, save);
+    const refusal = saving.saved ? undefined : saving.refusedBy;
     const after = (await stored(date)).body;
-    if (refusal === undefined && before !== after) {
+    if (saving.saved && before !== after) {
       const { device } = request.tab;
       const seen = device.seen.has(shownAs(date, before));
       writes.push({ date, from: before, to: after, device, seen });

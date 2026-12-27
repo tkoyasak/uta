@@ -19,6 +19,9 @@ export interface Refusal {
   builtUpon: boolean;
 }
 
+/** Whether a save was stored, or else the entry that refused it. */
+export type Saving = { saved: true } | { saved: false; refusedBy: Refusal };
+
 export interface Match {
   date: string;
   /** The text around the first match, on one line. */
@@ -41,12 +44,11 @@ export async function readEntry(db: D1Database, date: string): Promise<Stored> {
   return row ?? { body: "", version: null };
 }
 
-/** Returns the entry that refused the save, or `undefined` if the save is stored. */
 export async function saveEntry(
   db: D1Database,
   date: string,
   { body, version, replaces }: Save,
-): Promise<Refusal | undefined> {
+): Promise<Saving> {
   const kept = body.trim() === "" ? "" : body;
   const [saved, current] = await db.batch<{ body: string; version: string; builtUpon: number }>([
     db
@@ -78,7 +80,9 @@ export async function saveEntry(
       .bind(date, version),
   ]);
   const row = saved?.meta.changes === 0 ? current?.results[0] : undefined;
-  return row && { ...row, builtUpon: row.builtUpon === 1 };
+  return row === undefined
+    ? { saved: true }
+    : { saved: false, refusedBy: { ...row, builtUpon: row.builtUpon === 1 } };
 }
 
 export async function datesWithEntry(

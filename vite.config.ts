@@ -50,7 +50,11 @@ export default defineConfig({
     extends: [cloudflareLint],
     env: cloudflareLint.env,
     ignorePatterns: [...cloudflareLint.ignorePatterns, ...GENERATED],
-    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
+    jsPlugins: [
+      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
+      // The conventions of docs/agents/api.md.
+      { name: "uta", specifier: "./lint/uta.ts" },
+    ],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
       "typescript/no-deprecated": "error",
@@ -68,6 +72,12 @@ export default defineConfig({
       mayImport(["src/web/entries/**"], "../../lib/*", "../../api/index"),
       mayImport(["src/web/session/**"], "../entries/*", "../../lib/*"),
       mayImport(["src/web/features/**"], "../../entries/*", "../../../lib/*"),
+      {
+        files: ["src/api/**"],
+        rules: { "uta/no-clock": "error", "uta/status-in-response": "error" },
+      },
+      // It gives the API its clock.
+      { files: ["src/api/index.ts"], rules: { "uta/no-clock": "off" } },
     ],
     options: { typeAware: true, typeCheck: true },
   },
