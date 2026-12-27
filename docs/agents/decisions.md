@@ -90,6 +90,10 @@ On 2026-12-26, on localhost:
 
 ## Known limits
 
+- **`replaces` has no bound.** A device adds a version to it for each save of new text that gets no answer, and
+  starts again after a confirmation. A bound would make a long time without a connection end in
+  text that never saves. D1 takes about 50,000 versions in it (2 MB), which takes days of typing
+  without a confirmed save. Past that, a save fails like any other, and the draft keeps the text.
 - **No test runs in Safari.** The owner tried the app on an iPhone with iOS 27.3.1: Japanese input,
   scrolling with and without the keyboard, and saving on a switch to another app work. Check them
   again there after a change to the editor or the header. [deploy.md](../deploy.md) has the list.

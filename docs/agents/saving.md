@@ -20,6 +20,10 @@ another device.
 - A blank body is stored as an empty one, and the row stays. If the row went away, a stale page
   could save the deleted text as a new entry. The calendar and the search skip empty bodies.
 - The Worker computes today and refuses a later date.
+- A body over 1,000,000 bytes of UTF-8 is refused with 413, well below the 2 MB that D1 stores in
+  a row. The page does not send one. It keeps the text in the draft, says that it is too long, and
+  sends again once the text is short enough. A leftover draft that is too long waits until its date
+  is opened. A page of an older version gets 413 for one, and tries again like after any failure.
 
 ## The entry on the device
 

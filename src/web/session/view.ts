@@ -46,6 +46,10 @@ export function createView() {
       const state = loaded();
       return state?.kind === "open" && state.late;
     },
+    tooLong() {
+      const state = loaded();
+      return state?.kind === "open" && state.tooLong;
+    },
     conflict() {
       const state = loaded();
       return state?.kind === "conflict" ? state : undefined;

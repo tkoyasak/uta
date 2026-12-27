@@ -27,6 +27,8 @@ export function Notice(props: {
   conflict: boolean;
   onShowConflict: () => void;
   late: boolean;
+  /** The open text is longer than the server stores. */
+  tooLong: boolean;
   formatFailed: boolean;
   /** Other dates that have a conflict, oldest first. */
   conflicts: Array<string>;
@@ -40,6 +42,9 @@ export function Notice(props: {
           <button type="button" onClick={() => props.onShowConflict()}>
             <span>Not saved: changed elsewhere</span>
           </button>
+        </Match>
+        <Match when={props.tooLong}>
+          <span>Not saved: too long</span>
         </Match>
         <Match when={props.late}>
           <span>Not saved yet. Trying again…</span>

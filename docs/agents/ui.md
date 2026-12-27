@@ -47,8 +47,8 @@ Nothing shows while saving works [W2]. Everything that goes wrong is said in one
 
 - Where the text will be, while a date loads: nothing for 1 second, then that it is loading. That
   loading failed is said at once.
-- In the header, one message at a time, in this order: a conflict of the open date, text not saved for
-  30 seconds, a failed formatting, and the newest other date with a conflict, as a link. The header
+- In the header, one message at a time, in this order: a conflict of the open date, text too long
+  to save, text not saved for 30 seconds, a failed formatting, and the newest other date with a conflict, as a link. The header
   keeps its height, so that the line being typed does not move.
 - In the conflict view.
 

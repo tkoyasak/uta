@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { MAX_BODY_BYTES } from "../../src/lib/body";
 import { openEntry } from "../../src/web/entries/entry";
 import { EARLIER, TODAY, createWorld, openTab, pause } from "../support/world";
 import type { Tab, World } from "../support/world";
@@ -386,6 +387,41 @@ describe("the message about unsaved text", () => {
     }
     expect(entry.state).toMatchObject({ kind: "open", body: "a", late: true });
     expect(draftOf(tab)).toMatchObject({ body: "a" });
+  });
+});
+
+describe("a body longer than the server stores", () => {
+  const tooLong = "a".repeat(MAX_BODY_BYTES + 1);
+
+  it("is not sent, says so, and keeps its draft until it is short enough", async () => {
+    const world = createWorld();
+    const { tab, entry } = await openTab(world);
+    entry.edit(tooLong);
+    await world.wait(60_000);
+    entry.leave();
+    expect(world.requests).toHaveLength(0);
+    expect(entry.state).toMatchObject({ kind: "open", tooLong: true, late: false });
+    expect(draftOf(tab)).toMatchObject({ body: tooLong });
+    expect(entry.kept()).toBe(true);
+    entry.edit(tooLong.slice(1));
+    expect(entry.state).toMatchObject({ tooLong: false });
+    await pause(world);
+    expect(await world.body(TODAY)).toBe(tooLong.slice(1));
+    expect(draftOf(tab)).toBeUndefined();
+  });
+
+  it("stays in its draft when the page opens with it, or goes to another date", async () => {
+    const world = createWorld();
+    const { tab, entry, device } = await openTab(world);
+    entry.edit(tooLong);
+    entry.close();
+    await world.settle();
+    const again = device.tab().open(TODAY);
+    await world.settle();
+    expect(again.state).toMatchObject({ kind: "open", body: tooLong, tooLong: true });
+    expect(world.requests).toHaveLength(0);
+    expect(draftOf(tab)).toMatchObject({ body: tooLong });
+    expect(await world.body(TODAY)).toBe("");
   });
 });
 

@@ -101,6 +101,7 @@ export function App() {
           conflict={view.conflict() !== undefined}
           onShowConflict={showConflict}
           late={view.late()}
+          tooLong={view.tooLong()}
           formatFailed={formatting.failed()}
           conflicts={view.conflicts()}
           today={view.today()}

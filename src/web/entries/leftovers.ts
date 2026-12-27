@@ -1,3 +1,4 @@
+import { fitsInEntry } from "../../lib/body";
 import { retryDelay } from "../../lib/retry";
 import type { Refusal } from "./api";
 import { REQUEST_TIMEOUT } from "./deps";
@@ -30,6 +31,10 @@ export function watchLeftovers(
       return "done";
     }
     const { body, replaces, sent } = draft;
+    // The server would refuse it. It waits until its date is opened and the text is shortened.
+    if (!fitsInEntry(body)) {
+      return "later";
+    }
     const save = { body, replaces, version: sent ?? deps.newVersion() };
     if (sent === undefined) {
       const { version } = save;

@@ -2,6 +2,7 @@ import { vValidator } from "@hono/valibot-validator";
 import { Hono } from "hono";
 import { defineMiddleware } from "hono/handler";
 import * as v from "valibot";
+import { fitsInEntry } from "../lib/body";
 import { dateInTokyo, isEntryDate } from "../lib/date";
 import { datesWithEntry, readEntry, saveEntry, searchEntries } from "./entries";
 
@@ -48,7 +49,12 @@ export function buildApp({ now }: { now: () => Date }) {
         if (date > dateInTokyo(now())) {
           return c.json({ error: "later than today" as const }, 422);
         }
-        const saving = await saveEntry(c.env.DB, date, c.req.valid("json"));
+        const save = c.req.valid("json");
+        // Not in the schema: its 400 would make the page reload, and the text would stay unsaved.
+        if (!fitsInEntry(save.body)) {
+          return c.json({ error: "too long" as const }, 413);
+        }
+        const saving = await saveEntry(c.env.DB, date, save);
         return saving.saved ? c.json({ saved: true as const }, 200) : c.json(saving.refusedBy, 409);
       },
     )

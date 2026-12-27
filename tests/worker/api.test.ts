@@ -2,6 +2,7 @@ import { env, exports } from "cloudflare:workers";
 import { testClient } from "hono/testing";
 import { describe, expect, it } from "vite-plus/test";
 import { buildApp } from "../../src/api/app";
+import { MAX_BODY_BYTES } from "../../src/lib/body";
 
 const OWN_PAGE = { "sec-fetch-site": "same-origin" };
 
@@ -158,6 +159,17 @@ describe("saving", () => {
     expect((await save("2026-12-28", "x", version(), [], midnight)).status).toBe(200);
   });
 
+  it("refuses a body longer than it stores with 413, which the page does not take for a new version", async () => {
+    const date = "2026-01-10";
+    const first = version();
+    await save(date, "short", first);
+    const longest = "あ".repeat((MAX_BODY_BYTES - 1) / 3) + "a";
+    expect((await save(date, `${longest}a`, version(), [first])).status).toBe(413);
+    expect(await stored(date)).toMatchObject({ body: "short", version: first });
+    expect((await save(date, longest, version(), [first])).status).toBe(200);
+    expect((await stored(date)).body).toBe(longest);
+  });
+
   it("refuses input that is not a save", async () => {
     expect((await save("2026-02-30", "x", version())).status).toBe(400);
     expect((await save("2026-01-07", "x", "not a version")).status).toBe(400);
@@ -250,19 +262,42 @@ describe("search", () => {
 });
 
 describe("requests from elsewhere", () => {
-  it("are refused, whether they read or write", async () => {
+  it("are refused on every route, whether it reads or writes", async () => {
     const elsewhere: Array<Record<string, string>> = [
       {},
       { "sec-fetch-site": "cross-site" },
       { "sec-fetch-site": "same-site" },
       { "sec-fetch-site": "none" },
     ];
+    await save("2026-06-02", "secret", version());
     for (const headers of elsewhere) {
       const from = client(NOW, headers);
-      expect((await from.entries[":date"].$get({ param: { date: "today" } })).status).toBe(403);
-      expect((await save("2026-06-01", "x", version(), [], from)).status).toBe(403);
+      const answers = [
+        await from.entries[":date"].$get({ param: { date: "2026-06-02" } }),
+        await save("2026-06-01", "x", version(), [], from),
+        await from.dates.$get({ query: { from: "2026-06-01", to: "2026-06-30" } }),
+        await from.search.$post({ json: { text: "secret" } }),
+      ];
+      expect(answers.map(({ status }) => status)).toEqual([403, 403, 403, 403]);
+      const texts = await Promise.all(answers.map((answer) => answer.text()));
+      expect(texts.join("\n")).not.toContain("secret");
     }
     expect(await stored("2026-06-01")).toMatchObject({ version: null });
+  });
+
+  it("leave no route out of the test above", () => {
+    // A new route fails here until that test calls it too.
+    const routes = buildApp({ now: () => NOW })
+      .routes.filter(({ method }) => method !== "ALL")
+      .map(({ method, path }) => `${method} ${path}`);
+    expect(new Set(routes)).toEqual(
+      new Set([
+        "GET /api/entries/:date",
+        "PUT /api/entries/:date",
+        "GET /api/dates",
+        "POST /api/search",
+      ]),
+    );
   });
 });
 

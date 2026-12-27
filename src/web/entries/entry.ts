@@ -1,3 +1,4 @@
+import { fitsInEntry } from "../../lib/body";
 import { retryDelay } from "../../lib/retry";
 import type { LoadedEntry, Refusal, Save } from "./api";
 import { REQUEST_TIMEOUT } from "./deps";
@@ -15,6 +16,8 @@ export type EntryState =
       body: string;
       /** Text could not be saved for 30 seconds. */
       late: boolean;
+      /** The body is longer than the server stores, so it is not sent. Its draft keeps it. */
+      tooLong: boolean;
     }
   | { kind: "conflict"; date: string; today: string; body: string; serverBody: string };
 
@@ -95,7 +98,7 @@ export function openEntry(target: string, deps: Deps): Entry {
     }
     const { date, today, body, refusedBy } = entry;
     return refusedBy === undefined
-      ? { kind: "open", date, today, body, late }
+      ? { kind: "open", date, today, body, late, tooLong: !fitsInEntry(body) }
       : { kind: "conflict", date, today, body, serverBody: refusedBy.body };
   }
 
@@ -242,6 +245,12 @@ export function openEntry(target: string, deps: Deps): Entry {
   }
 
   function send(current: Opened, leaving = false) {
+    if (!fitsInEntry(current.body)) {
+      // The server would refuse it. Typing sends again, once it is short enough.
+      stopTimer();
+      publish();
+      return;
+    }
     const save = prepare(current);
     cancelLate ??= deps.later(LATE_AFTER, () => {
       late = true;
@@ -475,7 +484,12 @@ export function openEntry(target: string, deps: Deps): Entry {
       stopTimer();
       stopLate();
       listeners.clear();
-      if (entry === undefined || entry.refusedBy !== undefined || !isUnsaved(entry)) {
+      if (
+        entry === undefined ||
+        entry.refusedBy !== undefined ||
+        !isUnsaved(entry) ||
+        !fitsInEntry(entry.body)
+      ) {
         unlock.resolve();
         return;
       }

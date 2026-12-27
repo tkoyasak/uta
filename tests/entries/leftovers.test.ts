@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { MAX_BODY_BYTES } from "../../src/lib/body";
 import { lockName } from "../../src/web/entries/draft";
 import { EARLIER, TODAY, createWorld, openTab, pause } from "../support/world";
 import type { World } from "../support/world";
@@ -20,6 +21,18 @@ describe("a draft of a date that is not open", () => {
     await world.settle();
     expect(await world.body(EARLIER)).toBe("left over");
     expect(device.drafts.dates()).toEqual([]);
+    expect(tab.conflicts).toEqual([]);
+  });
+
+  it("stays, unsent, if it is longer than the server stores", async () => {
+    const world = createWorld();
+    const tooLong = "a".repeat(MAX_BODY_BYTES + 1);
+    const device = await leftOver(world, tooLong);
+    const tab = device.tab();
+    tab.saveLeftovers();
+    await world.wait(60_000);
+    expect(world.requests).toHaveLength(0);
+    expect(device.drafts.read(EARLIER)).toMatchObject({ body: tooLong });
     expect(tab.conflicts).toEqual([]);
   });
 
