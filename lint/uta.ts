@@ -6,7 +6,7 @@
 import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-const GLOBALS = new Set(["globalThis", "self", "window"]);
+const GLOBAL_OBJECTS = new Set(["globalThis", "self", "window"]);
 
 /** The name that `node` stands for, also as `globalThis.Date`. */
 function nameOf(node: ESTree.Node): string | undefined {
@@ -17,7 +17,7 @@ function nameOf(node: ESTree.Node): string | undefined {
     node.type === "MemberExpression" &&
     !node.computed &&
     node.object.type === "Identifier" &&
-    GLOBALS.has(node.object.name) &&
+    GLOBAL_OBJECTS.has(node.object.name) &&
     node.property.type === "Identifier"
   ) {
     return node.property.name;
@@ -78,7 +78,7 @@ const noClock = defineRule({
 });
 
 /** The methods of a context that answer, with the place of their status. */
-const ANSWERS = new Map([
+const STATUS_ARGUMENT = new Map([
   ["json", 1],
   ["text", 1],
   ["html", 1],
@@ -87,7 +87,7 @@ const ANSWERS = new Map([
   ["redirect", 1],
 ]);
 
-const RESPONSE = "Answer with `c.json()` or `c.text()`, so that `hc` knows the status.";
+const USE_CONTEXT_MESSAGE = "Answer with `c.json()` or `c.text()`, so that `hc` knows the status.";
 
 /**
  * Every answer names its status as a number, so that `hc` gives each status its own type, and a
@@ -99,16 +99,16 @@ const statusInResponse = defineRule({
     return {
       NewExpression(node) {
         if (nameOf(node.callee) === "Response") {
-          context.report({ node, message: RESPONSE });
+          context.report({ node, message: USE_CONTEXT_MESSAGE });
         }
       },
       CallExpression(node) {
         const call = methodOf(node);
-        if (call === undefined || GLOBALS.has(call.on) || call.on === "Date") {
+        if (call === undefined || GLOBAL_OBJECTS.has(call.on) || call.on === "Date") {
           return;
         }
         if (call.on === "Response") {
-          context.report({ node, message: RESPONSE });
+          context.report({ node, message: USE_CONTEXT_MESSAGE });
           return;
         }
         if (call.method === "status") {
@@ -118,12 +118,12 @@ const statusInResponse = defineRule({
           });
           return;
         }
-        const place = ANSWERS.get(call.method);
+        const statusIndex = STATUS_ARGUMENT.get(call.method);
         // `c.req.json()` reads the request, and has no argument.
-        if (place === undefined || node.arguments.length === 0) {
+        if (statusIndex === undefined || node.arguments.length === 0) {
           return;
         }
-        const status = node.arguments[place];
+        const status = node.arguments[statusIndex];
         if (status?.type !== "Literal" || typeof status.value !== "number") {
           context.report({
             node,

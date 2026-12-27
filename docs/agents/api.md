@@ -23,9 +23,9 @@ about keeping those types exact. `lint/uta.ts` checks the first two; the type ch
 - **One clock.** `buildApp({ now })` is given the clock, and `index.ts` is the only place in
   `src/api/` that reads it. A handler calls `now()`, and a function that needs the time takes it as
   an argument, in `src/lib/` too. Tests pass their own `now`, to fix the day. (`uta/no-clock`)
-- **Every route is behind the guard.** `guard` refuses a request from another website with 403,
-  and keeps every answer out of the browser's cache ([auth.md](auth.md)). Register routes after
-  `.use(guard)`. `tests/worker/api.test.ts` calls every route in `app.routes` from elsewhere, so a
+- **Every route is behind the middleware.** `ownPageOnly` refuses a request from another website
+  with 403, and `noStore` keeps every answer out of the browser's cache ([auth.md](auth.md)).
+  Register routes after `.use(noStore, ownPageOnly)`. `tests/worker/api.test.ts` calls every route in `app.routes` from elsewhere, so a
   new route is tested without being named there.
 - **A limit that D1 would break comes first.** D1 stores at most 2 MB in a string or a row, so a
   body over `MAX_BODY_BYTES` of `src/api/entries.ts` is answered with 413 before it reaches the
@@ -34,7 +34,7 @@ about keeping those types exact. `lint/uta.ts` checks the first two; the type ch
   bounded only where its size matters: the searched text is, and `replaces` and the range of
   `/dates` are not, as [decisions.md](decisions.md#known-limits) explains.
 - **An expected failure is returned, not thrown.** A function in `entries.ts` that can fail in an
-  expected way returns a union that says which way it went, as `saveEntry` returns `Saving`. The
+  expected way returns a union that says which way it went, as `saveEntry` returns `SaveOutcome`. The
   handler turns it into a status. What should never happen, like a failing database or an answer
   of D1 that lacks a row, is thrown, and Hono answers 500.
 - **Keep the answers as they are.** A tab that has not reloaded since a deploy still reads them,
