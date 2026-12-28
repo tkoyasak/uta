@@ -2,7 +2,7 @@ import { useShortcutHint } from "@ui-sdk/solid/shortcuts";
 import { Errored, Loading, Show } from "solid-js";
 import type { Element } from "solid-js";
 import { formatDay } from "../lib/date";
-import { createAsked } from "./asked";
+import { createOpenWhenLoaded } from "./open-when-loaded";
 import { CalendarPopup } from "./parts";
 import "./header.css";
 
@@ -32,7 +32,7 @@ export function Header(props: {
   children?: Element;
 }) {
   const searchKeys = useShortcutHint("mod+k");
-  const calendar = createAsked();
+  const calendar = createOpenWhenLoaded();
 
   return (
     <header class="bar">

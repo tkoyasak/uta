@@ -4,7 +4,7 @@ import { createSignal } from "solid-js";
  * Notes that the user asked for something that has not loaded yet. It counts until they go on to
  * something else, so that nothing opens over a writer.
  */
-export function createAsked() {
+export function createOpenWhenLoaded() {
   const [asked, setAsked] = createSignal(false);
 
   function ask() {

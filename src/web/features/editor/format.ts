@@ -1,4 +1,5 @@
 import type { Format } from "bmd-wasm";
+import { keepAsking } from "../../entries/keep-asking";
 import type { diff } from "../../../lib/diff";
 
 export interface Formatter {
@@ -37,21 +38,36 @@ function says(text: string): string {
   );
 }
 
-let loading: Promise<Formatter> | undefined;
-
 async function load(): Promise<Formatter> {
   const [bmd, parts] = await Promise.all([import("bmd-wasm"), import("../../../lib/diff")]);
   await bmd.default();
   return { format: (source) => formatWith(bmd.format, source), diff: parts.diff };
 }
 
-/** Loads the formatter on first use. A failed load is tried again by the next call. */
+let loading: PromiseWithResolvers<Formatter> | undefined;
+
+/** The outcome of the next try. Nobody may be waiting for it when it fails. */
+function nextTry() {
+  const next = Promise.withResolvers<Formatter>();
+  next.promise.catch(() => {});
+  return next;
+}
+
+/**
+ * Loads the formatter on first use. Rejects when the try that is under way fails, so that the user
+ * hears of it. The load itself goes on, and a later call gets the outcome of its next try.
+ */
 export function loadFormatter(): Promise<Formatter> {
   if (loading === undefined) {
-    loading = load();
-    loading.catch(() => {
-      loading = undefined;
-    });
+    loading = nextTry();
+    keepAsking(
+      load,
+      (formatter) => loading?.resolve(formatter),
+      () => {
+        loading?.reject(new Error("The formatter has not loaded"));
+        loading = nextTry();
+      },
+    );
   }
-  return loading;
+  return loading.promise;
 }

@@ -150,17 +150,25 @@ describe("a part that is missing because the connection is gone", () => {
   it("does not hide a later deploy", async () => {
     const context = await app.device();
     await context.clock.install();
+    let offline = false;
     let deployed = false;
-    await deletePart(context, "**/assets/bmd-*.js", () => true);
     await deploy(context, () => deployed);
+    await context.route("**/api/**", (route) =>
+      deployed ? route.fulfill({ status: 400 }) : route.fallback(),
+    );
+    await context.route("**/*", (route) => (offline ? route.abort() : route.fallback()));
     const page = await visit(context, app);
     await page.locator(".calendar-trigger").waitFor();
     const loads = countLoads(page);
+    offline = true;
     await page.keyboard.press("ControlOrMeta+s");
-    await runFor(page, 10);
+    await expect.poll(() => notice(page).textContent()).toBe("Couldn’t format.");
+    await runFor(page, 5);
+    offline = false;
+    await runFor(page, 15);
     expect(loads.count).toBe(0);
     deployed = true;
-    await page.keyboard.press("ControlOrMeta+s");
+    await page.keyboard.type("typed");
     await expect
       .poll(async () => {
         await runFor(page, 1);
@@ -193,6 +201,53 @@ describe("a part that the browser does not ask for again once it failed", () => 
     expect(await text(page)).toBe("before typed");
     await runFor(page, 20);
     expect(loads.count).toBe(1);
+  });
+
+  it("does not reload while the user reads the matches of a search", async () => {
+    await app.write("2026-06-05", "needle");
+    const context = await app.device();
+    await context.clock.install();
+    await context.route("**/assets/CalendarPopup-*.js", (route) => route.abort());
+    const page = await visit(context, app, "/2026-06-05");
+    const loads = countLoads(page);
+    await page.locator(".bar-search").click();
+    await page.locator(".palette-input").fill("needle");
+    await runFor(page, 30);
+    expect(loads.count).toBe(0);
+    expect(await page.locator(".palette-match").count()).toBe(1);
+    // The first one clears the field.
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("Escape");
+    await expect.poll(() => page.getByRole("dialog").count()).toBe(0);
+    await expect
+      .poll(async () => {
+        await runFor(page, 1);
+        return loads.count;
+      })
+      .toBe(1);
+  });
+
+  it("brings back formatting too, without another press", async () => {
+    await app.write("2026-06-06", "*  one");
+    const context = await app.device();
+    await context.clock.install();
+    let loads = { count: 0 };
+    await context.route("**/assets/bmd-*.js", (route) =>
+      loads.count === 0 ? route.abort() : route.fallback(),
+    );
+    const page = await visit(context, app, "/2026-06-06");
+    loads = countLoads(page);
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect.poll(() => notice(page).textContent()).toBe("Couldn’t format.");
+    await expect
+      .poll(async () => {
+        await runFor(page, 1);
+        return loads.count;
+      })
+      .toBe(1);
+    await page.locator(".calendar-trigger").waitFor();
+    await page.keyboard.press("ControlOrMeta+s");
+    await expect.poll(() => text(page)).toBe("* one\n");
   });
 });
 

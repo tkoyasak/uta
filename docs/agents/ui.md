@@ -34,7 +34,8 @@ iPhone first.
 
 Mod-S (Cmd-S on a Mac) formats the body, and so does "Format entry" in the palette, for an iPhone
 without a keyboard. The result goes in as separate changes, so that the cursor keeps its place, and
-as one step of undo. Formatting waits for the end of a conversion and gives up after 10 seconds.
+as one step of undo. Formatting waits for the end of a conversion and gives up after 10 seconds. A
+formatter that failed to load goes on loading, for the next time.
 
 Formatting tidies white space, blank lines and tables. It keeps list markers, numbers and every
 other sign as typed, because in a diary they are often words, such as `1986.` at the start of a
@@ -76,7 +77,7 @@ after 0.8 seconds, because the view can appear under a finger that is typing.
 - Mod-K or the button in the header opens it. One field finds commands, a date and entries, listed
   in this order.
 - Asked for before it has loaded, it opens once it is there, like the calendar, unless the user has
-  gone on to something else.
+  gone on to something else. iOS shows no keyboard then, because it opens outside of the tap.
 - A typed date without a year is the latest such day that is not after today. Full-width digits
   and slashes from a Japanese keyboard count too.
 - A search waits for 0.2 seconds without typing and for the end of a conversion. Keep both waits:
@@ -122,7 +123,8 @@ API answers with 400, 404 or 405. `src/web/session/reload.ts` then reloads the p
 A part that failed to load is asked for again by itself. Safari before the fix of
 [WebKit bug 319492](https://bugs.webkit.org/show_bug.cgi?id=319492) does not ask the server a second
 time, whatever the page does. If a part fails again within 10 seconds after `/` has named the same
-script, the page therefore reloads too, under the same conditions.
+script, the page therefore reloads too, under the same conditions, and not while the calendar or the
+palette is open.
 
 An ended session of Cloudflare Access takes the same way: Access answers the API with a redirect, the
 page reloads, and the browser shows the login. The draft is saved after it.

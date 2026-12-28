@@ -5,8 +5,11 @@ const MARKER = "uta:reloaded";
 const PAUSE = 2000;
 /** The page does not reload twice within this time, whatever the server says. */
 const APART = 10 * 60_000;
-/** A part that failed is asked for again within this time: `retryDelay` is 8 seconds at most. */
+/** `keepAsking` asks for a part that failed again within this time. */
 const NEXT_TRY = 10_000;
+
+/** Whether the calendar or the palette is open. Whoever reads there does not type. */
+const reading = () => document.querySelector("[role=dialog]") !== null;
 
 /** Whether this tab has just reloaded. Without a place to remember, it says so. */
 function reloadedLately() {
@@ -48,9 +51,12 @@ export function reloadWhenOutdated(kept: () => boolean) {
   let answered = 0;
   const quiet = () => !composing && Date.now() - typed >= PAUSE && kept();
 
-  /** `stuck` if a part fails although the server can be reached and has it. */
+  /**
+   * `stuck` if a part fails although the server can be reached and has it. The rest of the page works
+   * then, so that the reload can wait until nothing is open.
+   */
   async function check(stuck: boolean) {
-    const outdated = quiet() ? await isOutdated() : undefined;
+    const outdated = quiet() && !(stuck && reading()) ? await isOutdated() : undefined;
     if (outdated === false && !stuck) {
       // The part or the answer was missing for another reason, such as a lost connection.
       answered = Date.now();

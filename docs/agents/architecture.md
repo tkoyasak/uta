@@ -50,8 +50,8 @@ colors are custom properties in `src/web/global.css`, for light and dark mode.
 - The calendar and the palette load after the editor. The formatter loads on its first use.
 - What the page asks for besides the entries goes through `keepAsking`, which tries again after a
   failure and after 10 seconds without an answer. Don't write another retry. Add what is new to the
-  list in `tests/browser/waiting.test.ts`, which lets each request fail. Only the formatter is not
-  asked for again by itself, but by the user.
+  list in `tests/browser/waiting.test.ts`, which lets each request fail. It also fails itself when
+  the build has a part that is not in the list.
 - Module preloading is off in `vite.config.ts`, because WebKit remembers a preload that failed.
 
 ## Local development

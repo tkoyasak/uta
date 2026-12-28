@@ -1,3 +1,5 @@
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
 import type { Page, Route } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { startApp, visit } from "./app";
@@ -51,6 +53,10 @@ const FILES: Array<[string, Awaited]> = [
     { url: "**/assets/CommandPalette-*.js", ask: openPalette, shows: ".palette-input" },
   ],
   [
+    "the palette's styles",
+    { url: "**/assets/CommandPalette-*.css", ask: openPalette, shows: ".palette-input" },
+  ],
+  [
     "the marks of a conflict",
     { url: "**/assets/diff-*.js", ask: raiseConflict, shows: ".conflict-differs" },
   ],
@@ -93,6 +99,20 @@ const comes = (page: Page, selector: string) =>
     .toBeGreaterThan(0);
 
 describe("what the page waits for after the entry", () => {
+  it("is in the list above, whatever part the build has", async () => {
+    const folder = path.join(
+      import.meta.dirname,
+      "../../.cloudflare/output/v1/workers/default/assets/assets",
+    );
+    // The page's own script. What the UI library loads late by itself is not looked at.
+    const main = (await readdir(folder)).find((name) => /^index-.*\.js$/.test(name))!;
+    const code = await readFile(path.join(folder, main), "utf8");
+    const parts = [...code.matchAll(/import\(["'`]\.\/([\w-]+?)-[\w-]{8}\.js["'`]\)/g)];
+    const listed = FILES.flatMap(([, { url }]) => /assets\/(\w+)-\*\.js$/.exec(url)?.[1] ?? []);
+    // The user has to ask for the formatter again: deploy.test.ts.
+    expect(new Set(parts.map(([, name]) => name))).toEqual(new Set([...listed, "bmd"]));
+  });
+
   it.each([...FILES, ...ANSWERS])(
     "comes by itself after %s failed three times",
     async (_, awaited) => {

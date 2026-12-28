@@ -1,11 +1,11 @@
 import { useShortcut } from "@ui-sdk/solid/shortcuts";
 import { createEffect, createSignal, Errored, flush, Loading, Show } from "solid-js";
 import { formatDay } from "../lib/date";
-import { createAsked } from "./asked";
 import { OtherText, OwnText } from "./features/conflict/Conflict";
 import { EntryEditor } from "./features/editor/EntryEditor";
 import type { EditorHandle } from "./features/editor/EntryEditor";
 import { createFormatting } from "./formatting";
+import { createOpenWhenLoaded } from "./open-when-loaded";
 import { Header } from "./Header";
 import { Notice, Waiting } from "./Notices";
 import { CommandPalette, loadParts } from "./parts";
@@ -28,7 +28,7 @@ const focusDate = () => document.querySelector<HTMLElement>(".bar-date button")?
 
 export function App() {
   const view = createView();
-  const palette = createAsked();
+  const palette = createOpenWhenLoaded();
   const [paletteLoaded, setPaletteLoaded] = createSignal(false);
   const [paletteOpen, setPaletteOpen] = createSignal(false);
   const [partsWanted, setPartsWanted] = createSignal(false);
