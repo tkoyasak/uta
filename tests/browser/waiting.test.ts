@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Page, Route } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { anyCall } from "../support/calls";
 import { startApp, visit } from "./app";
 import type { App } from "./app";
 
@@ -58,8 +59,8 @@ const FILES: Array<[string, Awaited]> = [
   ],
 ];
 const ANSWERS: Array<[string, Awaited]> = [
-  ["the marked days", { url: "**/api/dates?*", ask: openCalendar, shows: ".has-entry" }],
-  ["the matches", { url: "**/api/search", ask: search, shows: ".palette-match" }],
+  ["the marked days", { url: anyCall("fetchDates"), ask: openCalendar, shows: ".has-entry" }],
+  ["the matches", { url: anyCall("findEntries"), ask: search, shows: ".palette-match" }],
 ];
 
 async function spoiled(

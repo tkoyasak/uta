@@ -11,17 +11,17 @@ catalog:
     "@codemirror/merge": 6.13.0
     "@codemirror/state": 6.7.6
     "@codemirror/view": 6.44.3
-    "@hono/valibot-validator": 0.6.3
     "@lezer/highlight": 1.2.5
     "@solidjs/vite-plugin": 3.0.1
     "@solidjs/web": 2.0.6
+    "@tanstack/solid-router": 2.0.0-rc.12
+    "@tanstack/solid-start": 2.0.0-rc.12
     "@types/node": 26.6.12
     "@ui-sdk/core": 0.1.0-beta.26
     "@ui-sdk/solid": 0.1.0-beta.26
     bmd-wasm: https://github.com/tkoyasak/blood-playground/releases/download/2026-12-26.912cfeb/bmd-wasm.tgz
     cf: 1.2.0
     fast-check: 5.0.1
-    hono: 5.0.3
     playwright-core: 1.66.1
     solid-js: 2.0.6
     typescript: 7.1.2

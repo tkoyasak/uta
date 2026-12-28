@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { anyCall } from "../support/calls";
 import { notice, startApp, text, visit } from "./app";
 import type { App } from "./app";
 
@@ -293,7 +294,7 @@ describe("a request that the API no longer accepts", () => {
   it("reloads the page once", async () => {
     const context = await app.device();
     await context.clock.install();
-    await context.route("**/api/dates?*", (route) => route.fulfill({ status: 404, body: "" }));
+    await context.route(anyCall("fetchDates"), (route) => route.fulfill({ status: 404, body: "" }));
     await deploy(context, () => true);
     const page = await visit(context, app);
     const loads = countLoads(page);

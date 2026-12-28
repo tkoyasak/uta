@@ -1,6 +1,5 @@
-import { render } from "@solidjs/web";
-import "./global.css";
-import { App } from "./App";
+import { hydrate } from "@solidjs/web";
+import { hydrateStart, StartClient } from "@tanstack/solid-start/client";
 
 // Not left to `useShortcut`: it pauses under an open popup and runs once for a held key, and the
 // browser would then open its save dialog.
@@ -10,8 +9,6 @@ addEventListener("keydown", (event) => {
   }
 });
 
-const root = document.querySelector("#root");
-if (root === null) {
-  throw new Error("index.html has no #root");
-}
-render(() => <App />, root);
+void hydrateStart().then((router) => {
+  hydrate(() => <StartClient router={router} />, document);
+});

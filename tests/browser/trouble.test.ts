@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { anyCall, reading } from "../support/calls";
 import { comeBack, leaveDraft, notice, startApp, text, visit } from "./app";
 import type { App } from "./app";
 
@@ -10,12 +11,13 @@ beforeAll(async () => {
 afterEach(() => app.closeDevices());
 afterAll(() => app.stop());
 
-const ENTRIES = "**/api/entries/*";
+const LOADS = anyCall("fetchEntry");
+const SAVES = anyCall("storeEntry");
 
 describe("loading", () => {
   it("shows nothing at first, then that it is loading", async () => {
     const context = await app.device();
-    await context.route(ENTRIES, () => {});
+    await context.route(LOADS, () => {});
     const page = await context.newPage();
     await page.goto(app.url);
     const waiting = page.locator(".page-waiting");
@@ -28,7 +30,7 @@ describe("loading", () => {
   it("says that it failed, tries again by itself, and is ready once it works", async () => {
     const context = await app.device();
     let down = true;
-    await context.route(ENTRIES, (route) => (down ? route.abort() : route.continue()));
+    await context.route(LOADS, (route) => (down ? route.abort() : route.continue()));
     const page = await context.newPage();
     await page.goto(app.url);
     await expect
@@ -43,8 +45,9 @@ describe("loading", () => {
 function counted(context: BrowserContext) {
   const gets: Array<string> = [];
   context.on("request", (request) => {
-    if (request.url().includes("/api/entries/")) {
-      gets.push(new URL(request.url()).pathname);
+    const { pathname, search } = new URL(request.url());
+    if (pathname.endsWith("/fetchEntry")) {
+      gets.push(pathname + search);
     }
   });
   return gets;
@@ -57,7 +60,7 @@ describe("the first load", () => {
     await context.route("**/assets/*.js", (route) => route.abort());
     const page = await context.newPage();
     await page.goto(`${app.url}/2026-03-02`);
-    await expect.poll(() => gets).toEqual(["/api/entries/2026-03-02"]);
+    await expect.poll(() => gets).toEqual([reading("fetchEntry", "2026-03-02")[0]]);
   });
 
   it("asks once, and again when the page comes back to the front", async () => {
@@ -103,7 +106,7 @@ describe("the first load", () => {
   it("asks again at once if the early request failed", async () => {
     const context = await app.device();
     let first = true;
-    await context.route(ENTRIES, (route) => {
+    await context.route(LOADS, (route) => {
       const fails = first;
       first = false;
       return fails ? route.fulfill({ status: 500 }) : route.continue();
@@ -130,9 +133,7 @@ describe("a lost connection", () => {
     const context = await app.device();
     await context.clock.install();
     let down = false;
-    await context.route(ENTRIES, (route) =>
-      down && route.request().method() === "PUT" ? route.abort() : route.continue(),
-    );
+    await context.route(SAVES, (route) => (down ? route.abort() : route.continue()));
     const page = await visit(context, app, "/2026-03-01");
     down = true;
     await page.keyboard.type("typed without a connection");
@@ -213,7 +214,7 @@ const messages: Record<string, (context: BrowserContext) => Promise<Page>> = {
   async "Not saved. Retrying…"(context) {
     await context.clock.install();
     const page = await openLongDate(context);
-    await context.route(ENTRIES, (route) => route.abort());
+    await context.route(SAVES, (route) => route.abort());
     await page.keyboard.type("mine");
     await page.clock.runFor(35_000);
     return page;

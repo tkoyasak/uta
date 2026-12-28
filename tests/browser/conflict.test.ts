@@ -1,5 +1,6 @@
 import type { BrowserContext, Locator, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { anyCall } from "../support/calls";
 import { digits } from "../support/digits";
 import { comeBack, loseReply, notice, startApp, text, visit } from "./app";
 import type { App } from "./app";
@@ -179,8 +180,8 @@ describe("a reply that was lost", () => {
   it("is no conflict with the writer's next save", async () => {
     const context = await app.device();
     let lose = true;
-    await context.route("**/api/entries/*", async (route) => {
-      return route.request().method() === "PUT" && lose ? loseReply(route) : route.continue();
+    await context.route(anyCall("storeEntry"), async (route) => {
+      return lose ? loseReply(route) : route.continue();
     });
     await app.write("2026-02-07", "base");
     const page = await visit(context, app, "/2026-02-07");
@@ -195,9 +196,7 @@ describe("a reply that was lost", () => {
 
   it("is no conflict after the page was closed in between", async () => {
     const context = await app.device();
-    await context.route("**/api/entries/*", async (route) => {
-      return route.request().method() === "PUT" ? loseReply(route) : route.continue();
-    });
+    await context.route(anyCall("storeEntry"), loseReply);
     await app.write("2026-02-08", "base");
     const first = await visit(context, app, "/2026-02-08");
     await first.keyboard.type(" one");

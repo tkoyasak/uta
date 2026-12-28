@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { chromium } from "playwright-core";
 import type { BrowserContext, BrowserContextOptions, Page, Route } from "playwright-core";
 import { expect } from "vite-plus/test";
+import { reading, sending } from "../support/calls";
 
 const ROOT = path.join(import.meta.dirname, "../..");
 const bin = (name: string) => path.join(ROOT, "node_modules/.bin", name);
@@ -90,14 +91,13 @@ export async function startApp() {
     const browser = await chromium.launch({ channel: "chrome", headless: true });
     const contexts: Array<BrowserContext> = [];
 
-    const api = (at: string, init: RequestInit = {}) =>
-      fetch(`${url}/api${at}`, {
-        ...init,
-        headers: { "sec-fetch-site": "same-origin", "content-type": "application/json" },
-      });
+    const call = ([at, init]: [string, RequestInit]) => fetch(url + at, init);
     const read = async (date: string) => {
-      const response = await api(`/entries/${date}`);
-      return response.json<{ date: string; body: string; version: string | null }>();
+      const response = await call(reading("fetchEntry", date));
+      const { result } = await response.json<{
+        result: { date: string; body: string; version: string | null };
+      }>();
+      return result;
     };
 
     async function device(options: BrowserContextOptions = {}) {
@@ -114,20 +114,14 @@ export async function startApp() {
     return {
       url,
       device,
-      api,
       read,
       body: async (date: string) => (await read(date)).body,
       async write(date: string, body: string) {
         const { date: day, version } = await read(date);
-        const response = await api(`/entries/${day}`, {
-          method: "PUT",
-          body: JSON.stringify({
-            body,
-            version: crypto.randomUUID(),
-            replaces: version === null ? [] : [version],
-          }),
-        });
-        expect(response.status).toBe(200);
+        const replaces = version === null ? [] : [version];
+        const save = { date: day, body, version: crypto.randomUUID(), replaces };
+        const response = await call(sending("storeEntry", save));
+        expect(await response.json()).toEqual({ result: { saved: true } });
       },
       async closeDevices() {
         await Promise.all(contexts.splice(0).map((context) => context.close()));
