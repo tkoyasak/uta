@@ -185,7 +185,7 @@ describe("a conversion that the focus leaves", () => {
   it("is over and saved, even if the browser does not say so", async () => {
     await app.write("2026-01-16", "");
     const context = await app.device();
-    // Chrome sends `compositionend` before `blur`. Safari sends none if the page moves the focus.
+    // Chrome sends `compositionend` before `blur`. WebKit sends none if the page moves the focus.
     await context.addInitScript(() => {
       const left = new AbortController();
       addEventListener("compositionend", (event) => event.stopImmediatePropagation(), {
