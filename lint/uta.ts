@@ -44,7 +44,7 @@ const noClock = defineRule({
     const report = (node: ESTree.Node, what: string) =>
       context.report({
         node,
-        message: `${what} reads the clock. Take the time as an argument, from the \`now\` that \`buildApp\` is given, so that tests can fix it.`,
+        message: `${what} reads the clock. Take the time as an argument, or call \`c.var.today()\` in a handler, so that tests can fix it.`,
       });
     return {
       NewExpression(node) {

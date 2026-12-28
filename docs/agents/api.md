@@ -9,7 +9,7 @@ about keeping those types exact. `lint/uta.ts` checks the first two; the type ch
 
 - `src/api/app.ts` holds the routes, chained on one `Hono`, so that `Api` keeps every route. A route
   added in a separate statement would be missing from the type.
-- `src/api/index.ts` only builds the app with the real clock. It is the Worker's entry and the
+- `src/api/index.ts` only puts the real clock in front of `app`. It is the Worker's entry and the
   place that `src/web/entries/api.ts` takes `Api` from.
 - `src/api/entries.ts` holds all the SQL. It knows nothing of HTTP. Select the columns that the
   answer needs, never `*`.
@@ -20,9 +20,13 @@ about keeping those types exact. `lint/uta.ts` checks the first two; the type ch
   another, names its status as a literal, such as `c.json(body, 409)`, so that `hc` gives each
   status its own type. A success is 200, never 201 or 204. Don't use `c.status()` or a
   `new Response()`. (`uta/status-in-response`)
-- **One clock.** `buildApp({ now })` is given the clock, and `index.ts` is the only place in
-  `src/api/` that reads it. A handler calls `now()`, and a function that needs the time takes it as
-  an argument, in `src/lib/` too. Tests pass their own `now`, to fix the day. (`uta/no-clock`)
+- **One clock.** The middleware `clock` is given the clock and gives the handlers `c.var.today()`.
+  `index.ts` is the only place in `src/api/` that reads the real one, and tests put their own in
+  front of `app`, to fix the day. A function that needs the time takes it as an argument, in
+  `src/lib/` too. (`uta/no-clock`) The types don't notice if `clock` is missing in front of `app`,
+  but a test of the Worker's own entry does.
+- **What handlers share comes through `c.var`.** A middleware made with `defineMiddleware` sets it,
+  and the `Hono` names its type. Don't wrap the routes in a function to pass something in.
 - **Every route is behind the middleware.** `ownPageOnly` refuses a request from another website
   with 403, and `noStore` keeps every answer out of the browser's cache ([auth.md](auth.md)).
   Register routes after `.use(noStore, ownPageOnly)`. `tests/worker/api.test.ts` calls every route in `app.routes` from elsewhere, so a

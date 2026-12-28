@@ -1,8 +1,10 @@
 import { env, exports } from "cloudflare:workers";
+import { Hono } from "hono";
 import { testClient } from "hono/testing";
 import { describe, expect, it } from "vite-plus/test";
-import { buildApp } from "../../src/api/app";
+import { app, clock } from "../../src/api/app";
 import { MAX_BODY_BYTES } from "../../src/api/entries";
+import { dateInTokyo } from "../../src/lib/date";
 
 const OWN_PAGE = { "sec-fetch-site": "same-origin" };
 
@@ -12,7 +14,7 @@ const TODAY = "2026-12-27";
 
 /** The API through its own types, so that a change to its requests or answers fails the type check. */
 const client = (now = NOW, headers: Record<string, string> = OWN_PAGE) =>
-  testClient(buildApp({ now: () => now }), env, undefined, { headers }).api;
+  testClient(new Hono().use(clock(() => now)).route("/", app), env, undefined, { headers }).api;
 
 const api = client();
 
@@ -261,6 +263,17 @@ describe("search", () => {
   });
 });
 
+describe("the Worker's own entry", () => {
+  it("knows today by the real clock", async () => {
+    const before = dateInTokyo(new Date());
+    const answer = await call("/entries/today");
+    expect(answer.status).toBe(200);
+    // The day can change between the two.
+    const { today } = await answer.json<{ today: string }>();
+    expect([before, dateInTokyo(new Date())]).toContain(today);
+  });
+});
+
 describe("requests from elsewhere", () => {
   it("are refused on every route of the API, whether it reads or writes", async () => {
     const elsewhere: Array<Record<string, string>> = [
@@ -273,7 +286,6 @@ describe("requests from elsewhere", () => {
     await save("2026-06-02", "secret", written);
     // A save that would be stored, and a search that would find it.
     const json = { body: "overwritten", version: version(), replaces: [written], text: "secret" };
-    const app = buildApp({ now: () => NOW });
     // Every route that the app has, a new one too, and the middleware's "*" paths.
     const routes = app.routes.map(({ method, path }) => ({
       method: method === "ALL" ? "GET" : method,
