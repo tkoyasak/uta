@@ -6,7 +6,7 @@
   flex-direction: column;
 }
 
-/* CodeMirror's own theme has two classes in each selector, so these need three. */
+/* Not one class: CodeMirror's own theme has two in each selector. */
 .entry-editor .cm-editor.cm-focused {
   outline: none;
 }
@@ -27,7 +27,8 @@
 }
 
 .entry-editor .cm-editor .cm-content {
-  /* CodeMirror's `align-items: flex-start` is !important, and a tap below the text must hit this. */
+  /* Not by `align-items`: CodeMirror's `flex-start` is !important. A tap below the text must hit
+     this. */
   align-self: stretch;
   min-width: 0;
   padding: 12px 16px 48px;

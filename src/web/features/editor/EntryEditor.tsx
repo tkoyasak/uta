@@ -16,12 +16,12 @@ import { formatChange, fromServer, Incoming, normalizeLineBreaks, serverChange }
 
 export interface EditorHandle {
   focus(): void;
-  /** Rejects, leaving the text as it is, if it cannot format it within 10 seconds or without changing what it says. */
   format(): Promise<void>;
 }
 
 export interface EntryEditorProps {
-  /** What the editor should show. Pass back what `onEdit` gave, or it cannot be told from old text. */
+  // Not only new text of the server: what `onEdit` gave has to come back, or it cannot be told from
+  // old text.
   body: string;
   onEdit: (body: string) => void;
   onComposing: (active: boolean) => void;
@@ -29,15 +29,16 @@ export interface EntryEditorProps {
 }
 
 const FORMAT_DEADLINE_MS = 10_000;
-/** CodeMirror itself waits this long for the last changes of a conversion. */
+// Not less: CodeMirror itself waits this long for the last changes of a conversion.
 const CONVERSION_END_MS = 60;
 
 // Not `defaultKeymap`: what it adds are keys for code, which take the browser's Back and Forward,
 // wrap a line in an HTML comment, delete, move or re-indent lines, and take over Option with arrows.
 const keys = [
-  // The default Enter indents, and deletes white space around the cursor, full-width spaces too.
+  // Not the default Enter: it indents, and deletes white space around the cursor, full-width spaces
+  // too.
   { key: "Enter", run: insertNewline, shift: insertNewline },
-  // Without the selection's own history, which takes the browser's Cmd-U.
+  // Not all of it: the selection's own history takes the browser's Cmd-U.
   ...historyKeymap.filter(({ run }) => run === undo || run === redo),
   ...standardKeymap,
 ];
@@ -129,7 +130,8 @@ export function EntryEditor(props: EntryEditorProps) {
           keymap.of(keys),
           markdownColors,
           EditorView.lineWrapping,
-          // CodeMirror scrolls the window itself and does not look at `scroll-padding`.
+          // Not left to `scroll-padding`: CodeMirror scrolls the window itself and does not look at
+          // it.
           EditorView.scrollMargins.of(({ dom }) => ({
             top:
               Number.parseFloat(
@@ -147,14 +149,15 @@ export function EntryEditor(props: EntryEditorProps) {
           EditorView.domEventHandlers({
             compositionstart: () => startConversion(),
             compositionend: () => endConversionSoon(),
-            // Safari can leave out `compositionend`.
+            // Not only `compositionend`: Safari can leave it out.
             input: (event) => {
               if (composing && !event.isComposing) {
                 endConversionSoon();
               }
             },
-            // WebKit sends none if the page moves the focus, and CodeMirror and `reload.ts` wait for it
-            // as well. If only the window has lost the focus, the conversion may go on.
+            // Not left to WebKit: it sends no `compositionend` if the page moves the focus, and
+            // CodeMirror and `reload.ts` wait for one. Not if only the window has lost the focus
+            // either: the conversion may go on.
             blur: (_, { compositionStarted, contentDOM }) => {
               if (compositionStarted && document.activeElement !== contentDOM) {
                 contentDOM.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));

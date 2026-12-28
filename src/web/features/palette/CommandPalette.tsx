@@ -33,7 +33,6 @@ export default function CommandPalette(props: {
   today: string;
   commands: Array<PaletteCommand>;
   onPick: (date: string) => void;
-  /** The palette has loaded, and shows itself from now on when `open` says so. */
   onReady: () => void;
 }) {
   const [typed, setTyped] = createSignal("");
@@ -61,7 +60,8 @@ export default function CommandPalette(props: {
   const type = (text: string, converting: boolean) => {
     setTyped(text);
     setComposing(converting);
-    // While converting, the input shows text that is not final: nothing found for an older one stays.
+    // Not searched during a conversion: the text is not final. Not left as it was either: the
+    // matches would belong to an older text.
     search.setText(converting ? "" : text);
   };
 
@@ -92,7 +92,8 @@ export default function CommandPalette(props: {
     const name = value.slice(at + 1);
     const command = props.commands.find(({ label }) => label === name);
     props.onOpenChange(false);
-    // Closing gives focus back to where it was. That must be over before the command moves it.
+    // Not after the command: closing gives the focus back, and would take it from where the command
+    // moves it.
     flush();
     if (kind === "command") {
       command?.run();
@@ -106,7 +107,7 @@ export default function CommandPalette(props: {
       <DialogBackdrop class="palette-backdrop" />
       <DialogContent
         class="palette"
-        // Without this, a touch opens the dialog with no keyboard.
+        // Not the default: after a touch, the dialog would open without a keyboard.
         initialFocus=".palette-input"
       >
         <DialogTitle class="palette-title">Search</DialogTitle>

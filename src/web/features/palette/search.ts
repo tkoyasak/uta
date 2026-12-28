@@ -3,7 +3,6 @@ import { keepAsking } from "../../entries/keep-asking";
 
 export interface Results {
   matches: FoundPage["matches"];
-  /** Whether the server has older matches than these. */
   more: boolean;
   status: "idle" | "searching" | "retrying" | "done";
 }
@@ -13,7 +12,6 @@ export const NO_SEARCH: Results = { matches: [], more: false, status: "idle" };
 // Not at each key: a search without a match reads every row, and the free plan of D1 counts them.
 const WAIT_WHILE_TYPING = 200;
 
-/** The matches of one text at a time, page by page. */
 export function createSearch(
   fetchPage: (text: string, before: string | undefined, signal: AbortSignal) => Promise<FoundPage>,
   onChange: (results: Results) => void,
@@ -43,7 +41,6 @@ export function createSearch(
   };
 
   return {
-    /** An empty text stops searching. */
     setText(next: string) {
       if (next === text) {
         return;

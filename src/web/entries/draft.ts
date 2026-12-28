@@ -1,29 +1,21 @@
 import * as v from "valibot";
 import { isEntryDate } from "../../lib/date";
 
-/** The copy of unsaved text that the device keeps for one date. */
 export interface Draft {
   body: string;
-  /** Every version that `body` is known to build on. */
   replaces: Array<string>;
-  /** The version under which exactly this body was sent, if it was. */
   sent?: string | undefined;
 }
 
 export interface Drafts {
-  /** `undefined` if there is none that this version of the app can read. */
   read(date: string): Draft | undefined;
-  /** Whether the draft is now stored. */
   write(date: string, draft: Draft): boolean;
-  /** Removes the draft of `date` only if it still holds `body`: another tab may have typed since. */
   remove(date: string, body: string): void;
-  /** The dates that have a readable draft. */
   dates(): Array<string>;
 }
 
 export type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
 
-/** An open editor holds this lock shared, and saving a leftover draft takes it exclusively. */
 export const lockName = (date: string) => `${PREFIX}${date}`;
 
 const PREFIX = "uta:draft:";
@@ -49,7 +41,7 @@ function parse(value: string): Draft | undefined {
   }
 }
 
-/** `storage` is a function because reading `window.localStorage` itself can throw. */
+// Not the storage itself: reading `window.localStorage` can throw.
 export function draftsIn(storage: () => DraftStorage): Drafts {
   const raw = (date: string) => storage().getItem(PREFIX + date);
 
@@ -67,7 +59,7 @@ export function draftsIn(storage: () => DraftStorage): Drafts {
     write(date, draft) {
       try {
         const value = raw(date);
-        // A newer version of the app may have written it, so it is not ours to overwrite.
+        // Not overwritten: a newer version of the app may have written it.
         if (value !== null && parse(value) === undefined) {
           return false;
         }
@@ -79,11 +71,12 @@ export function draftsIn(storage: () => DraftStorage): Drafts {
     },
     remove(date, body) {
       try {
+        // Not without a look: another tab may have typed since.
         if (read(date)?.body === body) {
           storage().removeItem(PREFIX + date);
         }
       } catch {
-        // The draft stays and is saved again, which changes nothing on the server.
+        // Not reported: the draft stays and is saved again, which changes nothing on the server.
       }
     },
     dates() {

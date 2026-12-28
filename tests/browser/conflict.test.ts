@@ -11,7 +11,6 @@ beforeAll(async () => {
 afterEach(() => app.closeDevices());
 afterAll(() => app.stop());
 
-/** Whether all of `part` is in the window. */
 const inSight = (part: Locator) =>
   part.evaluate((element) => {
     const { top, bottom } = element.getBoundingClientRect();
@@ -21,7 +20,6 @@ const inSight = (part: Locator) =>
 const drafts = (page: Page) =>
   page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("uta:draft:")));
 
-/** A page with a conflict on `date`: it typed " mine" after "theirs" replaced "base". */
 async function conflicted(context: BrowserContext, date: string) {
   await app.write(date, "base");
   const page = await visit(context, app, `/${date}`);
@@ -158,12 +156,12 @@ describe("a conflict", () => {
       const observer = new PerformanceObserver((list) => {
         tasks.push(...list.getEntries().map(({ duration }) => duration));
       });
-      // Tasks of 50 ms or more: a comparison of these texts takes that long at least.
+      // Not all tasks: comparing these texts takes 50 ms at least, and handling a key does not.
       observer.observe({ type: "longtask" });
       return tasks;
     });
     await page.keyboard.type("twenty more letters.");
-    // Until the comparison after the last key, so that all of them have been reported.
+    // Not at once: the browser reports a long task only after it.
     await expect.poll(() => busy.evaluate((tasks) => tasks.length)).toBeGreaterThan(0);
     expect(await busy.evaluate((tasks) => tasks.length)).toBeLessThan(10);
   });

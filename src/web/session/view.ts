@@ -3,7 +3,6 @@ import { reloadWhenOutdated } from "./reload";
 import { isStillToday, startSession } from "./session";
 import type { Session, Shown } from "./session";
 
-/** The session as signals. */
 export function createView() {
   const [shown, setShown] = createSignal<Shown>();
   const [today, setToday] = createSignal<string>();
@@ -32,13 +31,9 @@ export function createView() {
   });
 
   return {
-    /** The state of the entry once it has loaded. */
     loaded,
-    /** The entry itself once it has loaded: a new object for each date that is opened. */
     opened: createMemo(() => (loaded() === undefined ? undefined : shown()?.entry)),
-    /** The date in sight, if known. */
     date,
-    /** The newest day that the server has named. */
     today,
     loadFailed() {
       const state = shown()?.state;
@@ -52,9 +47,7 @@ export function createView() {
       const state = loaded();
       return state?.kind === "conflict" ? state : undefined;
     },
-    /** Other dates whose draft is a conflict. */
     conflicts: () => conflicts().filter((day) => day !== date()),
-    /** Goes to `target`, a date or "today". Whether that opens another entry. */
     go(target: string) {
       const known = today();
       return known !== undefined && (running.session?.go(target, known) ?? false);

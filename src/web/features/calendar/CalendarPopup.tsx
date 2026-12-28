@@ -18,15 +18,13 @@ import { keepAsking } from "../../entries/keep-asking";
 import { monthRange } from "./month";
 import "./calendar.css";
 
-/** Far enough back that the year list never stands between the owner and a day. */
+// Not the first entry: the year list must never stand between the owner and a day.
 const EARLIEST = "1900-01-01";
 
 export default function CalendarPopup(props: {
   date: string;
   today: string;
-  /** Whether to open as soon as it is there. */
   openAtOnce: boolean;
-  /** Gets the date of a day, or "today" from the button. */
   onPick: (target: string) => void;
 }) {
   const [open, setOpen] = createSignal(false);
@@ -128,8 +126,8 @@ export default function CalendarPopup(props: {
                   value={cell.date}
                   class={["calendar-day", { "has-entry": marked().has(cell.date) }]}
                   aria-description={marked().has(cell.date) ? "Has an entry" : undefined}
-                  // Choosing the open date changes no value, but should still close the popup. The
-                  // calendar must not act on it too: it would take the focus back to the day.
+                  // Not left to the calendar: choosing the open date changes no value, and it would
+                  // take the focus back to the day.
                   onClick={(event: MouseEvent) => {
                     if (cell.date === props.date) {
                       event.preventDefault();

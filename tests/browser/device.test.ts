@@ -52,7 +52,6 @@ describe("the API", () => {
   });
 });
 
-/** A device whose browser lacks `what`, or refuses it. */
 async function without(what: "storage" | "refused storage"): Promise<BrowserContext> {
   const context = await app.device();
   await context.addInitScript((missing) => {

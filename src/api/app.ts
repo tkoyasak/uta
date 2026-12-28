@@ -19,22 +19,20 @@ const SearchSchema = v.object({
   before: v.optional(EntryDateSchema),
 });
 
-/** Keeps every answer out of the browser's cache, an error too: they hold the diary. */
 const noStore = defineMiddleware(async (c, next) => {
   c.header("cache-control", "no-store");
   await next();
 });
 
-/** Refuses a request that another website made the browser send. */
 const ownPageOnly = defineMiddleware(async (c, next) => {
-  // A browser sets this header itself, so a page on another website cannot leave it out or change it.
+  // Not a token: the browser sets this header itself, and a page on another website cannot change
+  // it.
   if (c.req.header("sec-fetch-site") !== "same-origin") {
     return c.text("Only Uta's own page may use this API", 403);
   }
   await next();
 });
 
-/** Gives the handlers `c.var.today()`, the date in Tokyo at the moment of the call. */
 const clock = defineMiddleware<{ Variables: { today: () => string } }>(async (c, next) => {
   c.set("today", () => dateInTokyo(new Date()));
   await next();

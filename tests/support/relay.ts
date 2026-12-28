@@ -8,13 +8,10 @@ type Action =
   | { do: "type" | "undo" | "pause" | "leave" | "reload" | "crash" }
   | { do: "deliver" | "reply" | "drop" | "loseReply"; index: number };
 
-/** The user takes one of two devices, writes there, and puts it away once the text has arrived. */
 interface Turn {
-  /** Whether replies that waited all along arrive just after the return, or much later. */
   oldRepliesFirst: boolean;
   timersFirst: boolean;
   actions: Array<Action>;
-  /** What happens to the replies that are still on the way then. */
   replies: "arrive" | "late" | "lost";
   then: "freeze" | "end" | "stay";
 }
@@ -49,7 +46,6 @@ export const turns: fc.Arbitrary<Array<Turn>> = fc.array(
   { minLength: 2, maxLength: 8 },
 );
 
-/** Two devices used in turn have no conflict, and each shows what the other one made of the text. */
 export async function relay(script: Array<Turn>) {
   const world = createWorld();
   const devices = [world.device(), world.device()] as const;
@@ -63,7 +59,6 @@ export async function relay(script: Array<Turn>) {
     }
   }
 
-  /** The user turns to a device while the network works. Older requests are still on their way. */
   async function take(side: 0 | 1, { oldRepliesFirst, timersFirst }: Turn): Promise<Entry> {
     const oldRequests = world.requests.splice(0);
     const oldReplies = oldRepliesFirst ? [] : world.replies.splice(0);

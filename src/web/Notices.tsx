@@ -4,7 +4,6 @@ import { pathOf } from "./session/routes";
 
 const SLOW_LOAD = 1000;
 
-/** Stands where the text will be, while there is none. */
 export function Waiting(props: { failed: boolean }) {
   const [slow, setSlow] = createSignal(false);
   onSettled(() => {
@@ -18,23 +17,17 @@ export function Waiting(props: { failed: boolean }) {
   );
 }
 
-/**
- * What the writer should know, one thing at a time, in the header: there it moves no text. Each
- * message fits in two lines beside a long date on a phone that is 320px wide. The element stays, so
- * that screen readers hear what appears in it.
- */
 export function Notice(props: {
-  /** Whether the open date has a conflict. */
   conflict: boolean;
   onShowConflict: () => void;
   late: boolean;
   formatFailed: boolean;
-  /** Other dates that have a conflict, oldest first. */
   conflicts: Array<string>;
   today: string | undefined;
   onPick: (date: string) => void;
 }) {
   return (
+    // Not drawn only with a message: screen readers hear what appears in an element that is there.
     <div class="bar-notice" role="status">
       <Switch>
         <Match when={props.conflict}>

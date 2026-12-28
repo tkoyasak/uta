@@ -1,55 +1,44 @@
-/** An entry as the table holds it, or an empty one for a date never saved. */
 export interface StoredEntry {
   body: string;
-  /** `null` until the date is saved for the first time. */
   version: string | null;
 }
 
 export interface Save {
   body: string;
   version: string;
-  /** Every version that `body` is known to build on. */
+  // Not only the version last seen: when a reply is lost, a device would conflict with its own
+  // save.
   replaces: Array<string>;
 }
 
-/** The entry that refused a save. */
 export interface Refusal {
   body: string;
   version: string;
-  /** Whether the save had been stored before, and other text has replaced it since. */
   builtUpon: boolean;
 }
 
-/** Whether a save was stored, or else the entry that refused it. */
 export type SaveOutcome = { saved: true } | { saved: false; refusedBy: Refusal };
 
 export interface Match {
   date: string;
-  /** The text around the first match, on one line. */
   snippet: string;
 }
 
-/** The most matches that one answer of the search holds. */
 export const MATCHES_PER_PAGE = 50;
 
-/**
- * The longest body that is stored, in bytes of UTF-8: about 330,000 Japanese characters. D1 stores
- * at most 2 MB in a row, and the row also names up to 1,000 earlier versions.
- */
+// Not the 2 MB that D1 stores in a row: the row also names up to 1,000 earlier versions.
 export const MAX_BODY_BYTES = 1_000_000;
 
 const encoder = new TextEncoder();
 
-/** Whether `body` is at most `MAX_BODY_BYTES` long. */
 export function isWithinBodyLimit(body: string): boolean {
-  // One unit of UTF-16 takes at most 3 bytes of UTF-8, so a short body needs no encoding.
+  // Not always encoded: one unit of UTF-16 takes at most 3 bytes of UTF-8.
   return body.length * 3 <= MAX_BODY_BYTES || encoder.encode(body).length <= MAX_BODY_BYTES;
 }
 
-/** How many earlier versions a row keeps. Not a few: each pause in the typing is one. */
+// Not a few: each pause in the typing is one.
 const EARLIER_VERSIONS_KEPT = 1000;
 
-/** How many characters of a search's snippet come before the match, and how many it has in all. */
 const SNIPPET_BEFORE_MATCH = 20;
 const SNIPPET_LENGTH = 80;
 
@@ -103,7 +92,6 @@ export async function saveEntry(
   if (write.meta.changes !== 0) {
     return { saved: true };
   }
-  // Nothing changed, so a row stopped the write, and the same batch read it.
   const [row] = current.results;
   if (row === undefined) {
     throw new Error(`The save of ${date} was refused, but no row holds the date`);
@@ -123,7 +111,6 @@ export async function datesWithEntry(
   return results.map(({ date }) => date);
 }
 
-/** Matches newest first, `MATCHES_PER_PAGE` at most, all of them earlier than `before`. */
 export async function searchEntries(
   db: D1Database,
   text: string,

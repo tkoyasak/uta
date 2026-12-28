@@ -1,11 +1,6 @@
 import { retryDelay } from "../../lib/retry";
 import { REQUEST_TIMEOUT } from "./deps";
 
-/**
- * Asks until there is an answer, and gives it to `answered`. A try fails if `ask` rejects, or if it
- * gets no answer in time, as over a connection that died without closing. `failed` hears of each
- * failure. The returned function ends it: nothing is called after that.
- */
 export function keepAsking<T>(
   ask: (signal: AbortSignal) => Promise<T>,
   answered: (answer: T) => void,
@@ -19,7 +14,6 @@ export function keepAsking<T>(
     const request = new AbortController();
     current = request;
     const settle = (then: () => void) => {
-      // What comes from a try that was given up is out of date.
       if (current === request) {
         current = undefined;
         clearTimeout(timer);
@@ -32,6 +26,7 @@ export function keepAsking<T>(
         timer = setTimeout(attempt, retryDelay(++failures));
         failed();
       });
+    // Not only after a failure: a connection can die without closing.
     timer = setTimeout(fail, REQUEST_TIMEOUT);
     ask(request.signal).then((answer) => settle(() => answered(answer)), fail);
   }

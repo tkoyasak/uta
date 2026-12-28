@@ -19,7 +19,6 @@ tester.run("status-in-response", rule("status-in-response"), {
     "c.json({ saved: true }, 200);",
     "c.json(refusal, 409);",
     `c.text("Only Uta's own page may use this API", 403);`,
-    // A request's body, not an answer.
     "const body = await c.req.json();",
     "const asked = c.req.valid('json');",
     "c.header('cache-control', 'no-store');",

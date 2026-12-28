@@ -1,9 +1,7 @@
 import { addDays } from "@ui-sdk/core/date";
 import { isEntryDate } from "../../../lib/date";
 
-/** The day that `text` names, if it names one that exists and is not later than `today`. */
 export function readDate(text: string, today: string): string | undefined {
-  // A Japanese keyboard types full-width digits and slashes.
   const written = text.normalize("NFKC").trim().toLowerCase();
   if (written === "today") {
     return today;
@@ -20,7 +18,7 @@ export function readDate(text: string, today: string): string | undefined {
     return undefined;
   }
   const year = Number(today.slice(0, 4));
-  // The last 29th of February can be eight years back, as in 2104.
+  // Not 4: the last 29th of February can be eight years back, as in 2104.
   for (let back = 0; back <= 8; back += 1) {
     const date = past(isoDate(year - back, short[1], short[2]), today);
     if (date !== undefined) {

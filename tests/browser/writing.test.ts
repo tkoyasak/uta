@@ -10,7 +10,6 @@ beforeAll(async () => {
 afterEach(() => app.closeDevices());
 afterAll(() => app.stop());
 
-/** Stands in for a Japanese input method: `update` shows unconverted text, `commit` accepts. */
 async function inputMethod(context: BrowserContext, page: Page) {
   const session = await context.newCDPSession(page);
   return {
@@ -24,13 +23,11 @@ async function inputMethod(context: BrowserContext, page: Page) {
   };
 }
 
-/** Saves `body` elsewhere and lets `page` hear of it, as when it comes back to the front. */
 async function changeElsewhere(page: Page, date: string, body: string) {
   await app.write(date, body);
   await comeBack(page);
 }
 
-/** As `changeElsewhere`, but the answer to the refresh is still on its way until `arrive`. */
 async function refreshOnTheWay(context: BrowserContext, page: Page, date: string, body: string) {
   const gate = Promise.withResolvers<void>();
   await context.route(`**/api/entries/${date}`, async (route) => {
@@ -52,7 +49,6 @@ async function refreshOnTheWay(context: BrowserContext, page: Page, date: string
   };
 }
 
-/** For each press of Mod-S, whether the browser was kept from its save dialog. */
 async function saveKeys(page: Page) {
   await page.evaluate(() => {
     addEventListener("keydown", (event) => {
@@ -118,7 +114,6 @@ describe("a long entry", () => {
       app,
       "/2026-01-19",
     );
-    /** How far the cursor's line starts below the header. */
     const room = () =>
       page.evaluate(() => {
         const line = document.getSelection()!.anchorNode!.parentElement!.closest(".cm-line")!;
@@ -185,7 +180,7 @@ describe("a conversion that the focus leaves", () => {
   it("is over and saved, even if the browser does not say so", async () => {
     await app.write("2026-01-16", "");
     const context = await app.device();
-    // Chrome sends `compositionend` before `blur`. WebKit sends none if the page moves the focus.
+    // Not as Chrome does it: WebKit sends no `compositionend` if the page moves the focus.
     await context.addInitScript(() => {
       const left = new AbortController();
       addEventListener("compositionend", (event) => event.stopImmediatePropagation(), {
@@ -221,7 +216,7 @@ describe("keys that code editors use", () => {
     await app.write("2026-01-18", "　one\n- two\nthree");
     const page = await visit(await app.device(), app, "/2026-01-18");
     await page.keyboard.press("ArrowUp");
-    // Kept on the page, where a later read finds what the listener saw.
+    // Not in the test: a later read has to find what the listener saw.
     await page.evaluate(() => {
       addEventListener("keydown", (event) => {
         if (event.defaultPrevented) {

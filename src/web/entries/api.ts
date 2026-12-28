@@ -3,7 +3,8 @@ import type { InferRequestType, InferResponseType } from "hono/client";
 import type { Api } from "../../api/app";
 
 const { api } = hc<Api>("/", {
-  // Followed, a redirect to a login page on another website fails like a lost connection.
+  // Not followed: otherwise a redirect to a login page on another website fails like a lost
+  // connection.
   fetch: (url: RequestInfo | URL, init?: RequestInit) =>
     fetch(url, { ...init, redirect: "manual" }),
 });
@@ -14,22 +15,20 @@ export type FoundPage = InferResponseType<typeof api.search.$post, 200>;
 
 export type Save = InferRequestType<(typeof api.entries)[":date"]["$put"]>["json"];
 
-/** Browsers refuse a `keepalive` request with more than 64 KiB. */
+// Not more: browsers refuse a `keepalive` request with more than 64 KiB.
 const KEEPALIVE_BYTES = 60 * 1024;
 
 declare global {
-  /** The request that the script in index.html made before this code had loaded. */
   var firstEntry: { date: string; answer: Promise<LoadedEntry> } | undefined;
 }
 
-/** The early answer for `date`, only to the first call: a retry or a refresh wants a new one. */
+// Not kept after the first call: a retry or a refresh wants a new answer.
 function takeFirstEntry(date: string) {
   const first = globalThis.firstEntry;
   globalThis.firstEntry = undefined;
   return first?.date === date ? first.answer.catch(() => undefined) : undefined;
 }
 
-/** `date` may be "today": the server's clock knows which day that is. */
 export async function loadEntry(date: string, signal?: AbortSignal): Promise<LoadedEntry> {
   const early = await takeFirstEntry(date);
   if (early !== undefined) {
@@ -45,7 +44,6 @@ export async function loadEntry(date: string, signal?: AbortSignal): Promise<Loa
   return answer.json();
 }
 
-/** Resolves to `undefined` once stored, or to the server's entry that refused the save. */
 export async function saveEntry(
   date: string,
   save: Save,
@@ -66,7 +64,6 @@ export async function saveEntry(
   throw unexpected(answer);
 }
 
-/** The dates that have an entry, `from` and `to` included. */
 export async function loadDates(
   from: string,
   to: string,
@@ -79,7 +76,6 @@ export async function loadDates(
   return answer.json();
 }
 
-/** One page of matches, newest first. For the next one, pass the last match's date as `before`. */
 export async function searchEntries(
   text: string,
   before?: string,
@@ -97,10 +93,6 @@ export async function searchEntries(
 
 const only = (signal: AbortSignal | undefined) => (signal === undefined ? null : { signal });
 
-/**
- * Fired when the API does not accept what this page asks, as after a new version was deployed, or
- * when something in front of it redirects instead, as Cloudflare Access does.
- */
 export const OUTDATED = "uta:outdated";
 
 function unexpected({ status }: { status: number }) {

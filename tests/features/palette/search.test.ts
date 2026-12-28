@@ -17,7 +17,7 @@ function setup() {
   const search = createSearch(
     (text, before, signal) => {
       const { promise, resolve, reject } = Promise.withResolvers<FoundPage>();
-      // It answers even after an abort, as a server that was already answering does.
+      // Not silent after an abort: a server that was already answering is not either.
       requests.push({
         text,
         before,

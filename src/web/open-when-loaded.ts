@@ -1,20 +1,17 @@
 import { createSignal } from "solid-js";
 
-/**
- * Notes that the user asked for something that has not loaded yet. It counts until they go on to
- * something else, so that nothing opens over a writer.
- */
 export function createOpenWhenLoaded() {
   const [asked, setAsked] = createSignal(false);
 
   function ask() {
     setAsked(true);
+    // Not kept once the user goes on to something else: nothing may open over a writer.
     const forget = new AbortController();
     for (const type of ["pointerdown", "keydown"]) {
       addEventListener(
         type,
         (event) => {
-          // The key that asked repeats while it is held down.
+          // Not at a repeat: the key that asked can still be held down.
           if (!("repeat" in event && event.repeat === true)) {
             forget.abort();
             setAsked(false);
