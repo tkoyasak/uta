@@ -153,9 +153,11 @@ export function EntryEditor(props: EntryEditorProps) {
                 endConversionSoon();
               }
             },
-            blur: () => {
-              if (composing) {
-                endConversionSoon();
+            // WebKit sends none if the page moves the focus, and CodeMirror and `reload.ts` wait for it
+            // as well. If only the window has lost the focus, the conversion may go on.
+            blur: (_, { compositionStarted, contentDOM }) => {
+              if (compositionStarted && document.activeElement !== contentDOM) {
+                contentDOM.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true }));
               }
             },
             click: (event, clicked) => {
