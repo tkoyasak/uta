@@ -1,7 +1,6 @@
 # Requirements
 
 This page lists what Uta must do. The other docs name a requirement by its code, such as S2.
-[decisions.md](agents/decisions.md) says why the app is built the way it is.
 
 "Entry", "entry date" and "body" have the meanings in the
 [glossary](agents/glossary.md). Three more terms are used here:

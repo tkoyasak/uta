@@ -88,6 +88,19 @@ it, and would come into conflict with its own text.
   it. Going on without it risks an unneeded conflict, not lost text.
 - Two editors can have the same date open. The server's check keeps their saves apart.
 
+## Known limits
+
+- If the device's storage does not work, text can be lost: when the page closes before it was saved, or
+  when the user leaves a date that has a conflict. No message says so in the second case.
+- Safari may delete a draft after about a week without a visit.
+- If a leftover cannot be saved, no message says so. Only a conflict is named.
+- Browsers can cut off a save of more than 60 KiB when its page closes. The draft stays.
+- `replaces` has no bound. With one, a long time without a connection would end in text that never
+  saves. Without one, D1 refuses a save only after days of typing.
+- If a reply was lost, the tab was closed and another device went on, the page shows the older text for
+  a moment when it opens. Typing in that moment raises an unneeded conflict, and so does sending a
+  save again after more than 1,000 newer ones.
+
 ## What the property test covers
 
 `tests/entries/saving.property.test.ts` plays random steps: typing, undo, conversion, closing,

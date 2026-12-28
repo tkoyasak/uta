@@ -2,7 +2,7 @@
 
 One static page and one Worker with one D1 table. The device owns the text while the user
 edits it. The server only decides whether a save may replace what it holds. This page records
-what the code and the config files don't say. The reasons are in [decisions.md](decisions.md).
+what the code and the config files don't say.
 
 ## Layout
 
@@ -30,9 +30,8 @@ page out of these parts:
   the Worker's code ends up in the page.
 
 In `src/api/`, `app.ts` holds the routes and is the Worker's entry, and all SQL is in `entries.ts`.
-[api.md](api.md) has the rules for writing them. To change the table, add a file to `migrations/`.
-Never change one that was applied. `tests/support/world.ts` reads the first migration by its name,
-so add the new one there too.
+To change the table, add a file to `migrations/`. Never change one that was applied.
+`tests/support/world.ts` reads the first migration by its name, so add the new one there too.
 
 Class names are global. Each one starts with the name of its part, such as `calendar-day`. The
 colors are custom properties in `src/web/global.css`, for light and dark mode.
@@ -41,9 +40,11 @@ colors are custom properties in `src/web/global.css`, for light and dark mode.
 
 - Cloudflare answers everything outside `/api/` from the built files, and with `index.html` when
   there is no such file. The Worker runs only for `/api/`.
-- A missing file in `/assets/` is therefore answered with HTML and status 200, not with 404.
-  Files in `/assets/` are revalidated on every load, on purpose. Read
-  [decisions.md](decisions.md#page) before you add a cache lifetime.
+- A missing file in `/assets/` is therefore answered with HTML and status 200, not with 404. Give
+  these files no cache lifetime, although their names hold a hash: a device that asks for a file
+  which the running version lacks, as after a rollback, would keep HTML in place of its JavaScript.
+- A tab that has not reloaded since a deploy still reads the API's answers, and notices a new version
+  only on 400, 404 or 405. Add to an answer, but never take away or rename what it holds.
 - The script in `index.html` asks for the entry before the JavaScript has loaded, and `loadEntry`
   takes that answer once. If you add a Content-Security-Policy with `script-src`, it has to
   allow this script.

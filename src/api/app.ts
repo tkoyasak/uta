@@ -35,7 +35,6 @@ const ownPageOnly = defineMiddleware(async (c, next) => {
 
 /** Gives the handlers `c.var.today()`, the date in Tokyo at the moment of the call. */
 const clock = defineMiddleware<{ Variables: { today: () => string } }>(async (c, next) => {
-  // oxlint-disable-next-line uta/no-clock -- The one place that reads it.
   c.set("today", () => dateInTokyo(new Date()));
   await next();
 });
