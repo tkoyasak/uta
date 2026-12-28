@@ -19,7 +19,7 @@ roll back, copy and restore have never been run on it.
 ## Deploy
 
 Run `vpr check`, `vpr test`, `vpr test:browser` and `vpx cf deploy --dry-run`. If there is a new migration, apply
-it first, so written that the running version still works with it:
+it first. The running version must still work with it.
 
 ```sh
 vpx cf d1 migrations list <id>
