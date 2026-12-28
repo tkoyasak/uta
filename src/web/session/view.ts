@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onSettled } from "solid-js";
 import { reloadWhenOutdated } from "./reload";
-import { startSession } from "./session";
+import { isStillToday, startSession } from "./session";
 import type { Session, Shown } from "./session";
 
 /** The session as signals. */
@@ -26,7 +26,9 @@ export function createView() {
   });
   const date = createMemo(() => {
     const target = shown()?.target;
-    return loaded()?.date ?? (target === "today" ? today() : target);
+    const known = today();
+    const expected = known !== undefined && isStillToday(known) ? known : undefined;
+    return loaded()?.date ?? (target === "today" ? expected : target);
   });
 
   return {

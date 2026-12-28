@@ -30,6 +30,12 @@ const device: Deps = {
 /** Events closer than this belong to one return: a tab that is shown fires several. */
 const SAME_RETURN = 1000;
 
+/**
+ * Whether the day that the server named as today is still today, as far as the device's clock can
+ * tell. If not, only the server knows which day it is now.
+ */
+export const isStillToday = (today: string) => today === dateInTokyo(new Date());
+
 function addressed() {
   const target = dateAt(location.pathname);
   if (target === undefined) {
@@ -127,15 +133,13 @@ export function startSession(
      * day that the server has named.
      */
     go(target: string, today: string): boolean {
-      // The device's clock only decides whether to ask the server again which day it is. A date
-      // that the user named stays that date either way.
-      const stillToday = today === dateInTokyo(new Date());
-      const path = pathOf(stillToday && target === today ? "today" : target);
+      const known = isStillToday(today);
+      const path = pathOf(known && target === today ? "today" : target);
       if (path !== location.pathname) {
         history.pushState(null, "", path);
       }
       const { state } = current;
-      const date = stillToday && target === "today" ? today : target;
+      const date = known && target === "today" ? today : target;
       if (state.kind !== "loading" && state.date === date) {
         return false;
       }

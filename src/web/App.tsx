@@ -54,7 +54,7 @@ export function App() {
     loadParts();
   }
 
-  /** Goes to a date, or to "today", which is another day after midnight. */
+  /** Goes to a date, or to "today", whichever day that is by now. */
   function pick(target: string) {
     if (view.go(target)) {
       focusDate();

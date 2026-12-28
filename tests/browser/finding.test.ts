@@ -186,28 +186,35 @@ describe("the address", () => {
   }
 });
 
-/** A page past midnight. The last that the server told it is that `yesterday` is today. */
+/**
+ * A page past midnight. The last that the server told it is that `yesterday` is today. It was opened
+ * at /, or `daysBack` days before `yesterday`. An answer about today waits for `answer`.
+ */
 async function leftOpen(daysBack: number) {
   const { date: today } = await app.read("today");
   const yesterday = addDays(today, -1);
   await app.write(yesterday, "before midnight");
   const context = await app.device();
   await context.clock.install({ time: new Date(`${yesterday}T23:55:00+09:00`) });
+  const gate = Promise.withResolvers<void>();
   let midnight = false;
   await context.route("**/api/entries/*", async (route) => {
     const asked = route.request().url().split("/").at(-1)!;
-    return midnight
-      ? route.fallback()
-      : route.fulfill({
-          json: { ...(await app.read(asked === "today" ? yesterday : asked)), today: yesterday },
-        });
+    if (!midnight) {
+      const body = await app.read(asked === "today" ? yesterday : asked);
+      return route.fulfill({ json: { ...body, today: yesterday } });
+    }
+    if (asked === "today") {
+      await gate.promise;
+    }
+    return route.fallback();
   });
   const at = daysBack === 0 ? "/" : `/${addDays(yesterday, -daysBack)}`;
   const page = await visit(context, app, at);
   await page.locator(".calendar-trigger").waitFor();
   midnight = true;
   await page.clock.setSystemTime(new Date(`${today}T00:05:00+09:00`));
-  return { page, today, yesterday };
+  return { page, today, yesterday, answer: () => gate.resolve() };
 }
 
 async function choose(page: Page, wanted: string) {
@@ -234,6 +241,23 @@ describe("today's date", () => {
     expect(path(page)).toBe("/");
     expect(asked.filter((url) => url.includes("/api/entries/"))).toEqual([]);
   });
+
+  it("is in the header before the server answers", async () => {
+    const { page, today } = await ready();
+    await choose(page, addDays(today, -1));
+    await expect.poll(() => path(page)).toBe(`/${addDays(today, -1)}`);
+    await inEditor(page);
+    const gate = Promise.withResolvers<void>();
+    await page.route("**/api/entries/today", async (route) => {
+      await gate.promise;
+      await route.continue();
+    });
+    await choose(page, "go to today");
+    await expect.poll(() => page.locator(".bar-date").textContent()).toBe(formatDay(today));
+    expect(await page.locator(".cm-content").count()).toBe(0);
+    gate.resolve();
+    await inEditor(page);
+  });
 });
 
 describe("a page left open over midnight", () => {
@@ -258,20 +282,31 @@ describe("a page left open over midnight", () => {
     expect(path(page)).toBe(`/${yesterday}`);
   });
 
-  it("goes to the new day with the command", async () => {
-    const { page, today } = await leftOpen(0);
-    await choose(page, "go to today");
-    await expect.poll(() => page.title()).toContain(formatDay(today));
-    expect(path(page)).toBe("/");
-  });
-
-  it("goes to the new day with the button in the calendar", async () => {
-    const { page, today } = await leftOpen(1);
-    await page.locator(".calendar-trigger").click();
-    await page.locator(".calendar-today").click();
-    await expect.poll(() => page.title()).toContain(formatDay(today));
-    expect(path(page)).toBe("/");
-  });
+  for (const [name, daysBack, ask] of [
+    ["the command", 0, (page: Page) => choose(page, "go to today")],
+    [
+      "the button in the calendar",
+      1,
+      async (page: Page) => {
+        await page.locator(".calendar-trigger").click();
+        await page.locator(".calendar-today").click();
+      },
+    ],
+  ] as const) {
+    it(`goes to the new day with ${name}, and names no day before it is known`, async () => {
+      const { page, today, answer } = await leftOpen(daysBack);
+      await ask(page);
+      await expect.poll(() => page.title()).toBe("Uta");
+      expect(await page.locator(".bar-date").textContent()).toBe("");
+      expect(path(page)).toBe("/");
+      answer();
+      await expect.poll(() => page.locator(".bar-date").textContent()).toBe(formatDay(today));
+      expect(await page.title()).toContain(formatDay(today));
+      await inEditor(page);
+      await page.locator(".calendar-trigger").click();
+      await expect.poll(() => focused(page)).toContain("calendar-day");
+    });
+  }
 });
 
 describe("the calendar without a connection", () => {
