@@ -46,6 +46,11 @@ export default defineConfig({
         : {},
     ),
   ]),
+  build: {
+    // WebKit keeps a preload that failed, also over a reload (its bug 270357). The part would then
+    // never load again.
+    modulePreload: false,
+  },
   lint: {
     extends: [cloudflareLint],
     env: cloudflareLint.env,

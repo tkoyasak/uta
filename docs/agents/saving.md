@@ -81,6 +81,7 @@ An editor holds a shared Web Lock for its date. Leftovers take the lock exclusiv
 it is free. Without the lock, the editor would not know the version that another tab saved for
 it, and would come into conflict with its own text.
 
+- A lock that the browser refuses counts as one that is taken: the date is tried again later.
 - A closed editor keeps the lock until its last save is answered, for at most 10 seconds. That save
   outlives the tab.
 - An editor waits for the lock for at most 3 seconds, because a tab that iOS suspended can hold

@@ -134,6 +134,17 @@ describe("a search that fails", () => {
     expect(status()).toBe("done");
   });
 
+  it("tries again when no answer comes", async () => {
+    const { type, request, requests, status, dates } = setup();
+    await type("a");
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(status()).toBe("retrying");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(requests).toHaveLength(2);
+    await request().answer(["2026-01-01"]);
+    expect(dates()).toEqual(["2026-01-01"]);
+  });
+
   it("does not try again once the text has changed", async () => {
     const { type, request, requests } = setup();
     await type("a");

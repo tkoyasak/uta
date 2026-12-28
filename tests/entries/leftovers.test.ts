@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { lockName } from "../../src/web/entries/draft";
+import { watchLeftovers } from "../../src/web/entries/leftovers";
 import { EARLIER, TODAY, createWorld, openTab, pause } from "../support/world";
 import type { World } from "../support/world";
 
@@ -206,6 +207,35 @@ describe("a draft of a date that is not open", () => {
     await world.reply();
     await world.settle();
     expect(entry.state).toMatchObject({ kind: "open", date: TODAY, body: "left over" });
+  });
+
+  it("does not keep the others from being saved when the browser refuses its lock", async () => {
+    const world = createWorld();
+    const device = await leftOver(world);
+    device.drafts.write(TODAY, { body: "other", replaces: [] });
+    const { deps } = device.tab();
+    let refuses = true;
+    const reports: Array<Array<string>> = [];
+    watchLeftovers(
+      {
+        ...deps,
+        locks: {
+          request: (name, ...rest) =>
+            refuses && name === lockName(EARLIER)
+              ? Promise.reject(new Error("SecurityError"))
+              : deps.locks.request(name, ...rest),
+        },
+      },
+      (conflicts) => reports.push(conflicts),
+    )();
+    await world.settle();
+    expect(device.drafts.dates()).toEqual([EARLIER]);
+    expect(reports).toEqual([[]]);
+    refuses = false;
+    await world.wait(1000);
+    await world.settle();
+    expect(await world.body(EARLIER)).toBe("left over");
+    expect(device.drafts.dates()).toEqual([]);
   });
 
   it("is looked at again if the page asks while a pass is running", async () => {

@@ -1,4 +1,5 @@
 import { createEffect, createMemo, createSignal, For, onSettled } from "solid-js";
+import { keepAsking } from "../../entries/keep-asking";
 import { compare } from "./compare";
 import type { presentableDiff } from "../../../lib/diff";
 import "./conflict.css";
@@ -36,13 +37,13 @@ export function OwnText(props: { onKeep: () => void }) {
 /** Says what happened, and shows the server's text with what differs from the writer's marked. */
 export function OtherText(props: { own: string; other: string; onUse: () => void }) {
   const [diff, setDiff] = createSignal<{ run: typeof presentableDiff }>();
-  onSettled(() => {
-    // Without it the text is shown unmarked.
-    import("../../../lib/diff").then(
+  // Until it is there, the text is shown unmarked.
+  onSettled(() =>
+    keepAsking(
+      () => import("../../../lib/diff"),
       (loaded) => setDiff({ run: loaded.presentableDiff }),
-      () => {},
-    );
-  });
+    ),
+  );
   const parts = createMemo(() => {
     const run = diff()?.run;
     return run === undefined

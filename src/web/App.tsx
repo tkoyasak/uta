@@ -5,6 +5,7 @@ import { OtherText, OwnText } from "./features/conflict/Conflict";
 import { EntryEditor } from "./features/editor/EntryEditor";
 import type { EditorHandle } from "./features/editor/EntryEditor";
 import { createFormatting } from "./formatting";
+import { createOpenWhenLoaded } from "./open-when-loaded";
 import { Header } from "./Header";
 import { Notice, Waiting } from "./Notices";
 import { CommandPalette, loadParts } from "./parts";
@@ -27,6 +28,8 @@ const focusDate = () => document.querySelector<HTMLElement>(".bar-date button")?
 
 export function App() {
   const view = createView();
+  const palette = createOpenWhenLoaded();
+  const [paletteLoaded, setPaletteLoaded] = createSignal(false);
   const [paletteOpen, setPaletteOpen] = createSignal(false);
   const [partsWanted, setPartsWanted] = createSignal(false);
   // Set once it exists, and never drawn.
@@ -48,8 +51,7 @@ export function App() {
       handle.focus();
     }
     setPartsWanted(true);
-    // A part that fails to load is heard by the watch for a new version, which view.ts starts.
-    loadParts().catch(() => {});
+    loadParts();
   }
 
   function pick(day: string) {
@@ -61,12 +63,21 @@ export function App() {
   }
 
   const openPalette = () => {
-    if (view.today() !== undefined) {
+    if (view.today() === undefined) {
+      return;
+    }
+    if (paletteLoaded()) {
       setPaletteOpen(true);
       // Within the tap, or iOS opens the palette without a keyboard.
       flush();
+    } else {
+      palette.ask();
     }
   };
+  function paletteReady() {
+    setPaletteLoaded(true);
+    setPaletteOpen(palette.asked());
+  }
   useShortcut("mod+k", openPalette);
   useShortcut("mod+s", formatting.run);
 
@@ -95,6 +106,7 @@ export function App() {
         today={view.today()}
         withCalendar={partsWanted()}
         onPick={pick}
+        searchAsked={palette.asked() && !paletteLoaded()}
         onSearch={openPalette}
       >
         <Notice
@@ -144,6 +156,7 @@ export function App() {
               onOpenChange={(open) => setPaletteOpen(open)}
               today={view.today() ?? ""}
               commands={commands}
+              onReady={paletteReady}
               onPick={pick}
             />
           </Loading>

@@ -69,7 +69,8 @@
   cursor: pointer;
 }
 
-.bar-search:hover:not(:disabled) {
+.bar-search:hover:not(:disabled),
+.bar-search[aria-busy="true"] {
   background: var(--selected);
 }
 

@@ -33,6 +33,8 @@ export default function CommandPalette(props: {
   today: string;
   commands: Array<PaletteCommand>;
   onPick: (date: string) => void;
+  /** The palette has loaded, and shows itself from now on when `open` says so. */
+  onReady: () => void;
 }) {
   const [typed, setTyped] = createSignal("");
   const [composing, setComposing] = createSignal(false);
@@ -41,7 +43,10 @@ export default function CommandPalette(props: {
     (text, before, signal) => searchEntries(text, before, signal),
     setResults,
   );
-  onSettled(() => search.stop);
+  onSettled(() => {
+    props.onReady();
+    return search.stop;
+  });
   createEffect(
     () => props.open,
     (open) => {

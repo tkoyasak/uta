@@ -65,9 +65,9 @@ When two requirements conflict, the earlier one wins:
 - C3. If the connection drops after the body has loaded, the user keeps typing. The app
   tries again to save until the server confirms the text.
 - C4. If an open page no longer works because a new version of the app was deployed, the
-  app reloads by itself. It first stores the draft and waits for a pause in typing. It
-  does not reload if the draft could not be stored, or again if the first reload did not
-  help.
+  app reloads by itself. It also reloads if the browser can no longer load a part of the
+  page. It first stores the draft and waits for a pause in typing. It does not reload if
+  the draft could not be stored, or again if the first reload did not help.
 
 ## Saving
 

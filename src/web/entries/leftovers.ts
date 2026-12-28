@@ -52,11 +52,14 @@ export function watchLeftovers(
     const conflicts: Array<string> = [];
     let left = false;
     for (const date of deps.drafts.dates()) {
-      const outcome = await deps.locks.request(
-        lockName(date),
-        { mode: "exclusive", ifAvailable: true },
-        async (lock): Promise<Outcome> => (lock === null ? "later" : saveDraft(date)),
-      );
+      const outcome = await deps.locks
+        .request(
+          lockName(date),
+          { mode: "exclusive", ifAvailable: true },
+          async (lock): Promise<Outcome> => (lock === null ? "later" : saveDraft(date)),
+        )
+        // The browser can refuse a lock. That must not end the pass for the other dates.
+        .catch((): Outcome => "later");
       if (outcome === "conflict") {
         conflicts.push(date);
       }

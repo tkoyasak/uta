@@ -1,6 +1,20 @@
 import { lazy } from "solid-js";
+import { keepAsking } from "./entries/keep-asking";
 
-export const CalendarPopup = lazy(() => import("./features/calendar/CalendarPopup"));
-export const CommandPalette = lazy(() => import("./features/palette/CommandPalette"));
+/** Never rejects: one lost connection would otherwise leave the part dead while the page lives. */
+const untilLoaded = <T>(load: () => Promise<T>) =>
+  new Promise<T>((resolve) => {
+    keepAsking(load, resolve);
+  });
 
-export const loadParts = () => Promise.all([CalendarPopup.preload(), CommandPalette.preload()]);
+export const CalendarPopup = lazy(() =>
+  untilLoaded(() => import("./features/calendar/CalendarPopup")),
+);
+export const CommandPalette = lazy(() =>
+  untilLoaded(() => import("./features/palette/CommandPalette")),
+);
+
+export function loadParts() {
+  void CalendarPopup.preload();
+  void CommandPalette.preload();
+}

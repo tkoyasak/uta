@@ -1,5 +1,5 @@
-import { retryDelay } from "../../../lib/retry";
 import type { FoundPage } from "../../entries/api";
+import { keepAsking } from "../../entries/keep-asking";
 
 export interface Results {
   matches: FoundPage["matches"];
@@ -19,7 +19,7 @@ export function createSearch(
 ) {
   let text = "";
   let results = NO_SEARCH;
-  let request: AbortController | undefined;
+  let stopAsking: (() => void) | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   const show = (next: Results) => {
@@ -29,24 +29,16 @@ export function createSearch(
 
   const stop = () => {
     clearTimeout(timer);
-    request?.abort();
+    stopAsking?.();
   };
 
-  const ask = async (failures = 0) => {
-    request = new AbortController();
-    const { signal } = request;
-    try {
-      const page = await fetchPage(text, results.matches.at(-1)?.date, signal);
-      if (!signal.aborted) {
-        show({ matches: [...results.matches, ...page.matches], more: page.more, status: "done" });
-      }
-    } catch {
-      if (signal.aborted) {
-        return;
-      }
-      show({ ...results, status: "retrying" });
-      timer = setTimeout(() => void ask(failures + 1), retryDelay(failures + 1));
-    }
+  const ask = () => {
+    stopAsking = keepAsking(
+      (signal) => fetchPage(text, results.matches.at(-1)?.date, signal),
+      ({ matches, more }) =>
+        show({ matches: [...results.matches, ...matches], more, status: "done" }),
+      () => show({ ...results, status: "retrying" }),
+    );
   };
 
   return {
@@ -62,12 +54,12 @@ export function createSearch(
         return;
       }
       show({ ...NO_SEARCH, status: "searching" });
-      timer = setTimeout(() => void ask(), WAIT_WHILE_TYPING);
+      timer = setTimeout(ask, WAIT_WHILE_TYPING);
     },
     loadMore() {
       if (results.status === "done" && results.more) {
         show({ ...results, status: "searching" });
-        void ask();
+        ask();
       }
     },
     stop,

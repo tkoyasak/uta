@@ -5,6 +5,11 @@ const MARKER = "uta:reloaded";
 const PAUSE = 2000;
 /** The page does not reload twice within this time, whatever the server says. */
 const APART = 10 * 60_000;
+/** `keepAsking` asks for a part that failed again within this time. */
+const NEXT_TRY = 10_000;
+
+/** Whether the calendar or the palette is open. Whoever reads there does not type. */
+const reading = () => document.querySelector("[role=dialog]") !== null;
 
 /** Whether this tab has just reloaded. Without a place to remember, it says so. */
 function reloadedLately() {
@@ -34,37 +39,47 @@ async function isOutdated(): Promise<boolean | undefined> {
 }
 
 /**
- * Reloads when this page no longer works because the server has another one: a part that it loads
- * late is gone, or the API refuses what it asks. `kept` tells whether a reload would lose no text.
+ * Reloads when this page no longer works: the server has another one, so that a part that it loads
+ * late is gone or the API refuses what it asks, or the browser itself keeps a part from loading.
+ * `kept` tells whether a reload would lose no text.
  */
 export function reloadWhenOutdated(kept: () => boolean) {
   let checking = false;
   let composing = false;
   let typed = 0;
+  /** When the server last answered that this page is its current one. */
+  let answered = 0;
   const quiet = () => !composing && Date.now() - typed >= PAUSE && kept();
 
-  async function check() {
-    const outdated = quiet() ? await isOutdated() : undefined;
-    if (outdated === false) {
+  /**
+   * `stuck` if a part fails although the server can be reached and has it. The rest of the page works
+   * then, so that the reload can wait until nothing is open.
+   */
+  async function check(stuck: boolean) {
+    const outdated = quiet() && !(stuck && reading()) ? await isOutdated() : undefined;
+    if (outdated === false && !stuck) {
       // The part or the answer was missing for another reason, such as a lost connection.
+      answered = Date.now();
       checking = false;
-    } else if (outdated === true && quiet()) {
+    } else if (outdated !== undefined && quiet()) {
       sessionStorage.setItem(MARKER, `${Date.now()}`);
       location.reload();
     } else {
-      setTimeout(() => void check(), PAUSE);
+      setTimeout(() => void check(stuck), PAUSE);
     }
   }
 
-  function found() {
+  function found(stuck: boolean) {
     if (!checking && !reloadedLately()) {
       checking = true;
-      setTimeout(() => void check(), PAUSE);
+      setTimeout(() => void check(stuck), PAUSE);
     }
   }
 
-  addEventListener("vite:preloadError", found);
-  addEventListener(OUTDATED, found);
+  // Safari before the fix of WebKit bug 319492 remembers a file that once failed, and does not ask
+  // for it again while the page lives. Only a reload helps then.
+  addEventListener("vite:preloadError", () => found(Date.now() - answered < NEXT_TRY));
+  addEventListener(OUTDATED, () => found(false));
   const note = () => {
     typed = Date.now();
   };
