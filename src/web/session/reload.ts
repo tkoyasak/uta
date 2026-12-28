@@ -2,6 +2,8 @@ import { OUTDATED } from "../entries/api";
 
 const MARKER = "uta:reloaded";
 const PAUSE = 2000;
+// Not each time the server names another version: if a reload did not help, the next one would not
+// either.
 const APART = 10 * 60_000;
 const NEXT_TRY = 10_000;
 

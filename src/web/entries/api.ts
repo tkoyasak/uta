@@ -3,7 +3,8 @@ import type { InferRequestType, InferResponseType } from "hono/client";
 import type { Api } from "../../api/app";
 
 const { api } = hc<Api>("/", {
-  // Not followed: a redirect to a login page on another website fails like a lost connection.
+  // Not followed: otherwise a redirect to a login page on another website fails like a lost
+  // connection.
   fetch: (url: RequestInfo | URL, init?: RequestInit) =>
     fetch(url, { ...init, redirect: "manual" }),
 });

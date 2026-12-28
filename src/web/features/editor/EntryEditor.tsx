@@ -20,6 +20,8 @@ export interface EditorHandle {
 }
 
 export interface EntryEditorProps {
+  // Not only new text of the server: what `onEdit` gave has to come back, or it cannot be told from
+  // old text.
   body: string;
   onEdit: (body: string) => void;
   onComposing: (active: boolean) => void;
