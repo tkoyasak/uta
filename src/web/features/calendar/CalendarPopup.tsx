@@ -128,9 +128,11 @@ export default function CalendarPopup(props: {
                   value={cell.date}
                   class={["calendar-day", { "has-entry": marked().has(cell.date) }]}
                   aria-description={marked().has(cell.date) ? "Has an entry" : undefined}
-                  // Choosing the open date changes no value, but should still close the popup.
-                  onClick={() => {
+                  // Choosing the open date changes no value, but should still close the popup. The
+                  // calendar must not act on it too: it would take the focus back to the day.
+                  onClick={(event: MouseEvent) => {
                     if (cell.date === props.date) {
+                      event.preventDefault();
                       pick(cell.date);
                     }
                   }}
