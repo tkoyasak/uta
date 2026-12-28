@@ -64,6 +64,9 @@ be writing far below, so the message in the header is a button that brings the c
 The text that is not chosen is discarded, so each button sits at its own text. The buttons work only
 after 0.8 seconds, because the view can appear under a finger that is typing.
 
+The marks must not hold up the typing. They follow after 0.3 seconds without a key, and a comparison
+that takes more than 50 ms goes on roughly. Then more of the text can be marked than differs.
+
 ## Calendar
 
 - It asks for the marked days of the month in sight. If that fails, it says so and tries again while
