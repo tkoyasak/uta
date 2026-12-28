@@ -33,24 +33,16 @@ const ownPageOnly = defineMiddleware(async (c, next) => {
   await next();
 });
 
-interface Clock {
-  Variables: {
-    /** The date in Tokyo at the moment of the call. */
-    today: () => string;
-  };
-}
+/** Gives the handlers `c.var.today()`, the date in Tokyo at the moment of the call. */
+const clock = defineMiddleware<{ Variables: { today: () => string } }>(async (c, next) => {
+  // oxlint-disable-next-line uta/no-clock -- The one place that reads it.
+  c.set("today", () => dateInTokyo(new Date()));
+  await next();
+});
 
-/** Gives every handler `c.var.today()`, by the clock `now`. */
-export const clock = (now: () => Date) =>
-  defineMiddleware<Clock>(async (c, next) => {
-    c.set("today", () => dateInTokyo(now()));
-    await next();
-  });
-
-/** The API without a clock. Whoever serves it puts `clock` in front, so that tests can fix the day. */
-export const app = new Hono<{ Bindings: Env } & Clock>()
+const app = new Hono<{ Bindings: Env }>()
   .basePath("/api")
-  .use(noStore, ownPageOnly)
+  .use(noStore, ownPageOnly, clock)
   .get(
     "/entries/:date",
     vValidator("param", v.object({ date: v.union([v.literal("today"), EntryDateSchema]) })),
@@ -91,5 +83,7 @@ export const app = new Hono<{ Bindings: Env } & Clock>()
     const { text, before } = c.req.valid("json");
     return c.json(await searchEntries(c.env.DB, text, before), 200);
   });
+
+export default app;
 
 export type Api = typeof app;

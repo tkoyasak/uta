@@ -26,13 +26,13 @@ page out of these parts:
 - A feature imports from `src/web/entries/` and `src/lib/`, never from another feature. What two
   features need moves to `src/web/entries/` or `src/lib/`, or a file at the top of `src/web/` passes
   it in.
-- `src/web/entries/api.ts` takes the API's type from `src/api/index.ts`. Keep it `import type`, or
+- `src/web/entries/api.ts` takes the API's type from `src/api/app.ts`. Keep it `import type`, or
   the Worker's code ends up in the page.
 
-In `src/api/`, `app.ts` holds the routes, `index.ts` gives them the clock and is the Worker's
-entry, and all SQL is in `entries.ts`. [api.md](api.md) has the rules for writing them. To change
-the table, add a file to `migrations/`. Never change one that was applied.
-`tests/support/world.ts` reads the first migration by its name, so add the new one there too.
+In `src/api/`, `app.ts` holds the routes and is the Worker's entry, and all SQL is in `entries.ts`.
+[api.md](api.md) has the rules for writing them. To change the table, add a file to `migrations/`.
+Never change one that was applied. `tests/support/world.ts` reads the first migration by its name,
+so add the new one there too.
 
 Class names are global. Each one starts with the name of its part, such as `calendar-day`. The
 colors are custom properties in `src/web/global.css`, for light and dark mode.
