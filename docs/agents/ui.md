@@ -9,8 +9,10 @@ iPhone first.
   that the server says is later than today.
 - `/` does not redirect. The server's answer names the date, which then stays, so that a page left
   open overnight does not move to the new day.
-- Only the server says which day is today. The device's clock is used once: to decide whether
-  going to today must ask the server again.
+- Only the server says which day is today. The device's clock is used once: to decide whether the
+  day that the server named last may be over.
+- Going to today and picking a date are two requests, also for the date that was today last. Once that
+  day may be over, the first asks the server again, and the second leads to the date's own address.
 
 ## Editor
 

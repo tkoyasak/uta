@@ -122,16 +122,21 @@ export function startSession(
   return {
     /** Whether a reload now would lose no text. */
     kept: () => !droppedUnkept && current.kept(),
-    /** Goes to `date`. Whether that opens another entry. */
-    go(date: string, today: string): boolean {
-      const target = date === today ? "today" : date;
-      if (pathOf(target) !== location.pathname) {
-        history.pushState(null, "", pathOf(target));
+    /**
+     * Goes to `target`, a date or "today". Whether that opens another entry. `today` is the newest
+     * day that the server has named.
+     */
+    go(target: string, today: string): boolean {
+      // The device's clock only decides whether to ask the server again which day it is. A date
+      // that the user named stays that date either way.
+      const stillToday = today === dateInTokyo(new Date());
+      const path = pathOf(stillToday && target === today ? "today" : target);
+      if (path !== location.pathname) {
+        history.pushState(null, "", path);
       }
       const { state } = current;
-      // The device's clock only decides whether to ask the server again which day it is.
-      const newDay = target === "today" && date !== dateInTokyo(new Date());
-      if (!newDay && state.kind !== "loading" && state.date === date) {
+      const date = stillToday && target === "today" ? today : target;
+      if (state.kind !== "loading" && state.date === date) {
         return false;
       }
       move(target);

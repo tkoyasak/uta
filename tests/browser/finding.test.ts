@@ -1,6 +1,7 @@
 import { addDays } from "@ui-sdk/core/date";
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { formatDay } from "../../src/lib/date";
 import { focused, startApp, text, visit } from "./app";
 import type { App } from "./app";
 
@@ -183,6 +184,94 @@ describe("the address", () => {
       await page.goto("about:blank");
     });
   }
+});
+
+/** A page past midnight. The last that the server told it is that `yesterday` is today. */
+async function leftOpen(daysBack: number) {
+  const { date: today } = await app.read("today");
+  const yesterday = addDays(today, -1);
+  await app.write(yesterday, "before midnight");
+  const context = await app.device();
+  await context.clock.install({ time: new Date(`${yesterday}T23:55:00+09:00`) });
+  let midnight = false;
+  await context.route("**/api/entries/*", async (route) => {
+    const asked = route.request().url().split("/").at(-1)!;
+    return midnight
+      ? route.fallback()
+      : route.fulfill({
+          json: { ...(await app.read(asked === "today" ? yesterday : asked)), today: yesterday },
+        });
+  });
+  const at = daysBack === 0 ? "/" : `/${addDays(yesterday, -daysBack)}`;
+  const page = await visit(context, app, at);
+  await page.locator(".calendar-trigger").waitFor();
+  midnight = true;
+  await page.clock.setSystemTime(new Date(`${today}T00:05:00+09:00`));
+  return { page, today, yesterday };
+}
+
+async function choose(page: Page, wanted: string) {
+  await openPalette(page);
+  await page.keyboard.type(wanted);
+  await page.keyboard.press("Enter");
+}
+
+describe("today's date", () => {
+  it("leads to / and stays there when picked again", async () => {
+    const { page, today } = await ready();
+    await choose(page, addDays(today, -1));
+    await expect.poll(() => path(page)).toBe(`/${addDays(today, -1)}`);
+    await inEditor(page);
+    await choose(page, today);
+    await expect.poll(() => path(page)).toBe("/");
+    await inEditor(page);
+    const asked: Array<string> = [];
+    page.on("request", (request) => asked.push(request.url()));
+    await choose(page, today);
+    await inEditor(page);
+    await choose(page, "go to today");
+    await inEditor(page);
+    expect(path(page)).toBe("/");
+    expect(asked.filter((url) => url.includes("/api/entries/"))).toEqual([]);
+  });
+});
+
+describe("a page left open over midnight", () => {
+  it("stays on its day when that date is picked", async () => {
+    const { page, yesterday } = await leftOpen(0);
+    await choose(page, yesterday);
+    await expect.poll(() => path(page)).toBe(`/${yesterday}`);
+    await inEditor(page);
+    expect(await page.title()).toContain(formatDay(yesterday));
+    expect(await text(page)).toBe("before midnight");
+  });
+
+  it("goes to the day before when that day is picked in the calendar", async () => {
+    const { page, yesterday } = await leftOpen(1);
+    await page.locator(".calendar-trigger").click();
+    if (yesterday.endsWith("-01")) {
+      await page.getByRole("button", { name: "Next month" }).click();
+    }
+    await page.locator(`.calendar-day[data-value="${yesterday}"]`).click();
+    await expect.poll(() => text(page)).toBe("before midnight");
+    expect(await page.title()).toContain(formatDay(yesterday));
+    expect(path(page)).toBe(`/${yesterday}`);
+  });
+
+  it("goes to the new day with the command", async () => {
+    const { page, today } = await leftOpen(0);
+    await choose(page, "go to today");
+    await expect.poll(() => page.title()).toContain(formatDay(today));
+    expect(path(page)).toBe("/");
+  });
+
+  it("goes to the new day with the button in the calendar", async () => {
+    const { page, today } = await leftOpen(1);
+    await page.locator(".calendar-trigger").click();
+    await page.locator(".calendar-today").click();
+    await expect.poll(() => page.title()).toContain(formatDay(today));
+    expect(path(page)).toBe("/");
+  });
 });
 
 describe("the calendar without a connection", () => {

@@ -54,8 +54,9 @@ export function App() {
     loadParts();
   }
 
-  function pick(day: string) {
-    if (view.go(day)) {
+  /** Goes to a date, or to "today", which is another day after midnight. */
+  function pick(target: string) {
+    if (view.go(target)) {
       focusDate();
     } else {
       page.editor?.focus();
@@ -88,7 +89,7 @@ export function App() {
   }
 
   const commands = [
-    { label: "Go to today", run: () => pick(view.today() ?? "") },
+    { label: "Go to today", run: () => pick("today") },
     {
       label: "Format entry",
       shortcut: "mod+s",

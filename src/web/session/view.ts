@@ -52,10 +52,10 @@ export function createView() {
     },
     /** Other dates whose draft is a conflict. */
     conflicts: () => conflicts().filter((day) => day !== date()),
-    /** Goes to `day`. Whether that opens another entry. */
-    go(day: string) {
+    /** Goes to `target`, a date or "today". Whether that opens another entry. */
+    go(target: string) {
       const known = today();
-      return known !== undefined && (running.session?.go(day, known) ?? false);
+      return known !== undefined && (running.session?.go(target, known) ?? false);
     },
   };
 }
