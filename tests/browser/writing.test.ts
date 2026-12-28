@@ -181,6 +181,41 @@ describe("text from the server", () => {
   });
 });
 
+describe("a conversion that the focus leaves", () => {
+  it("is over and saved, even if the browser does not say so", async () => {
+    await app.write("2026-01-16", "");
+    const context = await app.device();
+    // Chrome sends `compositionend` before `blur`. Safari sends none if the page moves the focus.
+    await context.addInitScript(() => {
+      const left = new AbortController();
+      addEventListener("compositionend", (event) => event.stopImmediatePropagation(), {
+        capture: true,
+        signal: left.signal,
+      });
+      addEventListener("blur", () => left.abort(), true);
+    });
+    const page = await visit(context, app, "/2026-01-16");
+    await (await inputMethod(context, page)).update("にほん");
+    await page.locator(".bar-search").click();
+    await expect.poll(() => focused(page)).toContain("palette-input");
+    await expect.poll(() => app.body("2026-01-16")).toBe("にほん");
+  });
+
+  it("goes on if only the window has lost the focus", async () => {
+    await app.write("2026-01-17", "");
+    const context = await app.device();
+    await context.clock.install();
+    const page = await visit(context, app, "/2026-01-17");
+    const japanese = await inputMethod(context, page);
+    await japanese.update("にほん");
+    await page.locator(".cm-content").dispatchEvent("blur");
+    await page.clock.runFor(5000);
+    expect(await app.body("2026-01-17")).toBe("");
+    await japanese.commit("日本");
+    await expect.poll(() => app.body("2026-01-17")).toBe("日本");
+  });
+});
+
 describe("keys that code editors use", () => {
   it("leave the text as it is, and stay with the browser", async () => {
     await app.write("2026-01-18", "　one\n- two\nthree");

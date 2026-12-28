@@ -31,7 +31,8 @@ iPhone first.
 - What the editor gives to `onEdit` comes back through the `body` prop. `Incoming` in `sync.ts`
   tells such an echo that comes back late from new text of the server.
 - Safari can leave out `compositionend`. The editor and `reload.ts` therefore also end a
-  conversion on an `input` event that is not part of one.
+  conversion on an `input` event that is not part of one. Safari also leaves it out if the page moves
+  the focus during a conversion. The editor then sends the event itself.
 
 ## Formatting
 
