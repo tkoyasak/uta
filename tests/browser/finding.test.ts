@@ -103,6 +103,17 @@ describe("by keyboard alone", () => {
   });
 });
 
+describe("a click on the open day in the calendar", () => {
+  it("closes the calendar and returns to the editor", async () => {
+    const { page } = await ready();
+    await page.locator(".calendar-trigger").click();
+    await page.locator(".calendar-day[data-selected]").click();
+    await page.locator(".calendar-popup").waitFor({ state: "detached" });
+    expect(await focused(page)).toContain("cm-content");
+    expect(path(page)).toBe("/");
+  });
+});
+
 /** A page at today, and a date whose entry does not arrive until `arrive`. */
 async function slowDate(date: string) {
   await app.write(date, "slow");
