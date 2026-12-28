@@ -75,6 +75,8 @@ after 0.8 seconds, because the view can appear under a finger that is typing.
 
 - Mod-K or the button in the header opens it. One field finds commands, a date and entries, listed
   in this order.
+- Asked for before it has loaded, it opens once it is there, like the calendar, unless the user has
+  gone on to something else.
 - A typed date without a year is the latest such day that is not after today. Full-width digits
   and slashes from a Japanese keyboard count too.
 - A search waits for 0.2 seconds without typing and for the end of a conversion. Keep both waits:
@@ -116,6 +118,11 @@ API answers with 400, 404 or 405. `src/web/session/reload.ts` then reloads the p
   without a connection, and a reload would then leave the browser's error page.
 - not twice within 10 minutes. The time of the last reload is in `sessionStorage`. If the page cannot
   read that, it never reloads by itself.
+
+A part that failed to load is asked for again by itself. Safari before the fix of
+[WebKit bug 319492](https://bugs.webkit.org/show_bug.cgi?id=319492) does not ask the server a second
+time, whatever the page does. If a part fails again within 10 seconds after `/` has named the same
+script, the page therefore reloads too, under the same conditions.
 
 An ended session of Cloudflare Access takes the same way: Access answers the API with a redirect, the
 page reloads, and the browser shows the login. The draft is saved after it.

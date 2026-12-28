@@ -170,6 +170,32 @@ describe("a part that is missing because the connection is gone", () => {
   });
 });
 
+describe("a part that the browser does not ask for again once it failed", () => {
+  it("comes with one reload, as soon as the server can be reached", async () => {
+    await app.write("2026-06-04", "before");
+    const context = await app.device();
+    await context.clock.install();
+    let loads = { count: 0 };
+    // As in Safari before the fix of WebKit bug 319492: only a new page gets the file.
+    await context.route("**/assets/CalendarPopup-*.js", (route) =>
+      loads.count === 0 ? route.abort() : route.fallback(),
+    );
+    const page = await visit(context, app, "/2026-06-04");
+    loads = countLoads(page);
+    await page.keyboard.type(" typed");
+    await expect
+      .poll(async () => {
+        await runFor(page, 1);
+        return loads.count;
+      })
+      .toBe(1);
+    await page.locator(".calendar-trigger").waitFor();
+    expect(await text(page)).toBe("before typed");
+    await runFor(page, 20);
+    expect(loads.count).toBe(1);
+  });
+});
+
 describe("a session of Cloudflare Access that ends while the page is open", () => {
   it("reloads the page, which then logs in, and does so again a month later", async () => {
     await app.write("2026-06-03", "before");

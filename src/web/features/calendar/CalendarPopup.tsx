@@ -13,8 +13,8 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { createEffect, createSignal, flush, onSettled } from "solid-js";
 import { formatDay } from "../../../lib/date";
-import { retryDelay } from "../../../lib/retry";
 import { loadDates } from "../../entries/api";
+import { keepAsking } from "../../entries/keep-asking";
 import { monthRange } from "./month";
 import "./calendar.css";
 
@@ -42,30 +42,18 @@ export default function CalendarPopup(props: {
       if (shown === undefined) {
         return undefined;
       }
-      const request = new AbortController();
       const { from, to } = monthRange(shown);
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const ask = (failures: number) =>
-        loadDates(from, to, request.signal).then(
-          (dates) => {
-            if (!request.signal.aborted) {
-              setMarked(new Set(dates));
-              setFailed(false);
-            }
-          },
-          () => {
-            if (!request.signal.aborted) {
-              setMarked(new Set<string>());
-              setFailed(true);
-              timer = setTimeout(() => void ask(failures + 1), retryDelay(failures + 1));
-            }
-          },
-        );
-      void ask(0);
-      return () => {
-        clearTimeout(timer);
-        request.abort();
-      };
+      return keepAsking(
+        (signal) => loadDates(from, to, signal),
+        (dates) => {
+          setMarked(new Set(dates));
+          setFailed(false);
+        },
+        () => {
+          setMarked(new Set<string>());
+          setFailed(true);
+        },
+      );
     },
   );
 

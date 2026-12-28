@@ -1,7 +1,8 @@
 import { useShortcutHint } from "@ui-sdk/solid/shortcuts";
-import { createSignal, Errored, Loading, Show } from "solid-js";
+import { Errored, Loading, Show } from "solid-js";
 import type { Element } from "solid-js";
 import { formatDay } from "../lib/date";
+import { createAsked } from "./asked";
 import { CalendarPopup } from "./parts";
 import "./header.css";
 
@@ -25,27 +26,13 @@ export function Header(props: {
   today: string | undefined;
   withCalendar: boolean;
   onPick: (date: string) => void;
+  /** Whether the search was asked for and has not loaded yet. */
+  searchAsked: boolean;
   onSearch: () => void;
   children?: Element;
 }) {
   const searchKeys = useShortcutHint("mod+k");
-  const [calendarAsked, setCalendarAsked] = createSignal(false);
-
-  /** Has the calendar open once it is there, unless the user has gone on to something else. */
-  function askForCalendar() {
-    setCalendarAsked(true);
-    const forget = new AbortController();
-    for (const type of ["pointerdown", "keydown"]) {
-      addEventListener(
-        type,
-        () => {
-          forget.abort();
-          setCalendarAsked(false);
-        },
-        { capture: true, signal: forget.signal },
-      );
-    }
-  }
+  const calendar = createAsked();
 
   return (
     <header class="bar">
@@ -53,9 +40,9 @@ export function Header(props: {
         <Show when={props.date}>
           {(day) => {
             const standIn = () => (
-              <DateButton date={day()} asked={calendarAsked()} onAsk={askForCalendar} />
+              <DateButton date={day()} asked={calendar.asked()} onAsk={calendar.ask} />
             );
-            // Not a button: a calendar that failed to load never comes.
+            // Not a button: a calendar that broke while it was drawn never comes.
             const label = <span class="bar-label">{formatDay(day())}</span>;
             return (
               <Show when={props.withCalendar} fallback={standIn()}>
@@ -64,7 +51,7 @@ export function Header(props: {
                     <CalendarPopup
                       date={day()}
                       today={props.today ?? day()}
-                      openAtOnce={calendarAsked()}
+                      openAtOnce={calendar.asked()}
                       onPick={props.onPick}
                     />
                   </Loading>
@@ -80,6 +67,7 @@ export function Header(props: {
         class="bar-search"
         aria-label="Search"
         aria-keyshortcuts={searchKeys.ariaKeyshortcuts()}
+        aria-busy={props.searchAsked ? "true" : "false"}
         title={`Search (${searchKeys.text()})`}
         disabled={props.today === undefined}
         onClick={() => props.onSearch()}

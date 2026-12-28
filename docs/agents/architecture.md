@@ -14,7 +14,8 @@ page out of these parts:
   the drafts of other dates (`leftovers.ts`), what counts as saved (`saved.ts`) and the requests
   (`api.ts`). It knows neither Solid nor CodeMirror. `entry.ts` and `leftovers.ts` get the network,
   the storage, the locks and the time as arguments (`deps.ts`), so that tests can lose replies and
-  end tabs.
+  end tabs. `keep-asking.ts` is the one way to wait for anything else: a file, the marked days or a
+  search.
 - `src/web/session/` follows the address and the life of the page: which entry is open, when it
   saves and refreshes, and when the page reloads. `view.ts` gives this to Solid as signals.
 - `src/web/features/{editor,conflict,calendar,palette}/` hold one feature each.
@@ -47,6 +48,11 @@ colors are custom properties in `src/web/global.css`, for light and dark mode.
   takes that answer once. If you add a Content-Security-Policy with `script-src`, it has to
   allow this script.
 - The calendar and the palette load after the editor. The formatter loads on its first use.
+- What the page asks for besides the entries goes through `keepAsking`, which tries again after a
+  failure and after 10 seconds without an answer. Don't write another retry. Add what is new to the
+  list in `tests/browser/waiting.test.ts`, which lets each request fail. Only the formatter is not
+  asked for again by itself, but by the user.
+- Module preloading is off in `vite.config.ts`, because WebKit remembers a preload that failed.
 
 ## Local development
 

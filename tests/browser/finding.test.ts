@@ -202,16 +202,23 @@ describe("the calendar without a connection", () => {
   });
 });
 
-/** A page whose calendar does not arrive until `arrive`. */
-async function calendarOnTheWay(context: BrowserContext, at: string) {
-  const calendar = Promise.withResolvers<void>();
-  await context.route("**/assets/CalendarPopup-*.js", async (route) => {
-    await calendar.promise;
+/** A page that has everything but `part`, which does not arrive until `arrive`. */
+async function onTheWay(
+  part: "CalendarPopup" | "CommandPalette",
+  context: BrowserContext,
+  at: string,
+) {
+  const gate = Promise.withResolvers<void>();
+  await context.route(`**/assets/${part}-*.js`, async (route) => {
+    await gate.promise;
     await route.continue();
   });
   const page = await visit(context, app, at);
-  return { page, arrive: calendar.resolve };
+  return { page, arrive: gate.resolve };
 }
+
+const calendarOnTheWay = (context: BrowserContext, at: string) =>
+  onTheWay("CalendarPopup", context, at);
 
 describe("before the calendar has loaded", () => {
   it("opens it once it is there, if the date was tapped", async () => {
@@ -245,5 +252,32 @@ describe("before the calendar has loaded", () => {
     await button.waitFor();
     expect(await button.textContent()).toBe(shown);
     expect(await button.boundingBox()).toEqual(place);
+  });
+});
+
+describe("before the palette has loaded", () => {
+  it("opens it once it is there, if it was asked for", async () => {
+    const { page, arrive } = await onTheWay("CommandPalette", await app.device(), "/2026-01-31");
+    const button = page.locator(".bar-search");
+    await button.click();
+    await expect.poll(() => button.getAttribute("aria-busy")).toBe("true");
+    arrive();
+    await expect.poll(() => focused(page)).toContain("palette-input");
+    expect(await button.getAttribute("aria-busy")).toBe("false");
+  });
+
+  it("does not open it over a writer who went on typing", async () => {
+    const { page, arrive } = await onTheWay("CommandPalette", await app.device(), "/2026-02-01");
+    await page.locator(".calendar-trigger").waitFor();
+    await page.keyboard.press("ControlOrMeta+k");
+    await page.keyboard.type("on");
+    const loaded = page.waitForResponse("**/assets/CommandPalette-*.js");
+    arrive();
+    await (await loaded).finished();
+    await page.waitForTimeout(500);
+    await page.keyboard.type(" and on");
+    expect(await page.getByRole("dialog").count()).toBe(0);
+    expect(await text(page)).toBe("on and on");
+    await openPalette(page);
   });
 });
