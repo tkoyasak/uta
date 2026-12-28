@@ -1,5 +1,6 @@
 import type { BrowserContext, Locator, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { digits } from "../support/digits";
 import { comeBack, loseReply, notice, startApp, text, visit } from "./app";
 import type { App } from "./app";
 
@@ -138,7 +139,33 @@ describe("a conflict", () => {
     const page = await visit(context, app, "/2026-02-05");
     await app.write("2026-02-05", "one 2 three\n");
     await page.keyboard.type("four");
-    await expect.poll(() => page.locator(".conflict-differs").allTextContents()).toEqual(["2", ""]);
+    const marks = () => page.locator(".conflict-differs").allTextContents();
+    await expect.poll(marks).toEqual(["2", ""]);
+    for (const _ of "four") {
+      await page.keyboard.press("Backspace");
+    }
+    await expect.poll(marks).toEqual(["2"]);
+  });
+
+  it("does not compare two long texts again for each key", async () => {
+    await app.write("2026-02-12", digits(1, 10_000));
+    const page = await visit(await app.device(), app, "/2026-02-12");
+    await app.write("2026-02-12", digits(2, 10_000));
+    await page.keyboard.type("mine");
+    await page.locator(".conflict-differs").first().waitFor();
+    const busy = await page.evaluateHandle(() => {
+      const tasks: Array<number> = [];
+      const observer = new PerformanceObserver((list) => {
+        tasks.push(...list.getEntries().map(({ duration }) => duration));
+      });
+      // Tasks of 50 ms or more: a comparison of these texts takes that long at least.
+      observer.observe({ type: "longtask" });
+      return tasks;
+    });
+    await page.keyboard.type("twenty more letters.");
+    // Until the comparison after the last key, so that all of them have been reported.
+    await expect.poll(() => busy.evaluate((tasks) => tasks.length)).toBeGreaterThan(0);
+    expect(await busy.evaluate((tasks) => tasks.length)).toBeLessThan(10);
   });
 
   it("is found again by a page that opens the date later", async () => {

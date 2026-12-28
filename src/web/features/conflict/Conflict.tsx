@@ -1,10 +1,12 @@
-import { createEffect, createMemo, createSignal, For, onSettled } from "solid-js";
+import { createEffect, createMemo, createSignal, For, onSettled, untrack } from "solid-js";
 import { keepAsking } from "../../entries/keep-asking";
 import { compare } from "./compare";
 import type { presentableDiff } from "../../../lib/diff";
 import "./conflict.css";
 
 const ARM_AFTER = 800;
+/** The marks wait for a pause this long in the typing. */
+const PAUSE = 300;
 
 /** A side's heading and the button that keeps it. */
 function Side(props: { id: string; title: string; choose: string; onChoose: () => void }) {
@@ -44,11 +46,19 @@ export function OtherText(props: { own: string; other: string; onUse: () => void
       (loaded) => setDiff({ run: loaded.presentableDiff }),
     ),
   );
+  // Each key makes a new state of the entry, so `props.other` tells of a change when there is none.
+  const other = createMemo(() => props.other);
+  const [own, setOwn] = createSignal(untrack(() => props.own));
+  createEffect(
+    () => props.own,
+    (typed) => {
+      const timer = setTimeout(() => setOwn(typed), PAUSE);
+      return () => clearTimeout(timer);
+    },
+  );
   const parts = createMemo(() => {
     const run = diff()?.run;
-    return run === undefined
-      ? [{ text: props.other, differs: false }]
-      : compare(run, props.own, props.other);
+    return run === undefined ? [{ text: other(), differs: false }] : compare(run, own(), other());
   });
 
   // Once: the marks change as the writer types, and the box must not move under a reader.
