@@ -26,7 +26,8 @@ export default function CalendarPopup(props: {
   today: string;
   /** Whether to open as soon as it is there. */
   openAtOnce: boolean;
-  onPick: (date: string) => void;
+  /** Gets the date of a day, or "today" from the button. */
+  onPick: (target: string) => void;
 }) {
   const [open, setOpen] = createSignal(false);
   const [month, setMonth] = createSignal("");
@@ -71,13 +72,13 @@ export default function CalendarPopup(props: {
     }
   });
 
-  const pick = (date: string) => {
+  const pick = (target: string) => {
     // Not left to the popover: it gives focus back a moment after closing, over what `onPick` focused.
     setPicked(true);
     setOpen(false);
     flush();
     trigger?.focus();
-    props.onPick(date);
+    props.onPick(target);
   };
 
   return (
@@ -144,7 +145,7 @@ export default function CalendarPopup(props: {
             </CalendarWeeks>
           </CalendarGrid>
         </Calendar>
-        <button type="button" class="calendar-today" onClick={() => pick(props.today)}>
+        <button type="button" class="calendar-today" onClick={() => pick("today")}>
           Today
         </button>
         <div class="calendar-status" role="status">

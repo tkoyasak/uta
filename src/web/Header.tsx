@@ -25,7 +25,8 @@ export function Header(props: {
   date: string | undefined;
   today: string | undefined;
   withCalendar: boolean;
-  onPick: (date: string) => void;
+  /** Gets a date, or "today". */
+  onPick: (target: string) => void;
   /** Whether the search was asked for and has not loaded yet. */
   searchAsked: boolean;
   onSearch: () => void;

@@ -1,6 +1,6 @@
 import { createMemo, createSignal, onSettled } from "solid-js";
 import { reloadWhenOutdated } from "./reload";
-import { startSession } from "./session";
+import { isStillToday, startSession } from "./session";
 import type { Session, Shown } from "./session";
 
 /** The session as signals. */
@@ -26,7 +26,9 @@ export function createView() {
   });
   const date = createMemo(() => {
     const target = shown()?.target;
-    return loaded()?.date ?? (target === "today" ? today() : target);
+    const known = today();
+    const expected = known !== undefined && isStillToday(known) ? known : undefined;
+    return loaded()?.date ?? (target === "today" ? expected : target);
   });
 
   return {
@@ -52,10 +54,10 @@ export function createView() {
     },
     /** Other dates whose draft is a conflict. */
     conflicts: () => conflicts().filter((day) => day !== date()),
-    /** Goes to `day`. Whether that opens another entry. */
-    go(day: string) {
+    /** Goes to `target`, a date or "today". Whether that opens another entry. */
+    go(target: string) {
       const known = today();
-      return known !== undefined && (running.session?.go(day, known) ?? false);
+      return known !== undefined && (running.session?.go(target, known) ?? false);
     },
   };
 }

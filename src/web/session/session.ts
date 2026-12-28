@@ -30,6 +30,12 @@ const device: Deps = {
 /** Events closer than this belong to one return: a tab that is shown fires several. */
 const SAME_RETURN = 1000;
 
+/**
+ * Whether the day that the server named as today is still today, as far as the device's clock can
+ * tell. If not, only the server knows which day it is now.
+ */
+export const isStillToday = (today: string) => today === dateInTokyo(new Date());
+
 function addressed() {
   const target = dateAt(location.pathname);
   if (target === undefined) {
@@ -122,16 +128,19 @@ export function startSession(
   return {
     /** Whether a reload now would lose no text. */
     kept: () => !droppedUnkept && current.kept(),
-    /** Goes to `date`. Whether that opens another entry. */
-    go(date: string, today: string): boolean {
-      const target = date === today ? "today" : date;
-      if (pathOf(target) !== location.pathname) {
-        history.pushState(null, "", pathOf(target));
+    /**
+     * Goes to `target`, a date or "today". Whether that opens another entry. `today` is the newest
+     * day that the server has named.
+     */
+    go(target: string, today: string): boolean {
+      const known = isStillToday(today);
+      const path = pathOf(known && target === today ? "today" : target);
+      if (path !== location.pathname) {
+        history.pushState(null, "", path);
       }
       const { state } = current;
-      // The device's clock only decides whether to ask the server again which day it is.
-      const newDay = target === "today" && date !== dateInTokyo(new Date());
-      if (!newDay && state.kind !== "loading" && state.date === date) {
+      const date = known && target === "today" ? today : target;
+      if (state.kind !== "loading" && state.date === date) {
         return false;
       }
       move(target);
