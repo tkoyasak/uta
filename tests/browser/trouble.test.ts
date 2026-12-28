@@ -1,4 +1,4 @@
-import type { BrowserContext } from "playwright-core";
+import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { comeBack, leaveDraft, notice, startApp, text, visit } from "./app";
 import type { App } from "./app";
@@ -143,7 +143,7 @@ describe("a lost connection", () => {
     await page.clock.runFor(20_000);
     expect(await notice(page).textContent()).toBe("");
     await page.clock.runFor(15_000);
-    await expect.poll(() => notice(page).textContent()).toBe("Not saved yet. Trying again…");
+    await expect.poll(() => notice(page).textContent()).toBe("Not saved. Retrying…");
     expect(await line.boundingBox()).toEqual(place);
     await page.keyboard.type(" and more");
 
@@ -192,4 +192,59 @@ describe("formatting that fails", () => {
     await page.clock.runFor(7000);
     await expect.poll(() => notice(page).textContent()).toBe("");
   });
+});
+
+/** Leaves a draft on each of `dates` that conflicts with the server. */
+async function leaveConflicts(context: BrowserContext, dates: Array<string>) {
+  for (const date of dates) {
+    await app.write(date, "old");
+    await leaveDraft(context, app, date, " mine");
+    await app.write(date, "theirs");
+  }
+}
+
+/** Opens a long date, which leaves little room beside it. */
+const openLongDate = (context: BrowserContext) => visit(context, app, "/2025-09-24");
+
+/** How each message comes up. */
+const messages: Record<string, (context: BrowserContext) => Promise<Page>> = {
+  async "Not saved: conflict"(context) {
+    const page = await openLongDate(context);
+    await app.write("2025-09-24", "theirs");
+    await page.keyboard.type("mine");
+    return page;
+  },
+  async "Not saved. Retrying…"(context) {
+    await context.clock.install();
+    const page = await openLongDate(context);
+    await context.route(ENTRIES, (route) => route.abort());
+    await page.keyboard.type("mine");
+    await page.clock.runFor(35_000);
+    return page;
+  },
+  async "Conflict on Sep 17, 2025"(context) {
+    await leaveConflicts(context, ["2025-09-17"]);
+    return openLongDate(context);
+  },
+  async "2 conflicts"(context) {
+    await leaveConflicts(context, ["2025-09-10", "2025-09-17"]);
+    return openLongDate(context);
+  },
+};
+
+describe("a message in the header of a small phone", () => {
+  for (const [message, bringUp] of Object.entries(messages)) {
+    it(`fits: ${message}`, async () => {
+      const page = await bringUp(await app.device({ viewport: { width: 320, height: 600 } }));
+      await expect.poll(() => notice(page).textContent()).toBe(message);
+      const box = (part: string) => page.locator(part).first().boundingBox();
+      const search = await box(".bar-search");
+      expect((await box(".bar-notice span"))!.height).toBeLessThanOrEqual(search!.height);
+
+      // Safari can enlarge the page. Then a message can take more lines, and still moves nothing.
+      await page.setViewportSize({ width: 280, height: 600 });
+      await expect.poll(async () => (await box(".bar"))?.width).toBe(280);
+      expect((await box(".bar-search"))?.y).toBe(search?.y);
+    });
+  }
 });
