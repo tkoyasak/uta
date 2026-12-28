@@ -1,20 +1,18 @@
 import { env, exports } from "cloudflare:workers";
 import { testClient } from "hono/testing";
-import { describe, expect, it } from "vite-plus/test";
-import { buildApp } from "../../src/api/app";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import app from "../../src/api/app";
 import { MAX_BODY_BYTES } from "../../src/api/entries";
 
 const OWN_PAGE = { "sec-fetch-site": "same-origin" };
 
-/** The tests' time, unless one passes its own: 12:00 on 2026-12-27 in Tokyo. */
-const NOW = new Date("2026-12-27T03:00:00Z");
 const TODAY = "2026-12-27";
 
-/** The API through its own types, so that a change to its requests or answers fails the type check. */
-const client = (now = NOW, headers: Record<string, string> = OWN_PAGE) =>
-  testClient(buildApp({ now: () => now }), env, undefined, { headers }).api;
+// 12:00 on that day in Tokyo.
+beforeEach(() => void vi.setSystemTime("2026-12-27T03:00:00Z"));
 
-const api = client();
+/** The API through its own types, so that a change to its requests or answers fails the type check. */
+const { api } = testClient(app, env, undefined, { headers: OWN_PAGE });
 
 /** A request that the types would not allow, through the Worker's own entry. */
 function call(
@@ -34,8 +32,8 @@ function call(
 
 const version = () => crypto.randomUUID();
 
-const save = (date: string, body: string, as: string, replaces: Array<string> = [], to = api) =>
-  to.entries[":date"].$put({ param: { date }, json: { body, version: as, replaces } });
+const save = (date: string, body: string, as: string, replaces: Array<string> = []) =>
+  api.entries[":date"].$put({ param: { date }, json: { body, version: as, replaces } });
 
 /** Fails the test unless the answer is a 200, whose body the types then know. */
 function succeeded(status: number): asserts status is 200 {
@@ -152,11 +150,11 @@ describe("saving", () => {
 
   it("accepts today and refuses tomorrow, with today as in Tokyo", async () => {
     // 23:59:59 on 2026-12-27 in Tokyo, and the next second.
-    const late = client(new Date("2026-12-27T14:59:59Z"));
-    const midnight = client(new Date("2026-12-27T15:00:00Z"));
-    expect((await save(TODAY, "today", version(), [], late)).status).toBe(200);
-    expect((await save("2026-12-28", "x", version(), [], late)).status).toBe(422);
-    expect((await save("2026-12-28", "x", version(), [], midnight)).status).toBe(200);
+    vi.setSystemTime("2026-12-27T14:59:59Z");
+    expect((await save(TODAY, "today", version())).status).toBe(200);
+    expect((await save("2026-12-28", "x", version())).status).toBe(422);
+    vi.setSystemTime("2026-12-27T15:00:00Z");
+    expect((await save("2026-12-28", "x", version())).status).toBe(200);
   });
 
   it("refuses a body longer than it stores with 413, which the page does not take for a new version", async () => {
@@ -273,7 +271,6 @@ describe("requests from elsewhere", () => {
     await save("2026-06-02", "secret", written);
     // A save that would be stored, and a search that would find it.
     const json = { body: "overwritten", version: version(), replaces: [written], text: "secret" };
-    const app = buildApp({ now: () => NOW });
     // Every route that the app has, a new one too, and the middleware's "*" paths.
     const routes = app.routes.map(({ method, path }) => ({
       method: method === "ALL" ? "GET" : method,

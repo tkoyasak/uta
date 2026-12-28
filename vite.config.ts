@@ -17,7 +17,7 @@ function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverr
           // Not a pattern: a place that the pattern below lets through is let through by all of them.
           paths: [
             {
-              name: "../../api/index",
+              name: "../../api/app",
               allowTypeImports: true,
               message: "Import only types from the Worker, or its code ends up in the page.",
             },
@@ -67,21 +67,19 @@ export default defineConfig({
       "react/no-unknown-property": "off",
       // Valibot recommends `v`, fast-check has no default export, and cf/config takes the
       // Worker's entry whole.
-      "import/no-namespace": ["error", { ignore: ["valibot", "fast-check", "./src/api/index"] }],
+      "import/no-namespace": ["error", { ignore: ["valibot", "fast-check", "./src/api/app"] }],
     },
     overrides: [
       mayImport(["src/lib/**"]),
       mayImport(["src/api/**"], "../lib/*"),
       mayImport(["src/web/*"], "../lib/*"),
       // The type of the API comes from the Worker.
-      mayImport(["src/web/entries/**"], "../../lib/*", "../../api/index"),
+      mayImport(["src/web/entries/**"], "../../lib/*", "../../api/app"),
       mayImport(["src/web/session/**"], "../entries/*", "../../lib/*"),
       mayImport(["src/web/features/**"], "../../entries/*", "../../../lib/*"),
-      // The API reads the time only from `now`, also through the helpers that it calls.
+      // In the API, only the middleware `clock` reads the time. The helpers that it calls take it.
       { files: ["src/api/**", "src/lib/**"], rules: { "uta/no-clock": "error" } },
       { files: ["src/api/**"], rules: { "uta/status-in-response": "error" } },
-      // It gives the API its clock.
-      { files: ["src/api/index.ts"], rules: { "uta/no-clock": "off" } },
     ],
     options: { typeAware: true, typeCheck: true },
   },
