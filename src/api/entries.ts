@@ -66,6 +66,7 @@ export async function saveEntry(
   date: string,
   { body, version, replaces }: Save,
 ): Promise<SaveOutcome> {
+  // Not deleted when blank: a stale page could save the deleted text as a new entry.
   const stored = body.trim() === "" ? "" : body;
   const [write, current] = await db.batch<{ body: string; version: string; builtUpon: number }>([
     db

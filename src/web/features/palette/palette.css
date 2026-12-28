@@ -64,6 +64,7 @@
   padding: 0 8px;
   border: 0;
   background: none;
+  /* Not less: Safari would zoom in. */
   font-size: 16px;
 }
 

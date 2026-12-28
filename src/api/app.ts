@@ -11,6 +11,7 @@ const VersionSchema = v.pipe(v.string(), v.uuid());
 const SaveSchema = v.object({
   body: v.string(),
   version: VersionSchema,
+  // No limit: a long time without an answer would end in text that never saves.
   replaces: v.array(VersionSchema),
 });
 const SearchSchema = v.object({
@@ -39,6 +40,7 @@ const clock = defineMiddleware<{ Variables: { today: () => string } }>(async (c,
   await next();
 });
 
+// A tab from before a deploy still reads these answers: add to them, but rename and drop nothing.
 const app = new Hono<{ Bindings: Env }>()
   .basePath("/api")
   .use(noStore, ownPageOnly, clock)
@@ -78,6 +80,7 @@ const app = new Hono<{ Bindings: Env }>()
       return c.json(await datesWithEntry(c.env.DB, from, to), 200);
     },
   )
+  // Not GET: the searched text would end up in logs with the URL.
   .post("/search", vValidator("json", SearchSchema), async (c) => {
     const { text, before } = c.req.valid("json");
     return c.json(await searchEntries(c.env.DB, text, before), 200);

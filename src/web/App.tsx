@@ -50,6 +50,7 @@ export function App() {
     if (!document.activeElement?.closest("[role=dialog]")) {
       handle.focus();
     }
+    // Not on the first tap: iOS shows the keyboard only for a focus that moves within the tap.
     setPartsWanted(true);
     loadParts();
   }
