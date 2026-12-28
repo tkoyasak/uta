@@ -18,7 +18,6 @@ const migrations = readdirSync(MIGRATIONS)
   .map((name) => readFileSync(new URL(name, MIGRATIONS), "utf8"))
   .join("\n");
 
-/** As much of D1 as `src/api/entries.ts` uses, on the SQLite that Node brings. */
 function createDatabase(): D1Database {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(migrations);
@@ -45,7 +44,7 @@ function createDatabase(): D1Database {
     batch: async (statements: Array<ReturnType<typeof prepare>>) =>
       statements.map((statement) => statement.execute()),
   };
-  // The rest of D1's surface is never called.
+  // Not all of D1: the rest of its surface is never called.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions
   return database as unknown as D1Database;
 }
@@ -70,7 +69,6 @@ export interface Write {
   from: string;
   to: string;
   device: Device;
-  /** Whether the device had shown `from` to the user. */
   seen: boolean;
 }
 
@@ -94,12 +92,9 @@ export interface Device {
   drafts: Drafts;
   held: Set<Holder>;
   queue: Array<Waiter>;
-  /** Makes the storage throw, as a forbidden one does. */
   broken: boolean;
-  /** Makes the storage take nothing new. */
   full: boolean;
   stored: Map<string, string>;
-  /** Every body that a page of this device has shown, with its date. */
   seen: Set<string>;
   tab(): Tab;
 }
@@ -107,16 +102,13 @@ export interface Device {
 export interface Tab {
   device: Device;
   alive: boolean;
-  /** Nothing runs, as in a hidden tab on an iPhone. What arrives waits in `mail`. */
   frozen: boolean;
   mail: Array<() => void>;
   deps: Deps;
   entry: Entry | undefined;
-  /** What the leftover saver reported last. */
   conflicts: Array<string>;
   open(target: string): Entry;
   saveLeftovers(): void;
-  /** The tab is gone without a word, as in a crash. */
   kill(): void;
 }
 
@@ -125,7 +117,6 @@ const flush = () =>
     setImmediate(resolve);
   });
 
-/** Runs what arrives in `tab`: at once, once it thaws, or never. */
 function bring(tab: Tab, run: () => void) {
   if (tab.frozen) {
     tab.mail.push(run);
@@ -191,17 +182,13 @@ export function createWorld() {
   const timers = new Set<Timer>();
   const requests: Array<Request> = [];
   const replies: Array<Reply> = [];
-  /** Every body that the server replaced with another one. */
   const writes: Array<Write> = [];
-  /** The body that each editor sent last. The simulation also notes here what arrived in one. */
   const bases = new WeakMap<Entry, string>();
-  /** Every refusal that each editor has received, also those that it ignores. */
   const refusals = new WeakMap<Entry, Array<Refusal>>();
   const world = { today: TODAY, requests, replies, writes, bases, refusals };
 
   const stored = (date: string) => readEntry(database, date);
 
-  /** Handles the request now, and returns what brings the answer back to the tab. */
   async function serve(request: Request): Promise<() => void> {
     const { date, save } = request;
     if (save === undefined) {
@@ -343,7 +330,6 @@ export function createWorld() {
     return tab;
   }
 
-  /** The request reaches the server, and its reply starts the way back. */
   async function deliver(index = 0) {
     const [request] = requests.splice(index, 1);
     if (request === undefined) {
@@ -370,7 +356,6 @@ export function createWorld() {
     await flush();
   }
 
-  /** The device gives up on the request, which may still reach the server later. */
   async function fail(index = 0) {
     const request = requests[index];
     if (request !== undefined) {
@@ -379,7 +364,6 @@ export function createWorld() {
     await flush();
   }
 
-  /** The request never reaches the server. */
   async function drop(index = 0) {
     await fail(index);
     requests.splice(index, 1);
@@ -393,7 +377,6 @@ export function createWorld() {
     await flush();
   }
 
-  /** Delivers everything, oldest first, until nothing is on the way. */
   async function settle() {
     await flush();
     while (requests.length > 0 || replies.length > 0) {
@@ -422,7 +405,6 @@ export function createWorld() {
     now = end;
   }
 
-  /** The tab goes on: its overdue timers and what arrived meanwhile, in either order. */
   async function thaw(tab: Tab, timersFirst: boolean) {
     tab.frozen = false;
     if (timersFirst) {
@@ -434,7 +416,6 @@ export function createWorld() {
     }
   }
 
-  /** What another device does: it saves `body` over the body that the server has now. */
   async function writeElsewhere(body: string, date = TODAY) {
     const { version } = await stored(date);
     const replaces = version === null ? [] : [version];
@@ -460,13 +441,11 @@ export function createWorld() {
 
 export type World = ReturnType<typeof createWorld>;
 
-/** Typing stops, and what follows from that arrives. */
 export async function pause(world: World) {
   await world.wait(1000);
   await world.settle();
 }
 
-/** A tab with `date` open and loaded. */
 export async function openTab(world: World, date = TODAY, device = world.device()) {
   const tab = device.tab();
   const entry = tab.open(date);

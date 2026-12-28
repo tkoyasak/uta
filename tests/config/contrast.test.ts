@@ -6,7 +6,6 @@ const styles = ["src/web/global.css", "src/web/features/editor/editor.css"]
   .map((file) => readFileSync(path.join(import.meta.dirname, "../..", file), "utf8"))
   .join("\n");
 
-/** The light and the dark value of each color variable. */
 const colors = new Map(
   Array.from(
     styles.matchAll(/(--[\w-]+): light-dark\((#[\da-f]{6}), (#[\da-f]{6})\);/g),
@@ -14,7 +13,6 @@ const colors = new Map(
   ),
 );
 
-/** Of a color written as #rrggbb, as WCAG 2 defines it. */
 function luminance(color: string) {
   const [red, green, blue] = [1, 3, 5].map((at) => {
     const part = Number.parseInt(color.slice(at, at + 2), 16) / 255;

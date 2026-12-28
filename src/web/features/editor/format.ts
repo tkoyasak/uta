@@ -7,25 +7,18 @@ export interface Formatter {
   diff: typeof diff;
 }
 
-/**
- * Formats Markdown. Returns `undefined` when the source is already formatted, and throws when the result would not
- * say what the source says.
- */
 function formatWith(bmd: Format, source: string): string | undefined {
   // Not the default preset: it renumbers lists and rewrites markers, which in a diary are often words.
   const output = bmd(source, { preset: "preserve" });
-  // No option keeps every sign: an empty quote is dropped, an open code fence is closed, a line that goes on from a
-  // quote gets a `>`, and a text between two dash lines is taken for front matter and broken apart.
+  // Not left to the preset: it still drops an empty quote, closes an open code fence, puts a `>`
+  // before a line that goes on from a quote, and takes a text between two dash lines for front
+  // matter.
   if (says(source) !== says(output)) {
     throw new Error("Formatting would change what the text says");
   }
   return output === source ? undefined : output;
 }
 
-/**
- * The lines that say something, without what formatting is free to change: ASCII white space, the case of a checked
- * box, and the pipes and delimiter rows of tables.
- */
 function says(text: string): string {
   return (
     text
@@ -46,17 +39,13 @@ async function load(): Promise<Formatter> {
 
 let loading: PromiseWithResolvers<Formatter> | undefined;
 
-/** The outcome of the next try. Nobody may be waiting for it when it fails. */
 function nextTry() {
   const next = Promise.withResolvers<Formatter>();
+  // Not left unhandled: nobody may be waiting for it when it fails.
   next.promise.catch(() => {});
   return next;
 }
 
-/**
- * Loads the formatter on first use. Rejects when the try that is under way fails, so that the user
- * hears of it. The load itself goes on, and a later call gets the outcome of its next try.
- */
 export function loadFormatter(): Promise<Formatter> {
   if (loading === undefined) {
     loading = nextTry();

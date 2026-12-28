@@ -5,16 +5,13 @@ import { isStoredAs } from "../../src/web/entries/saved";
 import { EARLIER, createWorld } from "./world";
 import type { Device, Tab } from "./world";
 
-/** One editor, from the opening of a date until the user leaves it or the tab is gone. */
 interface Session {
   device: Device;
   entry: Entry;
   date: string;
   openedAt: number;
   endedAt?: number;
-  /** The text that the user typed last here. */
   typed?: { date: string; text: string; at: number };
-  /** The bodies that undo goes back to, and the body that this belongs to. */
   undo: Array<string>;
   after: string;
 }
@@ -25,10 +22,8 @@ interface Slot {
   session: Session | undefined;
 }
 
-/** The text that a device got from its user last, for one date, unless by an undo. */
 interface LastText {
   text: string;
-  /** How many writes the server had made then. */
   writes: number;
 }
 
@@ -47,7 +42,6 @@ type Step =
   | { do: "close" | "crash" | "quit" | "reload"; slot: number }
   | { do: "compose"; slot: number; active: boolean }
   | { do: "choose"; slot: number; keep: boolean }
-  /** Everything arrives, except perhaps one reply, which stays on its way. */
   | { do: "catchUp"; holding: number | undefined }
   | { do: "deliver" | "reply" | "fail" | "drop" | "loseReply"; index: number }
   | { do: "wait"; ms: number };
@@ -55,7 +49,6 @@ type Step =
 export interface Shape {
   devices: number;
   tabsPerDevice: number;
-  /** Lets two tabs of a device have the same date open. */
   shared: boolean;
 }
 
@@ -145,10 +138,8 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     })),
   );
   const sessions: Array<Session> = [];
-  /** `text` was made by the user on top of `from`, or chosen to replace it. */
   const edges: Array<Mark & { from: string; by: Entry }> = [];
   const givenUp: Array<Mark> = [];
-  /** What an editor stopped showing without its user, who then typed on. */
   const replaced: Array<Session & { base: string | undefined }> = [];
   const lastTexts = new Map<Device, Map<string, LastText>>(
     devices.map((device) => [device, new Map<string, LastText>()]),
@@ -167,7 +158,6 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     lastTexts.get(session.device)?.set(date, { text, writes: world.writes.length });
   }
 
-  /** Delivers the load that `tab` waits for, ahead of everything else. */
   async function arrive(tab: Tab) {
     const request = world.requests.findIndex((other) => other.tab === tab && !other.save);
     if (request >= 0) {
@@ -203,7 +193,6 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     if (session.typed !== undefined && session.typed.text !== state.body) {
       replaced.push({ ...session, endedAt: at, base: world.bases.get(session.entry) });
     }
-    // Text that arrived from the server since the last typing is what this typing starts from.
     if (state.body !== session.after || !world.bases.has(session.entry)) {
       world.bases.set(session.entry, state.body);
     }
@@ -234,10 +223,6 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     }
   }
 
-  /**
-   * One answer is enough if the server has not moved since the question, even if the tab is gone
-   * before the chosen text arrives. Otherwise the second one is.
-   */
   async function resolve(slot: Slot, keep: boolean, crash: boolean) {
     const { session, tab } = slot;
     const state = session?.entry.state;
@@ -246,7 +231,7 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     }
     const { date, body } = state;
     const server = await world.stored(date);
-    // The one that raised the question is among those with the shown text.
+    // Not one of them: `state` does not say which refusal raised the question.
     const shown = (world.refusals.get(session.entry) ?? []).filter(
       (refusal) => refusal.body === state.serverBody,
     );
@@ -339,7 +324,7 @@ export async function simulate(shape: Shape, script: Array<Step>) {
           const before = session.undo.pop();
           if (before !== undefined && before !== state.body) {
             edit(session, before);
-            // An older save of this text can still arrive, followed by the undone one.
+            // Not kept: an older save of this text can still arrive, followed by the undone one.
             lastTexts.get(session.device)?.delete(state.date);
           }
         }
@@ -385,7 +370,6 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     }
   }
 
-  /** No text that the user typed is gone without the user having replaced or given it up. */
   async function nothingIsLost() {
     const live = sessions.map((session) => ({ ...session, base: world.bases.get(session.entry) }));
     for (const session of [...live, ...replaced]) {
@@ -395,6 +379,24 @@ export async function simulate(shape: Shape, script: Array<Step>) {
       }
       const { date, text, at } = typed;
       const later = (mark: Mark) => mark.date === date && mark.at > at;
+      const isTypedOn = () =>
+        edges.some(
+          (edge) =>
+            edge.date === date && edge.from === text && (edge.by !== session.entry || edge.at > at),
+        );
+      const isUndoneToStoredText = () =>
+        session.base === text &&
+        (text === "" || world.writes.some((write) => write.date === date && write.to === text));
+      // Not a loss: of two tabs with one date, only the text typed last is sure to survive.
+      const isTypedOverInOtherTab = () =>
+        sessions.some(
+          (other) =>
+            other.entry !== session.entry &&
+            other.device === device &&
+            other.typed?.date === date &&
+            other.typed.at > at &&
+            other.openedAt < (session.endedAt ?? Number.POSITIVE_INFINITY),
+        );
       const held =
         (await world.body(date)) === text ||
         devices.some((other) => other.drafts.read(date)?.body === text) ||
@@ -407,26 +409,10 @@ export async function simulate(shape: Shape, script: Array<Step>) {
             state.body === text
           );
         }) ||
-        // Typed on top: later in the same editor, or at any time in another one.
-        edges.some(
-          (edge) =>
-            edge.date === date && edge.from === text && (edge.by !== session.entry || edge.at > at),
-        ) ||
+        isTypedOn() ||
         givenUp.some((mark) => later(mark) && mark.text === text) ||
-        // Undone back to what this editor last sent or received, and the server did store that:
-        // nothing is unsaved here, whatever another tab has saved since.
-        (session.base === text &&
-          (text === "" ||
-            world.writes.some((write) => write.date === date && write.to === text))) ||
-        // Accepted: of two tabs with one date, only the text typed last is sure to survive.
-        sessions.some(
-          (other) =>
-            other.entry !== session.entry &&
-            other.device === device &&
-            other.typed?.date === date &&
-            other.typed.at > at &&
-            other.openedAt < (session.endedAt ?? Number.POSITIVE_INFINITY),
-        );
+        isUndoneToStoredText() ||
+        isTypedOverInOtherTab();
       expect(held, `lost: ${JSON.stringify(text)} of ${date}`).toBe(true);
     }
   }
@@ -440,18 +426,16 @@ export async function simulate(shape: Shape, script: Array<Step>) {
   }
 
   const lookedAt = new Set<Array<string>>();
-  /**
-   * Text that arrived after the user typed it last is not in question, whatever was made of it. Not
-   * checked with a date in two tabs, where one can ask about text that the other saves meanwhile.
-   */
   function noConflictOverStoredText() {
+    // Not with a date in two tabs: one can ask about text that the other saves meanwhile.
     if (shape.shared) {
       return;
     }
     for (const { device, tab, session } of slots) {
       const state = session?.entry.state;
       const asked = state?.kind === "conflict" ? [state.date] : [];
-      // A report stands until the next look, and an editor may have ended the conflict since.
+      // Not at every check: a report stands until the next look, and an editor may have ended the
+      // conflict since.
       if (tab !== undefined && !lookedAt.has(tab.conflicts)) {
         lookedAt.add(tab.conflicts);
         const isOpen = (date: string) =>
@@ -504,7 +488,6 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     await check();
   }
 
-  // The network works again.
   for (const { tab, session } of slots) {
     if (tab?.frozen === true) {
       await comeForward(tab, true);
@@ -522,7 +505,6 @@ export async function simulate(shape: Shape, script: Array<Step>) {
   for (const [index, slot] of slots.entries()) {
     await resolve(slot, index % 2 === 0, index < 2);
   }
-  // The answers changed the server, which each of the other tabs sees when it comes back.
   for (const { session } of slots) {
     if (session === undefined) {
       continue;
@@ -547,7 +529,6 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     slot.tab?.kill();
     slot.tab = undefined;
   }
-  // The user opens every date that a device names, and answers.
   for (const [index, device] of devices.entries()) {
     const sweeper = device.tab();
     sweeper.saveLeftovers();

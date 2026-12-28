@@ -154,7 +154,7 @@
   color: var(--accent);
 }
 
-/* Kept in the popup while empty, so that screen readers hear what appears in it. */
+/* Not hidden while empty: screen readers hear what appears in an element that is there. */
 .calendar-status {
   padding: 0 8px;
   color: var(--faint);

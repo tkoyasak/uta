@@ -3,7 +3,6 @@ import type { EditorHandle } from "./features/editor/EntryEditor";
 
 const NOTICE = 6000;
 
-/** The format command, and whether it has just failed. */
 export function createFormatting(editor: () => EditorHandle | undefined) {
   const [failed, setFailed] = createSignal(false);
   createEffect(failed, (shown) => {

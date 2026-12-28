@@ -6,7 +6,6 @@ import { createOpenWhenLoaded } from "./open-when-loaded";
 import { CalendarPopup } from "./parts";
 import "./header.css";
 
-/** Stands where the calendar's button comes once it has loaded, and notes a tap made before that. */
 function DateButton(props: { date: string; asked: boolean; onAsk: () => void }) {
   return (
     <button
@@ -20,14 +19,11 @@ function DateButton(props: { date: string; asked: boolean; onAsk: () => void }) 
   );
 }
 
-/** The date, which opens the calendar, and the button of the search. */
 export function Header(props: {
   date: string | undefined;
   today: string | undefined;
   withCalendar: boolean;
-  /** Gets a date, or "today". */
   onPick: (target: string) => void;
-  /** Whether the search was asked for and has not loaded yet. */
   searchAsked: boolean;
   onSearch: () => void;
   children?: Element;

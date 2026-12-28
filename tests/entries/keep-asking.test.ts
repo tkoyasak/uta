@@ -11,7 +11,6 @@ afterEach(() => {
 
 const pass = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 
-/** Asks for a text, and keeps each try open until the test ends it. */
 function setup() {
   const tries: Array<PromiseWithResolvers<string> & { signal: AbortSignal }> = [];
   const answers: Array<string> = [];

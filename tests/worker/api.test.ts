@@ -8,13 +8,11 @@ const OWN_PAGE = { "sec-fetch-site": "same-origin" };
 
 const TODAY = "2026-12-27";
 
-// 12:00 on that day in Tokyo.
 beforeEach(() => void vi.setSystemTime("2026-12-27T03:00:00Z"));
 
-/** The API through its own types, so that a change to its requests or answers fails the type check. */
+// Not by path: a change to the requests or answers of the API has to fail the type check.
 const { api } = testClient(app, env, undefined, { headers: OWN_PAGE });
 
-/** A request that the types would not allow, through the Worker's own entry. */
 function call(
   path: string,
   method = "GET",
@@ -35,7 +33,6 @@ const version = () => crypto.randomUUID();
 const save = (date: string, body: string, as: string, replaces: Array<string> = []) =>
   api.entries[":date"].$put({ param: { date }, json: { body, version: as, replaces } });
 
-/** Fails the test unless the answer is a 200, whose body the types then know. */
 function succeeded(status: number): asserts status is 200 {
   if (status !== 200) {
     throw new Error(`The API answered ${status}`);
@@ -62,7 +59,6 @@ async function search(text: string, before?: string) {
   return answer.json();
 }
 
-/** The entry that refused the save, or `undefined` if it was stored. */
 async function refusedBy(saving: ReturnType<typeof save>) {
   const answer = await saving;
   return answer.status === 409 ? answer.json() : undefined;
@@ -149,7 +145,6 @@ describe("saving", () => {
   });
 
   it("accepts today and refuses tomorrow, with today as in Tokyo", async () => {
-    // 23:59:59 on 2026-12-27 in Tokyo, and the next second.
     vi.setSystemTime("2026-12-27T14:59:59Z");
     expect((await save(TODAY, "today", version())).status).toBe(200);
     expect((await save("2026-12-28", "x", version())).status).toBe(422);
@@ -234,7 +229,7 @@ describe("search", () => {
     const days = Array.from({ length: 11_000 }, (_, index) =>
       new Date(start + index * day).toISOString().slice(0, 10),
     );
-    // One statement for all: 11,000 prepared ones take longer than the test itself.
+    // Not one statement for each: 11,000 prepared ones take longer than the test itself.
     await env.DB.prepare(
       `INSERT INTO entries (date, body, version, earlier)
        SELECT value, ?2 || CASE WHEN key % 100 = 0 THEN '珍しい' ELSE '' END, 'v', ?3
@@ -269,14 +264,11 @@ describe("requests from elsewhere", () => {
     ];
     const written = version();
     await save("2026-06-02", "secret", written);
-    // A save that would be stored, and a search that would find it.
     const json = { body: "overwritten", version: version(), replaces: [written], text: "secret" };
-    // Every route that the app has, a new one too, and the middleware's "*" paths.
     const routes = app.routes.map(({ method, path }) => ({
       method: method === "ALL" ? "GET" : method,
       path: path.replaceAll(/:[^/]+/g, "2026-06-02").replaceAll("*", "x"),
     }));
-    // The four of today at least.
     expect(routes.length).toBeGreaterThanOrEqual(4);
     for (const headers of elsewhere) {
       for (const { method, path } of routes) {

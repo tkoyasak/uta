@@ -11,7 +11,8 @@
     <meta name="color-scheme" content="light dark" />
     <title>Uta</title>
     <script>
-      // Asks for the entry while the JavaScript loads. `loadEntry` takes this answer once.
+      // Not in the app: its JavaScript has to load first, and the entry can be on its way
+      // meanwhile.
       {
         const date = location.pathname.slice(1) || "today";
         let drafts = false;

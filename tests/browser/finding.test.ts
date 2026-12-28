@@ -20,7 +20,6 @@ async function openPalette(page: Page) {
   await expect.poll(() => focused(page)).toContain("palette-input");
 }
 
-/** A page at today, with everything loaded. */
 async function ready() {
   const page = await visit(await app.device(), app);
   await page.locator(".calendar-trigger").waitFor();
@@ -114,7 +113,6 @@ describe("a click on the open day in the calendar", () => {
   });
 });
 
-/** A page at today, and a date whose entry does not arrive until `arrive`. */
 async function slowDate(date: string) {
   await app.write(date, "slow");
   const context = await app.device();
@@ -134,7 +132,6 @@ async function slowDate(date: string) {
   return { page, hold, arrive: answer.resolve };
 }
 
-/** Picks `date` with the pointer, which leaves the focus in the editor until the palette opens. */
 async function searchFor(page: Page, date: string) {
   await page.locator(".bar-search").click();
   await page.locator(".palette-input").fill(date);
@@ -147,7 +144,8 @@ describe("while another date loads slowly", () => {
     hold();
     await searchFor(page, "2026-01-29");
     await expect.poll(() => page.locator(".cm-content, [role=dialog]").count()).toBe(0);
-    // Chrome gives it back to the search button that was clicked, which WebKit never focused.
+    // Not only the date: Chrome gives the focus back to the search button that was clicked, and
+    // WebKit never focused it.
     await expect.poll(() => focused(page)).toMatch(/calendar-trigger|bar-search/);
     arrive();
     await inEditor(page);
@@ -197,10 +195,6 @@ describe("the address", () => {
   }
 });
 
-/**
- * A page past midnight. The last that the server told it is that `yesterday` is today. It was opened
- * at /, or `daysBack` days before `yesterday`. An answer about today waits for `answer`.
- */
 async function leftOpen(daysBack: number) {
   const { date: today } = await app.read("today");
   const yesterday = addDays(today, -1);
@@ -337,7 +331,6 @@ describe("the calendar without a connection", () => {
   });
 });
 
-/** A page that has everything but `part`, which does not arrive until `arrive`. */
 async function onTheWay(
   part: "CalendarPopup" | "CommandPalette",
   context: BrowserContext,

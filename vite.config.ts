@@ -6,7 +6,6 @@ import type { OxlintOverride } from "vite-plus/lint";
 
 const GENERATED = [".cloudflare/**"];
 
-/** Allows `files` to leave their folder only for the places that `outside` names. */
 function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverride {
   return {
     files,
@@ -38,8 +37,8 @@ function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverr
 export default defineConfig({
   plugins: lazyPlugins(() => [
     solid(),
-    // The browser tests set their own folder, so that they never touch the local diary. Their
-    // servers start side by side, and would race for the inspector's port.
+    // Not the local diary: the browser tests set their own folder. Not the inspector either: their
+    // servers start side by side, and would race for its port.
     cloudflare(
       process.env.DIARY_STATE
         ? { persistState: { path: process.env.DIARY_STATE }, inspectorPort: false }
@@ -62,7 +61,7 @@ export default defineConfig({
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
       "typescript/no-deprecated": "error",
-      // It knows React's `className`, not Solid's `class`.
+      // Not for Solid: it knows `className`, not `class`.
       "react/no-unknown-property": "off",
       // Valibot recommends `v`, fast-check has no default export, and cf/config takes the
       // Worker's entry whole.
@@ -72,7 +71,6 @@ export default defineConfig({
       mayImport(["src/lib/**"]),
       mayImport(["src/api/**"], "../lib/*"),
       mayImport(["src/web/*"], "../lib/*"),
-      // The type of the API comes from the Worker.
       mayImport(["src/web/entries/**"], "../../lib/*", "../../api/app"),
       mayImport(["src/web/session/**"], "../entries/*", "../../lib/*"),
       mayImport(["src/web/features/**"], "../../entries/*", "../../../lib/*"),

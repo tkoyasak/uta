@@ -40,7 +40,6 @@ describe("loading", () => {
   });
 });
 
-/** The paths of the entries that pages of `context` ask for from now on. */
 function counted(context: BrowserContext) {
   const gets: Array<string> = [];
   context.on("request", (request) => {
@@ -194,7 +193,6 @@ describe("formatting that fails", () => {
   });
 });
 
-/** Leaves a draft on each of `dates` that conflicts with the server. */
 async function leaveConflicts(context: BrowserContext, dates: Array<string>) {
   for (const date of dates) {
     await app.write(date, "old");
@@ -203,10 +201,8 @@ async function leaveConflicts(context: BrowserContext, dates: Array<string>) {
   }
 }
 
-/** Opens a long date, which leaves little room beside it. */
 const openLongDate = (context: BrowserContext) => visit(context, app, "/2025-09-24");
 
-/** How each message comes up. */
 const messages: Record<string, (context: BrowserContext) => Promise<Page>> = {
   async "Not saved: conflict"(context) {
     const page = await openLongDate(context);
@@ -241,7 +237,7 @@ describe("a message in the header of a small phone", () => {
       const search = await box(".bar-search");
       expect((await box(".bar-notice span"))!.height).toBeLessThanOrEqual(search!.height);
 
-      // Safari can enlarge the page. Then a message can take more lines, and still moves nothing.
+      // Not only at 320px: Safari can enlarge the page, and the message then takes more lines.
       await page.setViewportSize({ width: 280, height: 600 });
       await expect.poll(async () => (await box(".bar"))?.width).toBe(280);
       expect((await box(".bar-search"))?.y).toBe(search?.y);

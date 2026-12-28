@@ -3,7 +3,7 @@
   top: 0;
   z-index: 1;
   display: grid;
-  /* The row does not grow: a message of three lines would move the date and the button. */
+  /* Not `auto`: a message of three lines would move the date and the button. */
   grid-template: minmax(0, 1fr) / auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px;
@@ -22,7 +22,6 @@
   min-width: 44px;
 }
 
-/* The calendar's button and the label that holds its place take the same room. */
 .bar-date .bar-label,
 .bar-date .calendar-trigger {
   display: inline-flex;
@@ -101,7 +100,6 @@
   white-space: nowrap;
 }
 
-/* The whole height is the target. */
 .bar-notice a,
 .bar-notice button {
   display: grid;

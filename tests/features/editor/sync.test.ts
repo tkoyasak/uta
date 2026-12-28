@@ -53,7 +53,6 @@ describe("smallestChange", () => {
 
   it("replaces a whole surrogate pair when only one half differs", () => {
     expect(smallestChange("a😀b", "a😁b")).toEqual({ from: 1, to: 3, insert: "😁" });
-    // U+1F600 and U+1FA00 share their low half.
     expect(smallestChange("a\u{1F600}b", "a\u{1FA00}b")).toEqual({
       from: 1,
       to: 3,

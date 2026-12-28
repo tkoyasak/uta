@@ -7,7 +7,6 @@ import { reached, removeSaved } from "./saved";
 
 type Outcome = "done" | "conflict" | "later";
 
-/** Call the result at start, when online or in front again, and after an entry is closed. */
 export function watchLeftovers(
   deps: Omit<Deps, "load">,
   report: (conflicts: Array<string>) => void,
@@ -58,7 +57,7 @@ export function watchLeftovers(
           { mode: "exclusive", ifAvailable: true },
           async (lock): Promise<Outcome> => (lock === null ? "later" : saveDraft(date)),
         )
-        // The browser can refuse a lock. That must not end the pass for the other dates.
+        // Not thrown: a lock that the browser refuses must not end the pass for the other dates.
         .catch((): Outcome => "later");
       if (outcome === "conflict") {
         conflicts.push(date);

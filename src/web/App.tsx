@@ -16,14 +16,14 @@ function setTitle(day: string | undefined) {
   document.title = day === undefined ? "Uta" : `${formatDay(day)} · Uta`;
 }
 
-/** Brings the choice between the two texts into sight. */
 function showConflict() {
-  // The focus leaves the editor, which closes the keyboard that could cover the choice.
+  // Not only scrolled to: the focus has to leave the editor, or the keyboard can cover the choice.
   document.querySelector<HTMLElement>(".conflict-note")?.focus({ preventScroll: true });
   scrollTo({ top: 0 });
 }
 
-// The editor takes the focus with it when it goes, and WebKit then has nowhere to Tab on from.
+// Not left to the browser: the editor takes the focus with it when it goes, and WebKit then has
+// nowhere to Tab on from.
 const focusDate = () => document.querySelector<HTMLElement>(".bar-date button")?.focus();
 
 export function App() {
@@ -32,13 +32,13 @@ export function App() {
   const [paletteLoaded, setPaletteLoaded] = createSignal(false);
   const [paletteOpen, setPaletteOpen] = createSignal(false);
   const [partsWanted, setPartsWanted] = createSignal(false);
-  // Set once it exists, and never drawn.
+  // Not a signal: nothing is drawn from it.
   const page: { editor?: EditorHandle } = {};
 
   const formatting = createFormatting(() => page.editor);
 
   createEffect(view.date, setTitle);
-  // For Back and Forward, which do not go through `pick`.
+  // Not in `pick`: Back and Forward do not go through it.
   createEffect(view.opened, (entry, previous) => {
     if (entry === undefined && previous !== undefined && document.activeElement === document.body) {
       focusDate();
@@ -55,7 +55,6 @@ export function App() {
     loadParts();
   }
 
-  /** Goes to a date, or to "today", whichever day that is by now. */
   function pick(target: string) {
     if (view.go(target)) {
       focusDate();
@@ -70,7 +69,7 @@ export function App() {
     }
     if (paletteLoaded()) {
       setPaletteOpen(true);
-      // Within the tap, or iOS opens the palette without a keyboard.
+      // Not left to the next update: outside of the tap, iOS opens the palette without a keyboard.
       flush();
     } else {
       palette.ask();
@@ -83,7 +82,6 @@ export function App() {
   useShortcut("mod+k", openPalette);
   useShortcut("mod+s", formatting.run);
 
-  /** Ends the conflict of the open date. */
   function settle(choice: "replaceServer" | "loadServer") {
     view.opened()?.[choice]();
     page.editor?.focus();

@@ -1,14 +1,8 @@
-/**
- * A lint rule for the answers of the API. `vite.config.ts` loads this file as an oxlint plugin and
- * says which files it covers. The rule sees the syntax, not the types: a method taken out of the
- * context (`const { json } = c`) passes it.
- */
 import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
 const GLOBAL_OBJECTS = new Set(["globalThis", "self", "window"]);
 
-/** The name that `node` stands for, also as `globalThis.Response`. */
 function nameOf(node: ESTree.Node): string | undefined {
   if (node.type === "Identifier") {
     return node.name;
@@ -25,7 +19,6 @@ function nameOf(node: ESTree.Node): string | undefined {
   return undefined;
 }
 
-/** What `node` calls a method on, and the method, as `c` and `json` in `c.json(...)`. */
 function methodOf(node: ESTree.CallExpression): { on: string; method: string } | undefined {
   const { callee } = node;
   if (callee.type !== "MemberExpression" || callee.computed) {
@@ -37,7 +30,6 @@ function methodOf(node: ESTree.CallExpression): { on: string; method: string } |
     : { on, method: callee.property.name };
 }
 
-/** The methods of a context that answer, with the place of their status. */
 const STATUS_ARGUMENT = new Map([
   ["json", 1],
   ["text", 1],
@@ -49,10 +41,6 @@ const STATUS_ARGUMENT = new Map([
 
 const USE_CONTEXT_MESSAGE = "Answer with `c.json()` or `c.text()`, so that `hc` knows the status.";
 
-/**
- * Every answer names its status as a number, so that `hc` gives each status its own type, and a
- * success is 200.
- */
 const statusInResponse = defineRule({
   meta: { type: "problem" },
   create(context) {
@@ -79,7 +67,7 @@ const statusInResponse = defineRule({
           return;
         }
         const statusIndex = STATUS_ARGUMENT.get(call.method);
-        // `c.req.json()` reads the request, and has no argument.
+        // Not reported: `c.req.json()` reads the request.
         if (statusIndex === undefined || node.arguments.length === 0) {
           return;
         }

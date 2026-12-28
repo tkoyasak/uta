@@ -1,7 +1,7 @@
 import { lazy } from "solid-js";
 import { keepAsking } from "./entries/keep-asking";
 
-/** Never rejects: one lost connection would otherwise leave the part dead while the page lives. */
+// Never rejects: otherwise one lost connection would leave the part dead while the page lives.
 const untilLoaded = <T>(load: () => Promise<T>) =>
   new Promise<T>((resolve) => {
     keepAsking(load, resolve);

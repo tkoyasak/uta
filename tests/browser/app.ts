@@ -55,7 +55,6 @@ async function answers(url: string, log: () => string) {
   throw new Error(`The preview server did not start (${String(last)}):\n${log().slice(-600)}`);
 }
 
-/** Serves the built app with its own empty diary, and drives Chrome against it. */
 export async function startApp() {
   const state = await mkdtemp(path.join(tmpdir(), "uta-browser-"));
   let server: ChildProcess | undefined;
@@ -73,7 +72,7 @@ export async function startApp() {
   try {
     await migrate(state);
     const port = await freePort();
-    // In a group of its own, so that the processes it starts are stopped with it.
+    // Not in our group: the processes that it starts have to stop with it.
     server = spawn(bin("vp"), ["preview", "--port", `${port}`, "--strictPort", "--bypass-lock"], {
       cwd: ROOT,
       env: { ...process.env, DIARY_STATE: state },
@@ -101,7 +100,6 @@ export async function startApp() {
       return response.json<{ date: string; body: string; version: string | null }>();
     };
 
-    /** A browser of its own, with empty storage. */
     async function device(options: BrowserContextOptions = {}) {
       const context = await browser.newContext({
         viewport: { width: 1200, height: 800 },
@@ -118,9 +116,7 @@ export async function startApp() {
       device,
       api,
       read,
-      /** The body of `date` in the diary. */
       body: async (date: string) => (await read(date)).body,
-      /** Saves `body`, as another device would. */
       async write(date: string, body: string) {
         const { date: day, version } = await read(date);
         const response = await api(`/entries/${day}`, {
@@ -149,7 +145,6 @@ export async function startApp() {
 
 export type App = Awaited<ReturnType<typeof startApp>>;
 
-/** Opens `at` in `context` and waits until the editor is there. */
 export async function visit(context: BrowserContext, app: App, at = "/") {
   const page = await context.newPage();
   await page.goto(app.url + at);
@@ -157,28 +152,22 @@ export async function visit(context: BrowserContext, app: App, at = "/") {
   return page;
 }
 
-/** What the editor holds, line breaks included. */
 export const text = (page: Page) =>
   page.evaluate(() =>
     Array.from(document.querySelectorAll(".cm-line"), (line) => line.textContent).join("\n"),
   );
 
-/** The part of the header that holds messages. */
 export const notice = (page: Page) => page.locator(".bar-notice");
 
 export const focused = (page: Page) =>
   page.evaluate(() => document.activeElement?.getAttribute("class") ?? "");
 
-/**
- * From now on nothing that `page` sends arrives, the save of a closing page included, which route
- * interception and offline mode both let through.
- */
+// Not by route interception or offline mode: both let the save of a closing page through.
 export const cutOff = (page: Page) =>
   page.evaluate(() => {
     window.fetch = () => Promise.reject(new TypeError("Cut off"));
   });
 
-/** A draft of `date` that no page holds: `typed` at its end never reached the server. */
 export async function leaveDraft(context: BrowserContext, app: App, date: string, typed: string) {
   const page = await visit(context, app, `/${date}`);
   await cutOff(page);
@@ -187,7 +176,6 @@ export async function leaveDraft(context: BrowserContext, app: App, date: string
   await page.close();
 }
 
-/** What a page hears when the user goes to another tab and back, in the order of Chrome. */
 export const comeBack = (page: Page) =>
   page.evaluate(() => {
     window.dispatchEvent(new Event("blur"));
@@ -195,9 +183,8 @@ export const comeBack = (page: Page) =>
     window.dispatchEvent(new Event("focus"));
   });
 
-/** Lets a save reach the server, and loses the reply. */
 export async function loseReply(route: Route) {
-  // Chrome adds `sec-fetch-site` after interception, so the copy that goes on has to carry it.
+  // Not left to Chrome: it adds `sec-fetch-site` only after the interception.
   await route.fetch({
     headers: { ...route.request().headers(), "sec-fetch-site": "same-origin" },
   });

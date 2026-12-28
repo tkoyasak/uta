@@ -15,11 +15,8 @@ afterAll(() => app.stop());
 const DATE = "2026-07-01";
 
 interface Awaited {
-  /** The request that goes wrong. */
   url: string;
-  /** What the user does to see it. */
   ask: (page: Page) => Promise<void>;
-  /** What is there once it has come. */
   shows: string;
 }
 
@@ -38,7 +35,6 @@ async function raiseConflict(page: Page) {
   await page.getByRole("alert").waitFor();
 }
 
-/** Whatever the page asks for after the entry. Add what is new here. */
 const FILES: Array<[string, Awaited]> = [
   [
     "the calendar",
@@ -66,7 +62,6 @@ const ANSWERS: Array<[string, Awaited]> = [
   ["the matches", { url: "**/api/search", ask: search, shows: ".palette-match" }],
 ];
 
-/** Opens the page, in which `spoil` gets the first `times` requests for `url`. */
 async function spoiled(
   { url }: Awaited,
   times: number,
@@ -77,7 +72,7 @@ async function spoiled(
   await context.clock.install();
   let asked = 0;
   await context.route(url, (route) => (asked++ < times ? spoil(route) : route.fallback()));
-  // Without a connection, the watch for a new version gets no answer either.
+  // Not only `url`: without a connection, the watch for a new version gets no answer either.
   await context.route(`${app.url}/`, (route) =>
     asked > 0 && asked <= times ? route.abort() : route.fallback(),
   );
@@ -89,7 +84,6 @@ async function spoiled(
   return { page, asked: () => asked, loads: () => loads };
 }
 
-/** Lets the page's clock run until `selector` is there. */
 const comes = (page: Page, selector: string) =>
   expect
     .poll(async () => {
@@ -104,12 +98,12 @@ describe("what the page waits for after the entry", () => {
       import.meta.dirname,
       "../../.cloudflare/output/v1/workers/default/assets/assets",
     );
-    // The page's own script. What the UI library loads late by itself is not looked at.
+    // Not every script: what the UI library loads late by itself is not the page's.
     const main = (await readdir(folder)).find((name) => /^index-.*\.js$/.test(name))!;
     const code = await readFile(path.join(folder, main), "utf8");
     const parts = [...code.matchAll(/import\(["'`]\.\/([\w-]+?)-[\w-]{8}\.js["'`]\)/g)];
     const listed = FILES.flatMap(([, { url }]) => /assets\/(\w+)-\*\.js$/.exec(url)?.[1] ?? []);
-    // The user has to ask for the formatter again: deploy.test.ts.
+    // Not "bmd": the user has to ask for the formatter again, as deploy.test.ts checks.
     expect(new Set(parts.map(([, name]) => name))).toEqual(new Set([...listed, "bmd"]));
   });
 

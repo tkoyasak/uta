@@ -10,7 +10,6 @@ beforeAll(async () => {
 afterEach(() => app.closeDevices());
 afterAll(() => app.stop());
 
-/** How often the page itself has been asked for, which a reload adds to. */
 function countLoads(page: Page) {
   const loads = { count: 0 };
   page.on("request", (request) => {
@@ -21,7 +20,6 @@ function countLoads(page: Page) {
   return loads;
 }
 
-/** What Cloudflare answers for a part that a new version no longer has: the page itself. */
 async function deletePart(context: BrowserContext, pattern: string, deleted: () => boolean) {
   await context.route(pattern, (route) =>
     deleted()
@@ -30,7 +28,6 @@ async function deletePart(context: BrowserContext, pattern: string, deleted: () 
   );
 }
 
-/** Lets the page find another version on the server while `deployed`. A reload still gets this one. */
 async function deploy(context: BrowserContext, deployed: () => boolean) {
   await context.route(`${app.url}/`, (route) =>
     deployed() && !route.request().isNavigationRequest()
@@ -42,7 +39,7 @@ async function deploy(context: BrowserContext, deployed: () => boolean) {
   );
 }
 
-/** Lets the page's clock run until `settled`, a second at a time, so that its requests can finish. */
+// Not in one go: the requests of the page need time to finish.
 async function runFor(page: Page, seconds: number) {
   for (let second = 0; second < seconds; second++) {
     await page.clock.runFor(1000).catch(() => {});
@@ -184,7 +181,7 @@ describe("a part that the browser does not ask for again once it failed", () => 
     const context = await app.device();
     await context.clock.install();
     let loads = { count: 0 };
-    // As in Safari before the fix of WebKit bug 319492: only a new page gets the file.
+    // Not only once: Safari before the fix of WebKit bug 319492 gets the file only in a new page.
     await context.route("**/assets/CalendarPopup-*.js", (route) =>
       loads.count === 0 ? route.abort() : route.fallback(),
     );
@@ -215,7 +212,6 @@ describe("a part that the browser does not ask for again once it failed", () => 
     await runFor(page, 30);
     expect(loads.count).toBe(0);
     expect(await page.locator(".palette-match").count()).toBe(1);
-    // The first one clears the field.
     await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect.poll(() => page.getByRole("dialog").count()).toBe(0);
@@ -259,7 +255,7 @@ describe("a session of Cloudflare Access that ends while the page is open", () =
     let ended = false;
     await context.route(`${app.url}/**`, (route) => {
       if (route.request().isNavigationRequest()) {
-        // As the login page does by itself while the identity provider still knows the user.
+        // Not asked for a password: the identity provider still knows the user.
         ended = false;
       }
       return ended

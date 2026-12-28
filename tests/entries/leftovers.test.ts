@@ -4,7 +4,6 @@ import { watchLeftovers } from "../../src/web/entries/leftovers";
 import { EARLIER, TODAY, createWorld, openTab, pause } from "../support/world";
 import type { World } from "../support/world";
 
-/** A device with a draft for `date` that no tab holds. */
 async function leftOver(world: World, body = "left over", date = EARLIER) {
   const { tab, entry, device } = await openTab(world, date);
   entry.edit(body);

@@ -3,9 +3,7 @@ export interface Segment {
   match: boolean;
 }
 
-/** `snippet` in pieces, marking where the server found `searched`. */
 export function emphasize(snippet: string, searched: string): Array<Segment> {
-  // As the server writes snippets: whitespace is one space. It folds the case of A to Z only.
   const needle = lower(searched.replaceAll(/\s+/g, " "));
   const haystack = lower(snippet);
   const segments: Array<Segment> = [];

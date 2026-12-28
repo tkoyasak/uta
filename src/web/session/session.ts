@@ -7,10 +7,8 @@ import type { Entry, EntryState } from "../entries/entry";
 import { watchLeftovers } from "../entries/leftovers";
 import { dateAt, pathOf } from "./routes";
 
-/** The entry that the page is on. */
 export interface Shown {
   entry: Entry;
-  /** The date that was asked for, or "today". */
   target: string;
   state: EntryState;
 }
@@ -27,13 +25,10 @@ const device: Deps = {
   newVersion: () => crypto.randomUUID(),
 };
 
-/** Events closer than this belong to one return: a tab that is shown fires several. */
+// Not each event: a tab that is shown fires several.
 const SAME_RETURN = 1000;
 
-/**
- * Whether the day that the server named as today is still today, as far as the device's clock can
- * tell. If not, only the server knows which day it is now.
- */
+// The device's clock can end a day, but not name the next one: only the server does.
 export const isStillToday = (today: string) => today === dateInTokyo(new Date());
 
 function addressed() {
@@ -44,7 +39,6 @@ function addressed() {
   return target ?? "today";
 }
 
-/** Keeps the entry that the address names open, for as long as the page lives. */
 export function startSession(
   show: (shown: Shown) => void,
   report: (conflicts: Array<string>) => void,
@@ -59,7 +53,7 @@ export function startSession(
     current = entry;
     const update = () => {
       const { state } = entry;
-      // Only the server says which day is today, so only its answer tells that a date is later.
+      // Not compared with the device's date: only the server says which day is today.
       if (state.kind !== "loading" && state.date > state.today) {
         history.replaceState(null, "", "/");
         move("today");
@@ -114,7 +108,7 @@ export function startSession(
       returned();
     }
   });
-  // A window next to another one is left without being hidden.
+  // Not only `visibilitychange`: a window next to another one is left without being hidden.
   addEventListener("blur", away);
   addEventListener("focus", returned);
   document.addEventListener("visibilitychange", () => {
@@ -126,12 +120,7 @@ export function startSession(
   });
 
   return {
-    /** Whether a reload now would lose no text. */
     kept: () => !droppedUnkept && current.kept(),
-    /**
-     * Goes to `target`, a date or "today". Whether that opens another entry. `today` is the newest
-     * day that the server has named.
-     */
     go(target: string, today: string): boolean {
       const known = isStillToday(today);
       const path = pathOf(known && target === today ? "today" : target);

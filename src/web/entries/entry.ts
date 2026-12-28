@@ -13,30 +13,21 @@ export type EntryState =
       date: string;
       today: string;
       body: string;
-      /** Text could not be saved for 30 seconds. */
       late: boolean;
     }
   | { kind: "conflict"; date: string; today: string; body: string; serverBody: string };
 
 export interface Entry {
-  /** An immutable snapshot, replaced on every change. */
   readonly state: EntryState;
   subscribe(listener: () => void): () => void;
-  /** Whether a reload now would lose no text. Not in the state: another tab can change the draft. */
+  // Not in the state: another tab can change the draft.
   kept(): boolean;
-  /** Ignored while loading. */
   edit(body: string): void;
-  /** While `true`, no save starts and nothing from the server changes the state. */
   compose(active: boolean): void;
-  /** The page is hidden or closing. */
   leave(): void;
-  /** The page is in front again, or the device is online again. */
   comeBack(): void;
-  /** Conflict: keep this text. */
   replaceServer(): void;
-  /** Conflict: drop this text. */
   loadServer(): void;
-  /** The user goes to another date. */
   close(): void;
 }
 
@@ -50,12 +41,9 @@ interface Opened {
   date: string;
   today: string;
   body: string;
-  /** The last body that the server confirmed. Unknown for a draft of an earlier page. */
   saved: string | undefined;
   replaces: Array<string>;
-  /** The newest save without an answer. */
   sent: Save | undefined;
-  /** The entry that refused a save. Set while there is a conflict. */
   refusedBy: Refusal | undefined;
 }
 
@@ -69,7 +57,7 @@ const isUnsaved = ({ sent, body, saved }: Opened) => sent !== undefined || body 
 
 export function openEntry(target: string, deps: Deps): Entry {
   let entry: Opened | undefined;
-  /** The date whose lock was asked for. "today" must not move to another one after that. */
+  // Not `target`: after a try, "today" must not move to another day.
   let lockedDate: string | undefined;
   let locked: Promise<void> | undefined;
   const unlock = Promise.withResolvers<void>();
@@ -79,10 +67,7 @@ export function openEntry(target: string, deps: Deps): Entry {
   let loadFailed = false;
   let late = false;
   let failures = 0;
-  // Counts edits, saves, returns to the page and texts taken from the server: the answer to a load
-  // that was asked before one of them is out of date.
   let changes = 0;
-  /** The page has come back to the front, and has not shown the server's body since. */
   let behind = false;
   let cancelTimer: (() => void) | undefined;
   let cancelLate: (() => void) | undefined;
@@ -143,7 +128,8 @@ export function openEntry(target: string, deps: Deps): Entry {
   function lock(date: string) {
     lockedDate = date;
     locked ??= new Promise((granted) => {
-      // A tab that iOS suspends can hold the lock for good. Opening without it risks a conflict, not text.
+      // Not only when it is granted: a tab that iOS suspends can hold it for good. Opening without
+      // it risks a conflict, not text.
       deps.later(LOCK_WAIT, granted);
       deps.locks
         .request(lockName(date), { mode: "shared" }, () => {
@@ -165,7 +151,8 @@ export function openEntry(target: string, deps: Deps): Entry {
     if (isOutdated()) {
       return;
     }
-    // A draft that is gone was saved while the answer was on its way, which may make it older.
+    // Not the answer at hand: a draft that is gone was saved meanwhile, and the answer may be
+    // older.
     if (drafted.includes(answer.date) && deps.drafts.read(answer.date) === undefined) {
       return attemptLoad(isOutdated);
     }
@@ -213,13 +200,12 @@ export function openEntry(target: string, deps: Deps): Entry {
     publish();
   }
 
-  /** Notes a new save in the draft, unless another tab typed something else later. */
   function note(current: Opened) {
     const own = draftOf(current);
     const { body, replaces } = own;
     const draft = deps.drafts.read(current.date);
     if (draft === undefined || draft.body === body) {
-      // Another tab may have written the same body and know of saves that this one does not.
+      // Not only its own: another tab may have written the same body and know of other saves.
       const known = new Set([...(draft?.replaces ?? []), ...replaces]);
       deps.drafts.write(
         current.date,
@@ -228,7 +214,6 @@ export function openEntry(target: string, deps: Deps): Entry {
     }
   }
 
-  /** The save for the text as it is now, noted in the draft before anything is sent. */
   function prepare(current: Opened): Save {
     let save = current.sent;
     if (save?.body !== current.body) {
@@ -237,6 +222,7 @@ export function openEntry(target: string, deps: Deps): Entry {
       current.replaces = [...save.replaces, save.version];
     }
     changes++;
+    // Not after sending: a crash would turn this save into a conflict with the draft.
     note(current);
     return save;
   }
@@ -258,7 +244,6 @@ export function openEntry(target: string, deps: Deps): Entry {
     );
   }
 
-  /** Shows the server's entry, with nothing unsaved. */
   function take(current: Opened, { body, version }: { body: string; version: string | null }) {
     current.body = current.saved = body;
     current.replaces = versions(version);
@@ -285,8 +270,8 @@ export function openEntry(target: string, deps: Deps): Entry {
   }
 
   function answered(current: Opened, save: Save, refusal: Refusal | undefined) {
-    // Only the newest save counts. An older one is refused because a newer one arrived first, and a
-    // late reply may name a version that `replaces` no longer holds.
+    // Not for an older save: it is refused because a newer one arrived first, and a late reply may
+    // name a version that `replaces` no longer holds.
     if (closed || current.sent?.version !== save.version) {
       return;
     }
@@ -300,7 +285,7 @@ export function openEntry(target: string, deps: Deps): Entry {
       current.saved !== undefined &&
       isStoredAs(refusal.body, current.saved)
     ) {
-      // A new version of the text that was loaded: the user has nothing to decide.
+      // Not a conflict: it is the text that was loaded, under a new version.
       current.replaces = [...current.replaces, refusal.version];
       current.sent = undefined;
       if (composing) {
@@ -388,12 +373,12 @@ export function openEntry(target: string, deps: Deps): Entry {
       if (entry.refusedBy === undefined && !isUnsaved(entry)) {
         stopTimer();
         stopLate();
-        // Writing this body first would end a draft that another tab typed.
+        // Not written first: that would end a draft that another tab typed.
         deps.drafts.remove(entry.date, previous);
         catchUp(entry);
       } else {
         if (!deps.drafts.write(entry.date, draftOf(entry))) {
-          // An older draft would later come back as if it were the newest text.
+          // Not left there: an older draft would later come back as if it were the newest text.
           deps.drafts.remove(entry.date, previous);
         }
         if (entry.refusedBy === undefined && entry.sent === undefined) {
@@ -410,7 +395,7 @@ export function openEntry(target: string, deps: Deps): Entry {
       const waiting = afterComposing;
       afterComposing = undefined;
       waiting?.();
-      // A timer that ran out during the conversion did nothing.
+      // Not left to the timer: one that ran out during the conversion did nothing.
       if (entry === undefined || entry.refusedBy !== undefined || cancelTimer !== undefined) {
         return;
       }
@@ -479,7 +464,7 @@ export function openEntry(target: string, deps: Deps): Entry {
         unlock.resolve();
         return;
       }
-      // The lock is kept until the answer, so that the draft is not saved from two places at once.
+      // Not unlocked yet: the draft would be saved from two places at once.
       const { date } = entry;
       const save = prepare(entry);
       const onlyHere = deps.drafts.read(date)?.body !== save.body;
@@ -491,7 +476,7 @@ export function openEntry(target: string, deps: Deps): Entry {
       };
       const cancelRelease = deps.later(REQUEST_TIMEOUT, release);
       const deliver = (attempt: number) => {
-        // The tab may close right after the user went to another date.
+        // Not an ordinary save: the tab may close right after the user went to another date.
         deps.save(date, save, { leaving: true }).then(
           (refusal) => {
             if (holding && reached(save, refusal)) {
@@ -500,7 +485,7 @@ export function openEntry(target: string, deps: Deps): Entry {
             release();
           },
           () => {
-            // A draft is saved later. Without one, nothing else would keep the text.
+            // Not given up without a draft: nothing else would keep the text.
             if (onlyHere) {
               deps.later(retryDelay(attempt), () => deliver(attempt + 1));
             } else {

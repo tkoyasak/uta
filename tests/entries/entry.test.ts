@@ -6,7 +6,6 @@ import type { Tab, World } from "../support/world";
 
 const draftOf = (tab: Tab, date = TODAY) => tab.device.drafts.read(date);
 
-/** A date that another device changed while `mine` was typed here. */
 async function conflicting(world: World, mine = "mine", theirs = "theirs") {
   const opened = await openTab(world);
   await world.writeElsewhere(theirs);
@@ -15,7 +14,6 @@ async function conflicting(world: World, mine = "mine", theirs = "theirs") {
   return opened;
 }
 
-/** A page whose text "mine" is stored, without knowing it, and "mine, theirs" on top of that. */
 async function builtUpon(world: World) {
   const opened = await openTab(world);
   opened.entry.edit("mine");
@@ -26,7 +24,6 @@ async function builtUpon(world: World) {
   return opened;
 }
 
-/** The first tab has saved "a", the second one "ab" on top and then undone the "b". */
 async function undoneInSecond(world: World) {
   const { tab, entry: first, device } = await openTab(world);
   first.edit("a");
@@ -299,7 +296,6 @@ describe("saving", () => {
     await world.wait(1000);
     await world.deliver();
     await world.reply(1);
-    // The reply to the first save, which names the version of the second one.
     await world.reply(0);
     expect(entry.state).toMatchObject({ kind: "open", body: "abc" });
     expect(await world.body(TODAY)).toBe("abc");
@@ -548,7 +544,6 @@ describe("coming back", () => {
     await world.deliver();
     await world.writeElsewhere("mine, theirs");
     entry.comeBack();
-    // The answer from before the page was left.
     await world.reply();
     expect(entry.state).toMatchObject({ body: "mine" });
     await world.settle();
@@ -768,7 +763,6 @@ describe("a draft of an earlier page", () => {
     await world.reply();
     await world.deliver(1);
     await world.reply();
-    // The save of "a", which the undo came after.
     await world.deliver(0);
     await world.settle();
     expect(await world.body(TODAY)).toBe("");
