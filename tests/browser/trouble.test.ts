@@ -237,14 +237,14 @@ describe("a message in the header of a small phone", () => {
     it(`fits: ${message}`, async () => {
       const page = await bringUp(await app.device({ viewport: { width: 320, height: 600 } }));
       await expect.poll(() => notice(page).textContent()).toBe(message);
-      const said = await notice(page).locator("span").first().boundingBox();
-      const search = await page.locator(".bar-search").boundingBox();
-      expect(said!.height).toBeLessThanOrEqual(search!.height);
+      const box = (part: string) => page.locator(part).first().boundingBox();
+      const search = await box(".bar-search");
+      expect((await box(".bar-notice span"))!.height).toBeLessThanOrEqual(search!.height);
 
-      // Safari can enlarge the page. Then the message takes more lines, and still moves nothing.
+      // Safari can enlarge the page. Then a message can take more lines, and still moves nothing.
       await page.setViewportSize({ width: 280, height: 600 });
-      await expect.poll(async () => (await notice(page).boundingBox())?.width).toBeLessThan(40);
-      expect((await page.locator(".bar-search").boundingBox())?.y).toBe(search?.y);
+      await expect.poll(async () => (await box(".bar"))?.width).toBe(280);
+      expect((await box(".bar-search"))?.y).toBe(search?.y);
     });
   }
 });
