@@ -64,7 +64,7 @@ describe("a conflict", () => {
     const page = await visit(context, app, "/2026-02-10");
     await app.write("2026-02-10", "theirs");
     await page.keyboard.type(" mine");
-    const warning = notice(page).getByRole("button", { name: "Not saved: changed elsewhere" });
+    const warning = notice(page).getByRole("button", { name: "Not saved: conflict" });
     await warning.waitFor();
     const last = page.locator(".cm-line").last();
     const place = await last.boundingBox();

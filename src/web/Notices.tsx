@@ -1,4 +1,4 @@
-import { createSignal, Match, onSettled, Switch } from "solid-js";
+import { createSignal, Match, onSettled, Show, Switch } from "solid-js";
 import { formatShortDay } from "../lib/date";
 import { pathOf } from "./session/routes";
 
@@ -19,8 +19,9 @@ export function Waiting(props: { failed: boolean }) {
 }
 
 /**
- * What the writer should know, one thing at a time, in the header: there it moves no text. The
- * element stays, so that screen readers hear what appears in it.
+ * What the writer should know, one thing at a time, in the header: there it moves no text. Each
+ * message fits in two lines beside a long date on a phone that is 320px wide. The element stays, so
+ * that screen readers hear what appears in it.
  */
 export function Notice(props: {
   /** Whether the open date has a conflict. */
@@ -38,11 +39,11 @@ export function Notice(props: {
       <Switch>
         <Match when={props.conflict}>
           <button type="button" onClick={() => props.onShowConflict()}>
-            <span>Not saved: changed elsewhere</span>
+            <span>Not saved: conflict</span>
           </button>
         </Match>
         <Match when={props.late}>
-          <span>Not saved yet. Trying again…</span>
+          <span>Not saved. Retrying…</span>
         </Match>
         <Match when={props.formatFailed}>
           <span>Couldn’t format.</span>
@@ -58,10 +59,15 @@ export function Notice(props: {
                 }
               }}
             >
-              <span>
-                Conflict on <span class="bar-notice-day">{formatShortDay(day(), props.today)}</span>
-                {props.conflicts.length > 1 ? ` and ${props.conflicts.length - 1} more` : ""}
-              </span>
+              <Show
+                when={props.conflicts.length === 1}
+                fallback={<span>{props.conflicts.length} conflicts</span>}
+              >
+                <span>
+                  Conflict on{" "}
+                  <span class="bar-notice-day">{formatShortDay(day(), props.today)}</span>
+                </span>
+              </Show>
             </a>
           )}
         </Match>
