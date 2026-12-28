@@ -28,6 +28,7 @@ export const lockName = (date: string) => `${PREFIX}${date}`;
 
 const PREFIX = "uta:draft:";
 
+// Drafts outlive a deploy: for another shape, add a format and go on reading this one.
 const Stored = v.object({
   format: v.literal(1),
   body: v.string(),

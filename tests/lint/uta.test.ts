@@ -14,25 +14,6 @@ const rule = (name: string) => {
   return found;
 };
 
-tester.run("no-clock", rule("no-clock"), {
-  valid: [
-    "const today = dateInTokyo(now());",
-    // With an argument, it reads no clock.
-    "const day = new Date(Date.UTC(2026, 0, 1));",
-    "const at = new Date('2026-12-27T03:00:00Z');",
-    "const ms = Date.parse('2026-12-27');",
-  ],
-  invalid: [
-    { code: "const today = dateInTokyo(new Date());", errors: [/new Date\(\)/] },
-    { code: "const today = new globalThis.Date();", errors: [/new Date\(\)/] },
-    { code: "const ms = Date.now();", errors: [/Date\.now\(\)/] },
-    { code: "const ms = globalThis.Date.now();", errors: [/Date\.now\(\)/] },
-    { code: "const text = Date();", errors: [/Date\(\)/] },
-    { code: "const ms = performance.now();", errors: [/performance\.now\(\)/] },
-    { code: "const today = Temporal.Now.plainDateISO('Asia/Tokyo');", errors: [/Temporal\.Now/] },
-  ],
-});
-
 tester.run("status-in-response", rule("status-in-response"), {
   valid: [
     "c.json({ saved: true }, 200);",

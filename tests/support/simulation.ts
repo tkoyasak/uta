@@ -418,7 +418,7 @@ export async function simulate(shape: Shape, script: Array<Step>) {
         (session.base === text &&
           (text === "" ||
             world.writes.some((write) => write.date === date && write.to === text))) ||
-        // Accepted (D5): of two tabs with one date, only the text typed last is sure to survive.
+        // Accepted: of two tabs with one date, only the text typed last is sure to survive.
         sessions.some(
           (other) =>
             other.entry !== session.entry &&

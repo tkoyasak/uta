@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { LoadedEntry, Refusal, Save } from "../../src/web/entries/api";
 import type { Deps, Locks } from "../../src/web/entries/deps";
@@ -12,14 +12,16 @@ import { isWithinBodyLimit, readEntry, saveEntry } from "../../src/api/entries";
 export const TODAY = "2026-01-02";
 export const EARLIER = "2026-01-01";
 
-const migration = readFileSync(new URL("../../migrations/0001_entries.sql", import.meta.url), {
-  encoding: "utf8",
-});
+const MIGRATIONS = new URL("../../migrations/", import.meta.url);
+const migrations = readdirSync(MIGRATIONS)
+  .toSorted()
+  .map((name) => readFileSync(new URL(name, MIGRATIONS), "utf8"))
+  .join("\n");
 
 /** As much of D1 as `src/api/entries.ts` uses, on the SQLite that Node brings. */
 function createDatabase(): D1Database {
   const sqlite = new DatabaseSync(":memory:");
-  sqlite.exec(migration);
+  sqlite.exec(migrations);
   function prepare(sql: string) {
     const statement = sqlite.prepare(sql);
     let values: Array<string | null> = [];

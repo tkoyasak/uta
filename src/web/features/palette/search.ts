@@ -10,6 +10,7 @@ export interface Results {
 
 export const NO_SEARCH: Results = { matches: [], more: false, status: "idle" };
 
+// Not at each key: a search without a match reads every row, and the free plan of D1 counts them.
 const WAIT_WHILE_TYPING = 200;
 
 /** The matches of one text at a time, page by page. */

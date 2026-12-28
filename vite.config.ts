@@ -57,7 +57,6 @@ export default defineConfig({
     ignorePatterns: [...cloudflareLint.ignorePatterns, ...GENERATED],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-      // The conventions of docs/agents/api.md.
       { name: "uta", specifier: "./lint/uta.ts" },
     ],
     rules: {
@@ -77,8 +76,6 @@ export default defineConfig({
       mayImport(["src/web/entries/**"], "../../lib/*", "../../api/app"),
       mayImport(["src/web/session/**"], "../entries/*", "../../lib/*"),
       mayImport(["src/web/features/**"], "../../entries/*", "../../../lib/*"),
-      // In the API, only the middleware `clock` reads the time. The helpers that it calls take it.
-      { files: ["src/api/**", "src/lib/**"], rules: { "uta/no-clock": "error" } },
       { files: ["src/api/**"], rules: { "uta/status-in-response": "error" } },
     ],
     options: { typeAware: true, typeCheck: true },

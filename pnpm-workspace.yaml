@@ -30,6 +30,8 @@ catalog:
     vite-plus: 1.11.1
     vitest: 5.1.2
 
+# Two copies of Vitest fail with "failed to find the current suite". Its version is the one that
+# `vite-plus` depends on.
 overrides:
   vite@*: "catalog:"
   vitest@*: "catalog:"

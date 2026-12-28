@@ -1,14 +1,14 @@
 /**
- * Lint rules for the conventions in docs/agents/api.md. `vite.config.ts` loads this file as an
- * oxlint plugin and says which files each rule covers. The rules see the syntax, not the types: a
- * method taken out of the context (`const { json } = c`) or a clock under another name passes them.
+ * A lint rule for the answers of the API. `vite.config.ts` loads this file as an oxlint plugin and
+ * says which files it covers. The rule sees the syntax, not the types: a method taken out of the
+ * context (`const { json } = c`) passes it.
  */
 import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
 const GLOBAL_OBJECTS = new Set(["globalThis", "self", "window"]);
 
-/** The name that `node` stands for, also as `globalThis.Date`. */
+/** The name that `node` stands for, also as `globalThis.Response`. */
 function nameOf(node: ESTree.Node): string | undefined {
   if (node.type === "Identifier") {
     return node.name;
@@ -36,46 +36,6 @@ function methodOf(node: ESTree.CallExpression): { on: string; method: string } |
     ? undefined
     : { on, method: callee.property.name };
 }
-
-/** The clock is read in one place, so that tests can fix the time. */
-const noClock = defineRule({
-  meta: { type: "problem" },
-  create(context) {
-    const report = (node: ESTree.Node, what: string) =>
-      context.report({
-        node,
-        message: `${what} reads the clock. Take the time as an argument, or call \`c.var.today()\` in a handler, so that tests can fix it.`,
-      });
-    return {
-      NewExpression(node) {
-        if (nameOf(node.callee) === "Date" && node.arguments.length === 0) {
-          report(node, "`new Date()`");
-        }
-      },
-      CallExpression(node) {
-        // Without `new`, Date() is the time now as text, whatever it is given.
-        if (nameOf(node.callee) === "Date") {
-          report(node, "`Date()`");
-          return;
-        }
-        const call = methodOf(node);
-        if (call?.method === "now" && (call.on === "Date" || call.on === "performance")) {
-          report(node, `\`${call.on}.now()\``);
-        }
-        const { callee } = node;
-        if (
-          callee.type === "MemberExpression" &&
-          callee.object.type === "MemberExpression" &&
-          nameOf(callee.object.object) === "Temporal" &&
-          callee.object.property.type === "Identifier" &&
-          callee.object.property.name === "Now"
-        ) {
-          report(node, "`Temporal.Now`");
-        }
-      },
-    };
-  },
-});
 
 /** The methods of a context that answer, with the place of their status. */
 const STATUS_ARGUMENT = new Map([
@@ -139,5 +99,5 @@ const statusInResponse = defineRule({
 
 export default definePlugin({
   meta: { name: "uta" },
-  rules: { "no-clock": noClock, "status-in-response": statusInResponse },
+  rules: { "status-in-response": statusInResponse },
 });

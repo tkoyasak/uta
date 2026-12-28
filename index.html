@@ -2,6 +2,8 @@
 <html lang="ja">
   <head>
     <meta charset="utf-8" />
+    <!-- `interactive-widget` keeps the header in sight over the keyboard of iOS. Moving the header by
+    `visualViewport.offsetTop` instead came late, and it shook while scrolling. -->
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"

@@ -6,6 +6,8 @@
 /* What the header covers, for the browser's own scrolling and for the editor's. */
 html {
   scroll-padding-top: var(--bar-height);
+  /* No `overscroll-behavior`: it holds the header while the page is pulled, but scrolling felt stiff
+     on the iPhone, and pulling down no longer reloaded. */
 }
 
 #root {
