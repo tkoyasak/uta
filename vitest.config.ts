@@ -1,6 +1,8 @@
 import path from "node:path";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import solid from "@solidjs/vite-plugin";
 import { defineConfig } from "vite-plus";
+import { startMode } from "./start-mode.config";
 
 // Not in vite.config.ts: the plugins of the app must not load for the tests.
 export default defineConfig({
@@ -11,6 +13,7 @@ export default defineConfig({
       },
       {
         plugins: [
+          solid(startMode),
           cloudflareTest(async () => ({
             config: true,
             miniflare: {

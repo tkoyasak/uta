@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { anyCall, entryCall } from "../support/calls";
 import { comeBack, cutOff, focused, startApp, text, visit } from "./app";
 import type { App } from "./app";
 
@@ -30,18 +31,16 @@ async function changeElsewhere(page: Page, date: string, body: string) {
 
 async function refreshOnTheWay(context: BrowserContext, page: Page, date: string, body: string) {
   const gate = Promise.withResolvers<void>();
-  await context.route(`**/api/entries/${date}`, async (route) => {
-    if (route.request().method() === "GET") {
-      await gate.promise;
-    }
+  await context.route(entryCall(date), async (route) => {
+    await gate.promise;
     await route.continue();
   });
-  const asked = page.waitForRequest((request) => request.url().endsWith(date));
+  const asked = page.waitForRequest(entryCall(date));
   await changeElsewhere(page, date, body);
   await asked;
   return {
     async arrive() {
-      const answered = page.waitForResponse((response) => response.url().endsWith(date));
+      const answered = page.waitForResponse(entryCall(date));
       gate.resolve();
       await (await answered).finished();
       await page.waitForTimeout(100);
@@ -271,7 +270,7 @@ describe("Mod-S", () => {
 
   it("never opens the browser's save dialog while the entry is loading", async () => {
     const context = await app.device();
-    await context.route("**/api/entries/*", () => {});
+    await context.route(anyCall("fetchEntry"), () => {});
     const page = await context.newPage();
     await page.goto(app.url);
     await page.locator(".bar").waitFor();

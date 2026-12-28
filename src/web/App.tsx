@@ -26,7 +26,7 @@ function showConflict() {
 // nowhere to Tab on from.
 const focusDate = () => document.querySelector<HTMLElement>(".bar-date button")?.focus();
 
-export function App() {
+export default function App() {
   const view = createView();
   const palette = createOpenWhenLoaded();
   const [paletteLoaded, setPaletteLoaded] = createSignal(false);

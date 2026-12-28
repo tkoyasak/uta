@@ -2,6 +2,7 @@ import { addDays } from "@ui-sdk/core/date";
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 import { formatDay } from "../../src/lib/date";
+import { anyCall, AS_JSON, dateIn, entryCall } from "../support/calls";
 import { focused, startApp, text, visit } from "./app";
 import type { App } from "./app";
 
@@ -118,7 +119,7 @@ async function slowDate(date: string) {
   const context = await app.device();
   const answer = Promise.withResolvers<void>();
   let slow = false;
-  await context.route(`**/api/entries/${date}`, async (route) => {
+  await context.route(entryCall(date), async (route) => {
     if (slow) {
       await answer.promise;
     }
@@ -203,11 +204,11 @@ async function leftOpen(daysBack: number) {
   await context.clock.install({ time: new Date(`${yesterday}T23:55:00+09:00`) });
   const gate = Promise.withResolvers<void>();
   let midnight = false;
-  await context.route("**/api/entries/*", async (route) => {
-    const asked = route.request().url().split("/").at(-1)!;
+  await context.route(anyCall("fetchEntry"), async (route) => {
+    const asked = dateIn(route.request().url());
     if (!midnight) {
       const body = await app.read(asked === "today" ? yesterday : asked);
-      return route.fulfill({ json: { ...body, today: yesterday } });
+      return route.fulfill({ json: { ...body, today: yesterday }, headers: AS_JSON });
     }
     if (asked === "today") {
       await gate.promise;
@@ -244,7 +245,7 @@ describe("today's date", () => {
     await choose(page, "go to today");
     await inEditor(page);
     expect(path(page)).toBe("/");
-    expect(asked.filter((url) => url.includes("/api/entries/"))).toEqual([]);
+    expect(asked.filter((url) => url.includes("/fetchEntry-"))).toEqual([]);
   });
 
   it("is in the header before the server answers", async () => {
@@ -253,7 +254,7 @@ describe("today's date", () => {
     await expect.poll(() => path(page)).toBe(`/${addDays(today, -1)}`);
     await inEditor(page);
     const gate = Promise.withResolvers<void>();
-    await page.route("**/api/entries/today", async (route) => {
+    await page.route(entryCall("today"), async (route) => {
       await gate.promise;
       await route.continue();
     });
@@ -319,7 +320,9 @@ describe("the calendar without a connection", () => {
     await app.write("2026-01-26", "marked");
     const context = await app.device();
     let down = true;
-    await context.route("**/api/dates?*", (route) => (down ? route.abort() : route.continue()));
+    await context.route(anyCall("fetchDates"), (route) =>
+      down ? route.abort() : route.continue(),
+    );
     const page = await visit(context, app, "/2026-01-26");
     await page.locator(".calendar-trigger").click();
     const status = page.locator(".calendar-status");

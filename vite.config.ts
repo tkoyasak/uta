@@ -3,6 +3,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import solid from "@solidjs/vite-plugin";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
+import { startMode } from "./start-mode.config";
 
 const GENERATED = [".cloudflare/**"];
 
@@ -13,14 +14,6 @@ function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverr
       "typescript/no-restricted-imports": [
         "error",
         {
-          // Not a pattern: a place that the pattern below lets through is let through by all of them.
-          paths: [
-            {
-              name: "../../api/app",
-              allowTypeImports: true,
-              message: "Import only types from the Worker, or its code ends up in the page.",
-            },
-          ],
           patterns: [
             {
               group: ["../**", ...outside.map((place) => `!${place}`)],
@@ -36,7 +29,7 @@ function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverr
 
 export default defineConfig({
   plugins: lazyPlugins(() => [
-    solid(),
+    solid(startMode),
     // Not the local diary: the browser tests set their own folder. Not the inspector either: their
     // servers start side by side, and would race for its port.
     cloudflare(
@@ -54,10 +47,7 @@ export default defineConfig({
     extends: [cloudflareLint],
     env: cloudflareLint.env,
     ignorePatterns: [...cloudflareLint.ignorePatterns, ...GENERATED],
-    jsPlugins: [
-      { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-      { name: "uta", specifier: "./lint/uta.ts" },
-    ],
+    jsPlugins: [{ name: "vite-plus", specifier: "vite-plus/oxlint-plugin" }],
     rules: {
       "vite-plus/prefer-vite-plus-imports": "error",
       "typescript/no-deprecated": "error",
@@ -65,16 +55,15 @@ export default defineConfig({
       "react/no-unknown-property": "off",
       // Valibot recommends `v`, fast-check has no default export, and cf/config takes the
       // Worker's entry whole.
-      "import/no-namespace": ["error", { ignore: ["valibot", "fast-check", "./src/api/app"] }],
+      "import/no-namespace": ["error", { ignore: ["valibot", "fast-check", "./src/api/worker"] }],
     },
     overrides: [
       mayImport(["src/lib/**"]),
       mayImport(["src/api/**"], "../lib/*"),
-      mayImport(["src/web/*"], "../lib/*"),
-      mayImport(["src/web/entries/**"], "../../lib/*", "../../api/app"),
+      mayImport(["src/web/*"], "../lib/*", "../api/functions"),
+      mayImport(["src/web/entries/**"], "../../lib/*", "../../api/functions"),
       mayImport(["src/web/session/**"], "../entries/*", "../../lib/*"),
       mayImport(["src/web/features/**"], "../../entries/*", "../../../lib/*"),
-      { files: ["src/api/**"], rules: { "uta/status-in-response": "error" } },
     ],
     options: { typeAware: true, typeCheck: true },
   },

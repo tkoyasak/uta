@@ -210,9 +210,6 @@ catalogs:
     '@codemirror/view':
       specifier: 6.44.3
       version: 6.44.3
-    '@hono/valibot-validator':
-      specifier: 0.6.3
-      version: 0.6.3
     '@lezer/highlight':
       specifier: 1.2.5
       version: 1.2.5
@@ -240,9 +237,6 @@ catalogs:
     fast-check:
       specifier: 5.0.1
       version: 5.0.1
-    hono:
-      specifier: 5.0.3
-      version: 5.0.3
     playwright-core:
       specifier: 1.66.1
       version: 1.66.1
@@ -297,9 +291,6 @@ importers:
       '@codemirror/view':
         specifier: 'catalog:'
         version: 6.44.3
-      '@hono/valibot-validator':
-        specifier: 'catalog:'
-        version: 0.6.3(hono@5.0.3)(valibot@1.6.0(typescript@7.1.2))
       '@lezer/highlight':
         specifier: 'catalog:'
         version: 1.2.5
@@ -327,9 +318,6 @@ importers:
       fast-check:
         specifier: 'catalog:'
         version: 5.0.1
-      hono:
-        specifier: 'catalog:'
-        version: 5.0.3
       playwright-core:
         specifier: 'catalog:'
         version: 1.66.1
@@ -695,12 +683,6 @@ packages:
     engines: {node: '>=18'}
     cpu: [x64]
     os: [win32]
-
-  '@hono/valibot-validator@0.6.3':
-    resolution: {integrity: sha512-deqZCCvP4xrI0f+1otHc0ZoaQthWXJq8hzDFhRYYDfk+h7ErlNmFqMjImKlc7XH2GoeoTMVYzUYwCsprACSA+A==}
-    peerDependencies:
-      hono: '>=3.9.0'
-      valibot: ^1.0.0 || ^1.0.0-beta.4 || ^1.0.0-rc
 
   '@img/colour@1.1.0':
     resolution: {integrity: sha512-Td76q7j57o/tLVdgS746cYARfSyxk8iEfRxewL9h4OMzYhbW4TAcppl0mT4eyqXddh6L/jwoM75mo7ixa/pCeQ==}
@@ -1782,10 +1764,6 @@ packages:
     engines: {node: ^8.16.0 || ^10.6.0 || >=11.0.0}
     os: [darwin]
 
-  hono@5.0.3:
-    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
-    engines: {node: '>=22.12.0'}
-
   is-what@4.1.16:
     resolution: {integrity: sha512-ZhMwEosbFJkA0YhFnNDgTM4ZxDRsS6HqTo7qsZM08fehyRYIYa0yHu5R6mgo1n/8MgaPBXiPimPD77baVFYg+A==}
     engines: {node: '>=12.13'}
@@ -2535,11 +2513,6 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/valibot-validator@0.6.3(hono@5.0.3)(valibot@1.6.0(typescript@7.1.2))':
-    dependencies:
-      hono: 5.0.3
-      valibot: 1.6.0(typescript@7.1.2)
-
   '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.5':
@@ -3274,8 +3247,6 @@ snapshots:
 
   fsevents@2.3.3:
     optional: true
-
-  hono@5.0.3: {}
 
   is-what@4.1.16: {}
 

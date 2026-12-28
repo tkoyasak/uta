@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import type { Page, Route } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { anyCall } from "../support/calls";
 import { startApp, visit } from "./app";
 import type { App } from "./app";
 
@@ -58,8 +59,8 @@ const FILES: Array<[string, Awaited]> = [
   ],
 ];
 const ANSWERS: Array<[string, Awaited]> = [
-  ["the marked days", { url: "**/api/dates?*", ask: openCalendar, shows: ".has-entry" }],
-  ["the matches", { url: "**/api/search", ask: search, shows: ".palette-match" }],
+  ["the marked days", { url: anyCall("fetchDates"), ask: openCalendar, shows: ".has-entry" }],
+  ["the matches", { url: anyCall("findEntries"), ask: search, shows: ".palette-match" }],
 ];
 
 async function spoiled(
@@ -99,12 +100,14 @@ describe("what the page waits for after the entry", () => {
       "../../.cloudflare/output/v1/workers/default/assets/assets",
     );
     // Not every script: what the UI library loads late by itself is not the page's.
-    const main = (await readdir(folder)).find((name) => /^index-.*\.js$/.test(name))!;
+    const main = (await readdir(folder)).find((name) => /entry-client-.*\.js$/.test(name))!;
     const code = await readFile(path.join(folder, main), "utf8");
     const parts = [...code.matchAll(/import\(["'`]\.\/([\w-]+?)-[\w-]{8}\.js["'`]\)/g)];
     const listed = FILES.flatMap(([, { url }]) => /assets\/(\w+)-\*\.js$/.exec(url)?.[1] ?? []);
     // Not "bmd": the user has to ask for the formatter again, as deploy.test.ts checks.
-    expect(new Set(parts.map(([, name]) => name))).toEqual(new Set([...listed, "bmd"]));
+    // Not "decode": Solid loads it for an answer that JSON cannot carry, and the API gives none.
+    const unlisted = ["bmd", "decode"];
+    expect(new Set(parts.map(([, name]) => name))).toEqual(new Set([...listed, ...unlisted]));
   });
 
   it.each([...FILES, ...ANSWERS])(

@@ -1,74 +1,48 @@
+import { configureServerFunctionsServer } from "@solidjs/web/server-functions/server";
 import { env, exports } from "cloudflare:workers";
-import { testClient } from "hono/testing";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import app from "../../src/api/app";
 import { MAX_BODY_BYTES } from "../../src/api/entries";
-
-const OWN_PAGE = { "sec-fetch-site": "same-origin" };
+import type { Refusal } from "../../src/api/entries";
+import type { FoundPage, LoadedEntry } from "../../src/web/entries/api";
+import { reading, READS, sending, WRITES } from "../support/calls";
 
 const TODAY = "2026-12-27";
 
 beforeEach(() => void vi.setSystemTime("2026-12-27T03:00:00Z"));
 
-// Not by path: a change to the requests or answers of the API has to fail the type check.
-const { api } = testClient(app, env, undefined, { headers: OWN_PAGE });
-
-function call(
-  path: string,
-  method = "GET",
-  json?: unknown,
-  headers: Record<string, string> = OWN_PAGE,
-) {
-  return exports.default.fetch(
-    new Request(`https://uta.test/api${path}`, {
-      method,
-      headers: { ...headers, "content-type": "application/json" },
-      ...(json === undefined ? null : { body: JSON.stringify(json) }),
-    }),
-  );
-}
+// Not by calling the functions: only a request passes the checks in front of them, and gets a status.
+const ask = ([path, init]: [string, RequestInit]) =>
+  exports.default.fetch(new Request(`https://uta.test${path}`, init));
 
 const version = () => crypto.randomUUID();
 
 const save = (date: string, body: string, as: string, replaces: Array<string> = []) =>
-  api.entries[":date"].$put({ param: { date }, json: { body, version: as, replaces } });
+  ask(sending("storeEntry", [date, { body, version: as, replaces }]));
 
-function succeeded(status: number): asserts status is 200 {
-  if (status !== 200) {
-    throw new Error(`The API answered ${status}`);
+async function answered<T>(asking: Promise<Response>): Promise<T> {
+  const answer = await asking;
+  if (answer.status !== 200) {
+    throw new Error(`The API answered ${answer.status}`);
   }
+  return answer.json<T>();
 }
 
-async function stored(date: string) {
-  const answer = await api.entries[":date"].$get({ param: { date } });
-  succeeded(answer.status);
-  return answer.json();
-}
+const stored = (date: string) => answered<LoadedEntry>(ask(reading("fetchEntry", [date])));
+const dates = (from: string, to: string) =>
+  answered<Array<string>>(ask(reading("fetchDates", [from, to])));
+const search = (text: string, before?: string) =>
+  answered<FoundPage>(ask(sending("findEntries", before === undefined ? [text] : [text, before])));
 
-async function dates(from: string, to: string) {
-  const answer = await api.dates.$get({ query: { from, to } });
-  succeeded(answer.status);
-  return answer.json();
-}
-
-async function search(text: string, before?: string) {
-  const answer = await api.search.$post({
-    json: before === undefined ? { text } : { text, before },
-  });
-  succeeded(answer.status);
-  return answer.json();
-}
-
-async function refusedBy(saving: ReturnType<typeof save>) {
-  const answer = await saving;
-  return answer.status === 409 ? answer.json() : undefined;
+async function refusedBy(saving: Promise<Response>): Promise<Refusal | undefined> {
+  const outcome = await answered<{ saved: boolean; refusedBy?: Refusal }>(saving);
+  return outcome.saved ? undefined : outcome.refusedBy;
 }
 
 describe("saving", () => {
   it("replaces a version that the save builds on", async () => {
     const [first, second] = [version(), version()];
-    expect((await save("2026-01-01", "one", first)).status).toBe(200);
-    expect((await save("2026-01-01", "two\n", second, [first])).status).toBe(200);
+    expect(await refusedBy(save("2026-01-01", "one", first))).toBeUndefined();
+    expect(await refusedBy(save("2026-01-01", "two\n", second, [first]))).toBeUndefined();
     expect(await stored("2026-01-01")).toMatchObject({ body: "two\n", version: second });
   });
 
@@ -76,28 +50,27 @@ describe("saving", () => {
     const [first, second] = [version(), version()];
     await save("2026-01-02", "one", first);
     await save("2026-01-02", "two", second, [first]);
-    const refused = await save("2026-01-02", "stale", version(), [first]);
-    expect(refused.status).toBe(409);
-    expect(await refused.json()).toEqual({ body: "two", version: second, builtUpon: false });
+    const refusal = await refusedBy(save("2026-01-02", "stale", version(), [first]));
+    expect(refusal).toEqual({ body: "two", version: second, builtUpon: false });
     expect(await stored("2026-01-02")).toMatchObject({ body: "two", version: second });
   });
 
   it("refuses a first save if the date has been saved elsewhere", async () => {
     await save("2026-01-03", "one", version());
-    expect((await save("2026-01-03", "other", version())).status).toBe(409);
+    expect(await refusedBy(save("2026-01-03", "other", version()))).toMatchObject({ body: "one" });
   });
 
   it("confirms the same save again", async () => {
     const only = version();
     await save("2026-01-04", "one", only);
-    expect((await save("2026-01-04", "one", only)).status).toBe(200);
+    expect(await refusedBy(save("2026-01-04", "one", only))).toBeUndefined();
   });
 
   it("accepts a save that builds on one whose reply was lost", async () => {
     const [loaded, lost] = [version(), version()];
     await save("2026-01-05", "one", loaded);
     await save("2026-01-05", "two", lost, [loaded]);
-    expect((await save("2026-01-05", "three", version(), [loaded, lost])).status).toBe(200);
+    expect(await refusedBy(save("2026-01-05", "three", version(), [loaded, lost]))).toBeUndefined();
   });
 
   it("tells a save that was stored, and built upon since, from one that never was", async () => {
@@ -137,11 +110,11 @@ describe("saving", () => {
   });
 
   it("lets one of two saves at the same time through", async () => {
-    const answers = await Promise.all([
-      save("2026-01-06", "one", version()),
-      save("2026-01-06", "two", version()),
+    const refusals = await Promise.all([
+      refusedBy(save("2026-01-06", "one", version())),
+      refusedBy(save("2026-01-06", "two", version())),
     ]);
-    expect(answers.map(({ status }) => status).toSorted((a, b) => a - b)).toEqual([200, 409]);
+    expect(refusals.filter((refusal) => refusal === undefined)).toHaveLength(1);
   });
 
   it("accepts today and refuses tomorrow, with today as in Tokyo", async () => {
@@ -163,10 +136,17 @@ describe("saving", () => {
     expect((await stored(date)).body).toBe(longest);
   });
 
+  it("accepts a body of that length also when JSON makes it twice as long", async () => {
+    const lines = "\n".repeat(MAX_BODY_BYTES - 1) + "a";
+    expect(await refusedBy(save("2026-01-11", lines, version()))).toBeUndefined();
+    expect((await stored("2026-01-11")).body).toBe(lines);
+  });
+
   it("refuses input that is not a save", async () => {
     expect((await save("2026-02-30", "x", version())).status).toBe(400);
     expect((await save("2026-01-07", "x", "not a version")).status).toBe(400);
-    expect((await call("/entries/2026-01-07", "PUT", { version: version() })).status).toBe(400);
+    const noBody = { version: version(), replaces: [] };
+    expect((await ask(sending("storeEntry", ["2026-01-07", noBody]))).status).toBe(400);
   });
 });
 
@@ -174,11 +154,13 @@ describe("a blank body", () => {
   it("has no entry, but a stale page cannot bring the deleted text back", async () => {
     const [written, deleted] = [version(), version()];
     await save("2026-02-01", "to be deleted", written);
-    expect((await save("2026-02-01", " \n　", deleted, [written])).status).toBe(200);
+    expect(await refusedBy(save("2026-02-01", " \n　", deleted, [written]))).toBeUndefined();
     expect(await stored("2026-02-01")).toMatchObject({ body: "", version: deleted });
     expect(await dates("2026-02-01", "2026-02-01")).toEqual([]);
     expect((await search("to be deleted")).matches).toEqual([]);
-    expect((await save("2026-02-01", "to be deleted!", version(), [written])).status).toBe(409);
+    expect(
+      await refusedBy(save("2026-02-01", "to be deleted!", version(), [written])),
+    ).toMatchObject({ body: "" });
   });
 });
 
@@ -255,7 +237,7 @@ describe("search", () => {
 });
 
 describe("requests from elsewhere", () => {
-  it("are refused on every route of the API, whether it reads or writes", async () => {
+  it("are refused by every function, whether it reads or writes", async () => {
     const elsewhere: Array<Record<string, string>> = [
       {},
       { "sec-fetch-site": "cross-site" },
@@ -264,24 +246,20 @@ describe("requests from elsewhere", () => {
     ];
     const written = version();
     await save("2026-06-02", "secret", written);
-    const json = { body: "overwritten", version: version(), replaces: [written], text: "secret" };
-    const routes = app.routes.map(({ method, path }) => ({
-      method: method === "ALL" ? "GET" : method,
-      path: path.replaceAll(/:[^/]+/g, "2026-06-02").replaceAll("*", "x"),
-    }));
-    expect(routes.length).toBeGreaterThanOrEqual(4);
+    const args = {
+      fetchEntry: ["2026-06-02"],
+      fetchDates: ["2026-06-01", "2026-06-30"],
+      storeEntry: ["2026-06-02", { body: "overwritten", version: version(), replaces: [written] }],
+      findEntries: ["secret"],
+    };
     for (const headers of elsewhere) {
-      for (const { method, path } of routes) {
-        const answer = await app.request(
-          path,
-          {
-            method,
-            headers: { ...headers, "content-type": "application/json" },
-            ...(method === "GET" ? null : { body: JSON.stringify(json) }),
-          },
-          env,
-        );
-        expect(`${method} ${path} ${answer.status}`).toBe(`${method} ${path} 403`);
+      const calls = [
+        ...READS.map((name) => reading(name, args[name], headers)),
+        ...WRITES.map((name) => sending(name, args[name], headers)),
+      ];
+      for (const call of calls) {
+        const answer = await ask(call);
+        expect(`${call[0]} ${answer.status}`).toBe(`${call[0]} 403`);
         expect(await answer.text()).not.toContain("secret");
       }
     }
@@ -289,15 +267,44 @@ describe("requests from elsewhere", () => {
   });
 });
 
+describe("a tab that was opened before a deploy", () => {
+  it("still saves", async () => {
+    // As a build does. The page sends the id of its own build with each save.
+    configureServerFunctionsServer({ buildId: "deployed" });
+    const saving = sending(
+      "storeEntry",
+      ["2026-06-03", { body: "typed", version: version(), replaces: [] }],
+      { "sec-fetch-site": "same-origin", "x-server-function-build": "open in the tab" },
+    );
+    expect(await refusedBy(ask(saving))).toBeUndefined();
+    expect(await stored("2026-06-03")).toMatchObject({ body: "typed" });
+  });
+
+  // The page reloads for 404, and its unsaved text comes back from the draft.
+  it("gets 404 for the addresses that the API had with Hono", async () => {
+    const json = { "sec-fetch-site": "same-origin", "content-type": "application/json" };
+    const body = JSON.stringify({ body: "typed", version: version(), replaces: [] });
+    const calls: Array<[string, RequestInit]> = [
+      ["/api/entries/today", { headers: json }],
+      ["/api/entries/2026-06-04", { method: "PUT", headers: json, body }],
+      ["/api/dates?from=2026-06-01&to=2026-06-30", { headers: json }],
+      ["/api/search", { method: "POST", headers: json, body: '{"text":"x"}' }],
+    ];
+    for (const call of calls) {
+      expect(`${call[0]} ${(await ask(call)).status}`).toBe(`${call[0]} 404`);
+    }
+  });
+});
+
 describe("every answer", () => {
   it("stays out of the browser's cache, also when it is an error", async () => {
     const answers = [
-      await call("/entries/today"),
-      await call("/dates?from=2026-01-01&to=2026-01-31"),
-      await call("/entries/2026-02-30"),
-      await call("/search", "POST", { text: "x" }),
-      await call("/entries/today", "GET", undefined, {}),
-      await call("/nothing"),
+      await ask(reading("fetchEntry", ["today"])),
+      await ask(reading("fetchDates", ["2026-01-01", "2026-01-31"])),
+      await ask(reading("fetchEntry", ["2026-02-30"])),
+      await ask(sending("findEntries", ["x"])),
+      await ask(reading("fetchEntry", ["today"], {})),
+      await ask(["/api/nothing", { headers: { "sec-fetch-site": "same-origin" } }]),
     ];
     for (const answer of answers) {
       expect(answer.headers.get("cache-control")).toBe("no-store");

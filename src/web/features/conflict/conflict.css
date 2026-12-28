@@ -68,7 +68,7 @@
 }
 
 @media (min-width: 900px) {
-  #root:has(.page-conflict) > .bar {
+  body:has(.page-conflict) > .bar {
     max-width: 72rem;
   }
 

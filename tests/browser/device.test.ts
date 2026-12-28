@@ -1,5 +1,6 @@
 import type { BrowserContext, Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { reading } from "../support/calls";
 import { cutOff, startApp, text, visit } from "./app";
 import type { App } from "./app";
 
@@ -44,7 +45,8 @@ describe("the API", () => {
   it("refuses a request that the page itself did not make", async () => {
     await app.write("2026-01-06", "private");
     for (const headers of [{}, { "sec-fetch-site": "cross-site" }]) {
-      const read = await fetch(`${app.url}/api/entries/2026-01-06`, { headers });
+      const [at, init] = reading("fetchEntry", ["2026-01-06"], headers);
+      const read = await fetch(app.url + at, init);
       expect(read.status).toBe(403);
       expect(await read.text()).not.toContain("private");
     }
