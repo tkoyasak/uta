@@ -13,6 +13,7 @@ import type { EditorHandle } from "../editor/Editor";
 import { createLeftovers } from "../writing/leftovers";
 import { createWriter } from "../writing/writer";
 import type { View, Writer } from "../writing/writer";
+import { createFormatting } from "./formatting";
 import { watchPresence } from "./presence";
 import { reloadWhenOutdated } from "./reload";
 
@@ -30,6 +31,7 @@ export function createSession() {
   const match = useMatch({ from: "/{-$date}", shouldThrow: false });
   const [conflicts, setConflicts] = createSignal<Array<string>>([]);
   const sendLeftovers = createLeftovers(device, setConflicts);
+  const editor = { current: undefined as EditorHandle | undefined };
 
   // Not read from the match where the writer is made: the match changes when the entry does not.
   const loaded = createMemo(() => {
@@ -92,7 +94,8 @@ export function createSession() {
     date,
     today,
     conflicts: otherConflicts,
-    editor: { current: undefined as EditorHandle | undefined },
+    editor,
+    ...createFormatting(editor),
     // Says whether another date has to load.
     go(target: string): boolean {
       const known = isStillToday(today()) ? today() : undefined;

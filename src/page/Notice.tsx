@@ -9,8 +9,8 @@ function showConflict() {
   scrollTo({ top: 0 });
 }
 
-export function Notice(props: { formatFailed: boolean }) {
-  const { opened, today, conflicts } = useContext(SessionContext);
+export function Notice() {
+  const { opened, today, conflicts, formatFailed } = useContext(SessionContext);
   const view = () => opened()?.view();
 
   return (
@@ -25,7 +25,7 @@ export function Notice(props: { formatFailed: boolean }) {
         <Match when={view()?.late}>
           <span>Not saved. Retrying…</span>
         </Match>
-        <Match when={props.formatFailed}>
+        <Match when={formatFailed()}>
           <span>Couldn’t format.</span>
         </Match>
         <Match when={conflicts().at(-1)}>
