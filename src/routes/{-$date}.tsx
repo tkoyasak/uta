@@ -4,27 +4,33 @@ import { EntryPage } from "../page/EntryPage";
 import { toToday } from "../page/loading";
 
 export const Route = createFileRoute("/{-$date}")({
-  async loader({ params, context, abortController }) {
-    const { date = "today" } = params;
-    // Not in `beforeLoad`: on the first load, the release candidate then never shows today.
-    if (date !== "today" && !isDate(date)) {
-      throw toToday();
-    }
-    const entry = await context.loading.load(date, abortController.signal);
-    // Not compared with the device's date: only the server says which day is today.
-    if (entry.date > entry.today) {
-      throw toToday();
-    }
-    return entry;
+  loader: {
+    async handler({ params, context, abortController }) {
+      const { date = "today" } = params;
+      // Not in `beforeLoad`: on the first load, the release candidate then never shows today.
+      if (date !== "today" && !isDate(date)) {
+        throw toToday();
+      }
+      const entry = await context.loading.load(date, abortController.signal);
+      // Not compared with the device's date: only the server says which day is today.
+      if (entry.date > entry.today) {
+        throw toToday();
+      }
+      return entry;
+    },
+    // Not in the background: the writer could type on in the old entry meanwhile.
+    staleReloadMode: "blocking",
   },
+  // Not left to `staleTime`: for a date that the writer goes back to before the next one has loaded,
+  // the router looks at it only if the address is spelled as before. With a slash at its end, the
+  // entry would be the first one again, without what was saved.
+  shouldReload: true,
   head({ params, loaderData }) {
     const date = loaderData?.date ?? params.date;
     return {
       meta: [{ title: date !== undefined && isDate(date) ? `${formatDate(date)} · Uta` : "Uta" }],
     };
   },
-  // Not loaded again by the router: the writer keeps up with the server, also under unsaved text.
-  staleTime: Infinity,
   gcTime: 0,
   pendingMs: 0,
   pendingMinMs: 0,
