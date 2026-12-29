@@ -10,7 +10,7 @@ import {
 import type { Accessor } from "solid-js";
 import { dateInTokyo, isDate } from "../diary/date";
 import type { EditorHandle } from "../editor/Editor";
-import { createLeftovers } from "../writing/leftovers";
+import { createLeftoverSender } from "../writing/leftovers";
 import { createWriter } from "../writing/writer";
 import type { View, Writer } from "../writing/writer";
 import { createFormatting } from "./formatting";
@@ -30,7 +30,7 @@ export function createSession() {
   const { device } = router.options.context;
   const match = useMatch({ from: "/{-$date}", shouldThrow: false });
   const [conflicts, setConflicts] = createSignal<Array<string>>([]);
-  const sendLeftovers = createLeftovers(device, setConflicts);
+  const sendLeftovers = createLeftoverSender(device, setConflicts);
   const editor = { current: undefined as EditorHandle | undefined };
 
   // Not read from the match where the writer is made: the match changes when the entry does not.

@@ -28,7 +28,7 @@ const asStored = (body: string) => (body.trim() === "" ? "" : body);
 
 export const isSameBody = (one: string, other: string) => asStored(one) === asStored(other);
 
-const holding = ({ body, version }: Revision): Writing => ({
+const savedAs = ({ body, version }: Revision): Writing => ({
   kind: "saved",
   text: body,
   base: body,
@@ -44,7 +44,7 @@ export function open(entry: LoadedEntry, draft: Draft | undefined): Writing {
     draft === undefined ||
     (lastVersionOf(draft) === entry.version && isSameBody(entry.body, draft.body))
   ) {
-    return holding(entry);
+    return savedAs(entry);
   }
   const { body, replaces, sent } = draft;
   const text = { text: body, base: undefined, replaces };
@@ -90,7 +90,7 @@ export function answer(state: Writing, save: Save, refusal: Refusal | undefined)
     return { kind: "saved", text, base: text, replaces: [refusal.version] };
   }
   if (refusal.builtUpon && text === save.body) {
-    return holding(refusal);
+    return savedAs(refusal);
   }
   // Not a conflict: it is the body that this text was written on, under a new version.
   if (base !== undefined && isSameBody(refusal.body, base)) {
@@ -102,7 +102,7 @@ export function answer(state: Writing, save: Save, refusal: Refusal | undefined)
 export function refresh(state: Writing, revision: Revision): Writing {
   // Not by body: the server stores a blank one as empty, and the editor keeps what was typed.
   const isNews = revision.version !== lastVersionOf(state);
-  return state.kind === "saved" && isNews ? holding(revision) : state;
+  return state.kind === "saved" && isNews ? savedAs(revision) : state;
 }
 
 export function keepOwn(state: Writing): Writing {
@@ -115,7 +115,7 @@ export function keepOwn(state: Writing): Writing {
 }
 
 export const takeTheirs = (state: Writing): Writing =>
-  state.kind === "conflict" ? holding(state.theirs) : state;
+  state.kind === "conflict" ? savedAs(state.theirs) : state;
 
 export function draftOf(state: Writing): Draft | undefined {
   if (state.kind === "saved") {

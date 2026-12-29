@@ -10,7 +10,7 @@ export interface Drafts {
   dates(): Array<string>;
   // In place of whatever is there: the text typed last wins. `previous` is what the same page wrote
   // before.
-  write(date: string, draft: Draft, previous?: Draft): void;
+  overwrite(date: string, draft: Draft, previous?: Draft): void;
   // Only if nobody has typed another text since.
   update(date: string, draft: Draft, previous?: Draft): void;
   // Only if it is still this text. After the answer to a save, only if that was its last one: another
@@ -76,7 +76,7 @@ export function draftsIn(storage: () => DraftStorage): Drafts {
         .filter((date) => isDate(date) && stored(date) !== undefined);
       return [...new Set([...dates, ...memory.keys()])].toSorted();
     },
-    write(date, draft, previous) {
+    overwrite(date, draft, previous) {
       const isWritten = attempt((store) => {
         const value = store.getItem(PREFIX + date);
         // Not overwritten: a newer version of the app may have written it.
@@ -107,7 +107,7 @@ export function draftsIn(storage: () => DraftStorage): Drafts {
       const known = new Set([...draft.replaces, ...(previous?.replaces ?? [])]);
       const others = found?.replaces.filter((version) => !known.has(version)) ?? [];
       const { body, replaces } = draft;
-      drafts.write(
+      drafts.overwrite(
         date,
         others.length > 0 ? { body, replaces: [...replaces, ...others] } : draft,
         draft,

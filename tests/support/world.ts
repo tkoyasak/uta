@@ -6,7 +6,7 @@ import type { LoadedEntry } from "../../src/diary/types";
 import type { DateLocks, Device } from "../../src/writing/device";
 import { draftsIn } from "../../src/writing/drafts";
 import type { DraftStorage, Drafts } from "../../src/writing/drafts";
-import { createLeftovers } from "../../src/writing/leftovers";
+import { createLeftoverSender } from "../../src/writing/leftovers";
 import { loadEntry } from "../../src/writing/load";
 import { isSameBody } from "../../src/writing/state";
 import type { Save } from "../../src/writing/state";
@@ -264,7 +264,7 @@ export function createWorld() {
       mail: [],
       writer: undefined,
       conflicts: [],
-      sendLeftovers: createLeftovers(device, (conflicts) => {
+      sendLeftovers: createLeftoverSender(device, (conflicts) => {
         tab.conflicts = conflicts;
       }),
       open(target) {

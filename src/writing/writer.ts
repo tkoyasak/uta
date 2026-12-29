@@ -31,7 +31,7 @@ export type Writer = ReturnType<typeof createWriter>;
 export function createWriter(entry: LoadedEntry, device: Device) {
   const { date } = entry;
   const { drafts } = device;
-  const hold = device.locks.hold(date);
+  const lock = device.locks.hold(date);
   const listeners = new Set<Partial<Listener>>();
   let state = open(entry, drafts.read(date));
   let { today } = entry;
@@ -60,7 +60,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
     cancelTimer = undefined;
   }
 
-  function wait(ms: number, run: () => void) {
+  function schedule(ms: number, run: () => void) {
     stopTimer();
     cancelTimer = device.later(ms, () => {
       cancelTimer = undefined;
@@ -72,12 +72,12 @@ export function createWriter(entry: LoadedEntry, device: Device) {
 
   function plan() {
     if (state.kind === "unsaved" || state.kind === "saving") {
-      wait(TYPING_PAUSE, () => void sendNow());
+      schedule(TYPING_PAUSE, () => void sendNow());
       return;
     }
     stopTimer();
     if (state.kind === "saved" && behind) {
-      ask();
+      refreshNow();
     }
   }
 
@@ -136,7 +136,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       { body: next.text, replaces: next.replaces, sent: save.version },
       draftOf(state),
     );
-    wait(ANSWER_TIMEOUT, () => void sendNow());
+    schedule(ANSWER_TIMEOUT, () => void sendNow());
     become(next);
     cancelLate ??= device.later(LATE_AFTER, () => {
       late = true;
@@ -159,17 +159,17 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       },
       () => {
         if (!closed && state.kind === "saving" && state.save.version === save.version) {
-          wait(retryDelay(++failures), () => void sendNow());
+          schedule(retryDelay(++failures), () => void sendNow());
         }
       },
     );
   }
 
-  function ask() {
+  function refreshNow() {
     const from = state;
     const since = returns;
     const isOutdated = () => closed || state !== from || returns !== since;
-    wait(ANSWER_TIMEOUT, ask);
+    schedule(ANSWER_TIMEOUT, refreshNow);
     device.load(date).then(
       function answered(loaded) {
         const next = refresh(state, loaded);
@@ -182,7 +182,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       },
       () => {
         if (!isOutdated()) {
-          wait(retryDelay(++failures), ask);
+          schedule(retryDelay(++failures), refreshNow);
         }
       },
     );
@@ -213,7 +213,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       if (draft === undefined) {
         drafts.forget(date, state.text);
       } else {
-        drafts.write(date, draft, draftOf(state));
+        drafts.overwrite(date, draft, draftOf(state));
       }
       become(next);
     },
@@ -244,7 +244,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       returns++;
       behind = true;
       if (state.kind === "saved") {
-        ask();
+        refreshNow();
       } else if (isUnsaved() && !converting) {
         void sendNow();
       }
@@ -255,7 +255,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
         const draft = draftOf(next);
         // Not left to `settle`: that spares what another tab has typed since, and the choice is newer.
         if (draft !== undefined && !drafts.isStored(date, draft.body)) {
-          drafts.write(date, draft, draftOf(state));
+          drafts.overwrite(date, draft, draftOf(state));
         }
         settle(next);
         if (isUnsaved()) {
@@ -281,7 +281,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       if (last !== undefined) {
         await inTime(device, last).catch(() => {});
       }
-      await hold.release();
+      await lock.release();
     },
   };
 }
