@@ -10,7 +10,7 @@ catalog:
     "@codemirror/language": 6.13.1
     "@codemirror/merge": 6.13.0
     "@codemirror/state": 6.7.6
-    "@codemirror/view": 6.44.3
+    "@codemirror/view": 6.44.4
     "@lezer/highlight": 1.2.5
     "@solidjs/vite-plugin": 3.0.1
     "@solidjs/web": 2.0.6
