@@ -10,7 +10,7 @@ const VersionSchema = v.pipe(v.string(), v.uuid());
 
 const today = () => dateInTokyo(new Date());
 
-function refuse(status: number, reason: string): never {
+function failWith(status: number, reason: string): never {
   setResponseStatus(status);
   throw new Error(reason);
 }
@@ -21,7 +21,7 @@ const valid =
   <Schema extends v.GenericSchema>(schema: Schema) =>
   (input: v.InferInput<Schema>): v.InferOutput<Schema> => {
     const result = v.safeParse(schema, input);
-    return result.success ? result.output : refuse(400, "Not valid");
+    return result.success ? result.output : failWith(400, "Not valid");
   };
 
 export const fetchEntry = createServerFn({ method: "GET" })
@@ -46,11 +46,11 @@ export const saveEntry = createServerFn({ method: "POST" })
   )
   .handler(({ data }) => {
     if (data.date > today()) {
-      return refuse(422, "Later than today");
+      return failWith(422, "Later than today");
     }
     // Not in the schema: its 400 would make the page reload, and the text would stay unsaved.
     if (isTooLong(data.body)) {
-      return refuse(413, "Too long");
+      return failWith(413, "Too long");
     }
     return writeEntry(env.DB, data);
   });
