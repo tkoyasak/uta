@@ -3,7 +3,7 @@ const KEEPALIVE_BYTES = 60 * 1024;
 
 // What a page from before a deploy is answered, or a page without a login. A redirect that is not
 // followed has the status 0.
-const OUTDATED = new Set([0, 400, 404, 405]);
+const OUTDATED_STATUSES = new Set([0, 400, 404, 405]);
 
 const outdated = new EventTarget();
 
@@ -37,7 +37,7 @@ export async function send(address: string, init: RequestInit): Promise<Response
     // would refuse to send the next ones.
     keepalive: isLasting && typeof body === "string" && new Blob([body]).size <= KEEPALIVE_BYTES,
   });
-  if (OUTDATED.has(response.status)) {
+  if (OUTDATED_STATUSES.has(response.status)) {
     reportOutdated();
   }
   return response;
