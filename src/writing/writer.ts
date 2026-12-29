@@ -108,7 +108,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
 
   // Not under a conversion: the text must not change there. The answer is looked at again when the
   // conversion ends.
-  function isHeldBack(next: Writing, again: () => void): boolean {
+  function holdBack(next: Writing, again: () => void): boolean {
     if (!composing || (next.text === state.text && next.kind !== "conflict")) {
       return false;
     }
@@ -143,7 +143,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
           if (settled.kind === "saved") {
             drafts.forget(date, state.text, lastOf(state));
           }
-        } else if (!isHeldBack(settled, () => answered(refusal))) {
+        } else if (!holdBack(settled, () => answered(refusal))) {
           settle(settled);
         }
       },
@@ -163,7 +163,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
     device.load(date).then(
       function answered(loaded) {
         const next = refresh(state, loaded);
-        if (isOutdated() || isHeldBack(next, () => answered(loaded))) {
+        if (isOutdated() || holdBack(next, () => answered(loaded))) {
           return;
         }
         behind = false;
