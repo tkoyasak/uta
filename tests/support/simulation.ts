@@ -241,7 +241,7 @@ export async function simulate(shape: Shape, script: Array<Step>) {
         return choose(slot, step.do === "keep");
       case "convert":
       case "converted":
-        return writer?.compose(step.do === "convert");
+        return writer?.setConverting(step.do === "convert");
       case "leave":
         return writer?.leave();
       case "return":
@@ -318,7 +318,7 @@ export async function simulate(shape: Shape, script: Array<Step>) {
 
   // Every tab that is left gets through.
   for (const slot of slots) {
-    slot.tab?.writer?.compose(false);
+    slot.tab?.writer?.setConverting(false);
   }
   for (let round = 0; round < 2; round++) {
     for (const slot of slots) {

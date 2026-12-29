@@ -123,11 +123,11 @@ describe("saving", () => {
 describe("a conversion by an input method", () => {
   it("holds back the saving until it ends", async () => {
     const { writer } = await openWriter(world);
-    writer.compose(true);
+    writer.setConverting(true);
     writer.type("か");
     await world.wait(60_000);
     expect(world.requests).toEqual([]);
-    writer.compose(false);
+    writer.setConverting(false);
     await pause();
     expect(await bodyOf()).toBe("か");
   });
@@ -135,22 +135,22 @@ describe("a conversion by an input method", () => {
   it("holds back a text of the server until it ends", async () => {
     const { writer } = await openWriter(world);
     await world.writeElsewhere("other");
-    writer.compose(true);
+    writer.setConverting(true);
     writer.comeBack();
     await world.settle();
     expect(writer.view().writing.text).toBe("");
-    writer.compose(false);
+    writer.setConverting(false);
     expect(writer.view().writing.text).toBe("other");
   });
 
   it("keeps a text of the server away for good if it typed something", async () => {
     const { writer } = await openWriter(world);
     await world.writeElsewhere("other");
-    writer.compose(true);
+    writer.setConverting(true);
     writer.comeBack();
     await world.settle();
     writer.type("か");
-    writer.compose(false);
+    writer.setConverting(false);
     expect(writer.view().writing).toMatchObject({ kind: "unsaved", text: "か" });
   });
 
@@ -159,10 +159,10 @@ describe("a conversion by an input method", () => {
     await world.writeElsewhere("other");
     writer.type("a");
     await world.wait(1000);
-    writer.compose(true);
+    writer.setConverting(true);
     await world.settle();
     expect(writer.view().writing.kind).toBe("saving");
-    writer.compose(false);
+    writer.setConverting(false);
     expect(writer.view().writing.kind).toBe("conflict");
   });
 });

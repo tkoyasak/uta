@@ -57,7 +57,7 @@ export function Editor(props: { writer: Writer; onReady: (handle: EditorHandle) 
 
   onSettled(() => {
     const { writer } = props;
-    const conversions = watchConversions((active) => writer.compose(active));
+    const conversions = watchConversions((active) => writer.setConverting(active));
     const doc = normalizeLineBreaks(writer.view().writing.text);
     const view = new EditorView({
       parent: host,
