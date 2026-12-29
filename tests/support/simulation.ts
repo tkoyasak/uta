@@ -97,6 +97,16 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     }
   }
 
+  // Not left to the visit that typed a word: that one may have taken it back, and have saved that.
+  function wantAgain(text: string, visit: Visit) {
+    for (const each of wordsOf(text)) {
+      const word = words.get(each);
+      if (word !== undefined && word.is !== "wanted") {
+        words.set(each, { visit, is: "wanted", hasArrived: false });
+      }
+    }
+  }
+
   function end(slot: Slot) {
     if (slot.visit !== undefined) {
       slot.visit.endedAt = ++clock;
@@ -172,6 +182,7 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     visit.typed = undefined;
     visit.before = [];
     if (own) {
+      wantAgain(text, visit);
       decide(theirs.body, "dropped");
       decide(text, "wanted");
       visit.typedAt = ++clock;
