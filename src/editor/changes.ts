@@ -25,7 +25,7 @@ const past = new Compartment();
 
 export const undoable = past.of(history());
 
-// Not only left out of the history: the letters that the writer had typed before and that are in this
+// Not only left out of the history: the letters that the user had typed before and that are in this
 // text too would still count as typed, and undo would take them out of it.
 export const showServerText = (state: EditorState, text: string): Array<TransactionSpec> => [
   {

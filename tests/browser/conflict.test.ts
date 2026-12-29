@@ -28,7 +28,7 @@ const otherText = (page: Page) => page.getByRole("region", { name: "The other te
 const marks = (page: Page) => otherText(page).locator("mark");
 
 test.describe("a conflict", () => {
-  test("shows both texts, and saves neither until the writer chooses", async ({
+  test("shows both texts, and saves neither until the user chooses", async ({
     app,
     page,
     inConflict,
