@@ -1,4 +1,4 @@
-import { retryDelay } from "../diary/ask";
+import { retryDelay } from "../calls/ask";
 import type { Refusal } from "../diary/types";
 import { inTime } from "./device";
 import type { Device } from "./device";

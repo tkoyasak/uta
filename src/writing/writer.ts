@@ -1,4 +1,4 @@
-import { NO_ANSWER, retryDelay } from "../diary/ask";
+import { NO_ANSWER, retryDelay } from "../calls/ask";
 import type { LoadedEntry } from "../diary/types";
 import { inTime } from "./device";
 import type { Device } from "./device";

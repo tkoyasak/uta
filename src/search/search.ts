@@ -1,4 +1,4 @@
-import { asking, pause } from "../diary/ask";
+import { asking, pause } from "../calls/ask";
 import type { Match } from "../diary/types";
 
 export interface Results {

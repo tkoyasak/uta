@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { asking } from "../../src/diary/ask";
+import { asking } from "../../src/calls/ask";
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {

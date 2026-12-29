@@ -7,7 +7,7 @@ import {
   onSettled,
   Show,
 } from "solid-js";
-import { pause } from "../diary/ask";
+import { pause } from "../calls/ask";
 import { compare } from "./compare";
 import type { Part } from "./compare";
 import "./conflict.css";

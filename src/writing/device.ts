@@ -1,4 +1,4 @@
-import { NO_ANSWER } from "../diary/ask";
+import { NO_ANSWER } from "../calls/ask";
 import type { LoadedEntry, Refusal } from "../diary/types";
 import type { Drafts } from "./drafts";
 import type { Save } from "./state";

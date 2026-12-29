@@ -13,12 +13,13 @@ const MAY_IMPORT = {
   // Not left out: a new folder could import from anywhere until it is listed.
   "*": [],
   diary: [],
-  writing: ["diary"],
-  calendar: ["diary"],
-  conflict: ["diary"],
-  search: ["diary"],
-  editor: ["diary", "writing"],
-  page: ["diary", "writing", "calendar", "conflict", "search", "editor"],
+  calls: [],
+  writing: ["diary", "calls"],
+  calendar: ["diary", "calls"],
+  conflict: ["calls"],
+  search: ["diary", "calls"],
+  editor: ["calls", "writing"],
+  page: ["diary", "calls", "writing", "calendar", "conflict", "search", "editor"],
   routes: ["diary", "writing", "page"],
 };
 

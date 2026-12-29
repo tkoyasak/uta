@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { NO_ANSWER } from "../../src/diary/ask";
+import { NO_ANSWER } from "../../src/calls/ask";
 import { isTooLong, readEntry, writeEntry } from "../../src/diary/diary.server";
 import type { LoadedEntry } from "../../src/diary/types";
 import type { Dates, Device } from "../../src/writing/device";

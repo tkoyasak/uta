@@ -1,6 +1,6 @@
 import { redirect } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";
-import { asking } from "../diary/ask";
+import { asking } from "../calls/ask";
 import type { LoadedEntry } from "../diary/types";
 import type { Device } from "../writing/device";
 import { loadEntry } from "../writing/load";
