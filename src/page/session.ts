@@ -24,7 +24,7 @@ interface Opened {
 // The device's clock can end a day, but not name the next one: only the server does.
 const isStillToday = (today: string | undefined) => today === dateInTokyo(new Date());
 
-export function createDiary() {
+export function createSession() {
   const router = useRouter();
   const { device } = router.options.context;
   const match = useMatch({ from: "/{-$date}", shouldThrow: false });
@@ -112,4 +112,4 @@ export function createDiary() {
   };
 }
 
-export const DiaryContext = createContext<ReturnType<typeof createDiary>>();
+export const SessionContext = createContext<ReturnType<typeof createSession>>();

@@ -2,8 +2,8 @@ import { ClientOnly, Outlet } from "@tanstack/solid-router";
 import { useShortcut } from "@ui-sdk/solid/shortcuts";
 import { createEffect, createSignal, flush, onSettled, Show } from "solid-js";
 import { SearchDialog } from "../search/SearchDialog";
-import { createDiary, DiaryContext } from "./diary";
 import { Header } from "./Header";
+import { createSession, SessionContext } from "./session";
 import "./app.css";
 
 const FORMAT_NOTICE = 6000;
@@ -15,18 +15,18 @@ function keepFromSaveDialog(event: KeyboardEvent) {
 }
 
 export function App() {
-  const diary = createDiary();
+  const session = createSession();
   const [searching, setSearching] = createSignal(false);
   const [formatFailed, setFormatFailed] = createSignal(false);
 
   function pick(target: string) {
-    if (!diary.go(target)) {
-      diary.editor.current?.focus();
+    if (!session.go(target)) {
+      session.editor.current?.focus();
     }
   }
 
   function openSearch() {
-    if (diary.today() !== undefined) {
+    if (session.today() !== undefined) {
       setSearching(true);
       // Not left to the next update: outside of the tap, iOS opens the dialog without a keyboard.
       flush();
@@ -34,7 +34,7 @@ export function App() {
   }
 
   function format() {
-    diary.editor.current?.format().then(
+    session.editor.current?.format().then(
       () => setFormatFailed(false),
       () => setFormatFailed(true),
     );
@@ -50,7 +50,7 @@ export function App() {
 
   // Not left to the browser: the editor takes the focus with it when it goes, and WebKit then has
   // nowhere to Tab on from.
-  createEffect(diary.opened, (now, previous) => {
+  createEffect(session.opened, (now, previous) => {
     if (now === undefined && previous !== undefined && document.activeElement === document.body) {
       document.querySelector<HTMLElement>(".calendar-trigger")?.focus();
     }
@@ -71,20 +71,20 @@ export function App() {
       label: "Format entry",
       shortcut: "mod+s",
       run() {
-        diary.editor.current?.focus();
+        session.editor.current?.focus();
         format();
       },
     },
   ];
 
   return (
-    <DiaryContext value={diary}>
+    <SessionContext value={session}>
       <Header onPick={pick} onSearch={openSearch} formatFailed={formatFailed()} />
       <main class="page">
         <Outlet />
       </main>
       <ClientOnly>
-        <Show when={diary.today()}>
+        <Show when={session.today()}>
           {(today) => (
             <SearchDialog
               open={searching()}
@@ -96,6 +96,6 @@ export function App() {
           )}
         </Show>
       </ClientOnly>
-    </DiaryContext>
+    </SessionContext>
   );
 }

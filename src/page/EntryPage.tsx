@@ -3,10 +3,10 @@ import { Show, useContext } from "solid-js";
 import { OtherText, OwnText } from "../conflict/Conflict";
 import { Editor } from "../editor/Editor";
 import type { EditorHandle } from "../editor/Editor";
-import { DiaryContext } from "./diary";
+import { SessionContext } from "./session";
 
 export function EntryPage() {
-  const { opened, editor } = useContext(DiaryContext);
+  const { opened, editor } = useContext(SessionContext);
 
   function ready(handle: EditorHandle) {
     editor.current = handle;
