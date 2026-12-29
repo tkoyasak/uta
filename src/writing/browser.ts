@@ -1,6 +1,6 @@
 import { lasting } from "../calls/transport";
 import { fetchEntry, saveEntry } from "../diary/diary.functions";
-import type { Dates, Device } from "./device";
+import type { DateLocks, Device } from "./device";
 import { draftsIn } from "./drafts";
 
 // Not without an end: a lock that the browser does not give must not keep the entry from opening.
@@ -9,7 +9,7 @@ const LOCK_WAIT = 3000;
 
 const lockOf = (date: string) => `uta:draft:${date}`;
 
-const dates: Dates = {
+const locks: DateLocks = {
   hold(date) {
     const { promise, resolve } = Promise.withResolvers<void>();
     const held = navigator.locks
@@ -22,7 +22,7 @@ const dates: Dates = {
       },
     };
   },
-  free: (date) =>
+  whenFree: (date) =>
     new Promise((resolve) => {
       setTimeout(resolve, LOCK_WAIT);
       navigator.locks.request(lockOf(date), { mode: "shared" }, () => {}).then(resolve, resolve);
@@ -41,7 +41,7 @@ export const createDevice = (): Device => ({
     return outcome.saved ? undefined : outcome.refusal;
   },
   drafts: draftsIn(() => localStorage),
-  dates,
+  locks,
   later(ms, run) {
     const timer = setTimeout(run, ms);
     return () => clearTimeout(timer);

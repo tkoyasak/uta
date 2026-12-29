@@ -47,7 +47,7 @@ export function createLeftovers(
     let isDone = true;
     for (const date of drafts.dates()) {
       // Not thrown: a date that the browser refuses must not end the pass for the others.
-      const outcome = await device.dates.ifFree(date, () => save(date)).catch(() => undefined);
+      const outcome = await device.locks.ifFree(date, () => save(date)).catch(() => undefined);
       if (outcome === "conflict") {
         conflicts.push(date);
       }

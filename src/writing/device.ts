@@ -5,10 +5,10 @@ import type { Save } from "./state";
 
 // Drafts of dates that are not open are sent in the background. An editor holds its date meanwhile,
 // so that no text is sent from two places at once.
-export interface Dates {
+export interface DateLocks {
   hold(date: string): { release(): Promise<void> };
   // Waits for the background to be done with the date.
-  free(date: string): Promise<void>;
+  whenFree(date: string): Promise<void>;
   // Answers `undefined` for a date that is held.
   ifFree<T>(date: string, run: () => Promise<T>): Promise<T | undefined>;
 }
@@ -19,7 +19,7 @@ export interface Device {
   // The last save of an open date has to outlive the page.
   save(date: string, save: Save, isLast?: boolean): Promise<Refusal | undefined>;
   drafts: Drafts;
-  dates: Dates;
+  locks: DateLocks;
   later: (ms: number, run: () => void) => () => void;
   newVersion: () => string;
 }

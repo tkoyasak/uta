@@ -11,12 +11,12 @@ function setup() {
   const outdated = new AbortController();
   let resume: (() => void) | undefined;
   const shown: Array<Results> = [];
-  const isWanted = () =>
+  const whenWanted = () =>
     new Promise<void>((resolve) => {
       resume = resolve;
     });
   const done = (async () => {
-    for await (const results of search(find, isWanted, outdated.signal)) {
+    for await (const results of search(find, whenWanted, outdated.signal)) {
       shown.push(results);
     }
   })();

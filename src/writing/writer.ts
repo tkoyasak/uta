@@ -21,7 +21,7 @@ export type Writer = ReturnType<typeof createWriter>;
 export function createWriter(entry: LoadedEntry, device: Device) {
   const { date } = entry;
   const { drafts } = device;
-  const hold = device.dates.hold(date);
+  const hold = device.locks.hold(date);
   const listeners = new Set<Partial<Listener>>();
   let state = open(entry, drafts.read(date));
   let { today } = entry;
