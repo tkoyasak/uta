@@ -40,7 +40,7 @@ function Side(props: { id: string; title: string; choose: string; onChoose: () =
   );
 }
 
-export function OwnText(props: { onKeep: () => void }) {
+export function OwnChoice(props: { onKeep: () => void }) {
   return <Side id="conflict-own" title="Your text" choose="Keep my text" onChoose={props.onKeep} />;
 }
 
