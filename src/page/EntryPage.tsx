@@ -1,6 +1,6 @@
 import { ClientOnly } from "@tanstack/solid-router";
 import { Show, useContext } from "solid-js";
-import { OtherText, OwnText } from "../conflict/Conflict";
+import { OtherText, OwnChoice } from "../conflict/Conflict";
 import { Editor } from "../editor/Editor";
 import type { EditorHandle } from "../editor/Editor";
 import { SessionContext } from "./session";
@@ -47,7 +47,7 @@ export function EntryPage() {
               </Show>
               <div class="page-text">
                 <Show when={conflict()}>
-                  <OwnText onKeep={() => settle(() => writer.keepOwn())} />
+                  <OwnChoice onKeep={() => settle(() => writer.keepOwn())} />
                 </Show>
                 <Editor writer={writer} onReady={ready} />
               </div>
