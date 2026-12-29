@@ -8,7 +8,7 @@ const days = (...dates: Array<string>) => dates.map((date) => ({ date, snippet: 
 
 function setup() {
   const find = vi.fn<Parameters<typeof search>[0]>();
-  const outdated = new AbortController();
+  const superseded = new AbortController();
   let resume: (() => void) | undefined;
   const shown: Array<Results> = [];
   const whenWanted = () =>
@@ -16,11 +16,11 @@ function setup() {
       resume = resolve;
     });
   const done = (async () => {
-    for await (const results of search(find, whenWanted, outdated.signal)) {
+    for await (const results of search(find, whenWanted, superseded.signal)) {
       shown.push(results);
     }
   })();
-  return { find, outdated, shown, done, wantMore: () => resume?.() };
+  return { find, superseded, shown, done, wantMore: () => resume?.() };
 }
 
 describe("a search", () => {
@@ -28,9 +28,9 @@ describe("a search", () => {
   afterEach(() => void vi.useRealTimers());
 
   it("asks only after a pause in the typing", async () => {
-    const { find, outdated, done } = setup();
+    const { find, superseded, done } = setup();
     await vi.advanceTimersByTimeAsync(199);
-    outdated.abort(new Error("Typed on"));
+    superseded.abort(new Error("Typed on"));
     await expect(done).rejects.toThrow("Typed on");
     expect(find).not.toHaveBeenCalled();
   });

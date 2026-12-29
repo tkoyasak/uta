@@ -63,8 +63,8 @@ export function SearchDialog(props: {
       if (searched === "") {
         return NO_SEARCH;
       }
-      const outdated = new AbortController();
-      onCleanup(() => outdated.abort());
+      const superseded = new AbortController();
+      onCleanup(() => superseded.abort());
       return search(
         (before, signal) =>
           findEntries({ data: { text: searched, ...(before && { before }) }, signal }),
@@ -73,7 +73,7 @@ export function SearchDialog(props: {
             wantMore = resolve;
             signal.addEventListener("abort", () => reject(signal.reason));
           }),
-        outdated.signal,
+        superseded.signal,
       );
     },
     { loadingValue: NO_SEARCH },

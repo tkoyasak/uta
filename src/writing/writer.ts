@@ -168,12 +168,12 @@ export function createWriter(entry: LoadedEntry, device: Device) {
   function refreshNow() {
     const from = state;
     const since = returns;
-    const isOutdated = () => closed || state !== from || returns !== since;
+    const isSuperseded = () => closed || state !== from || returns !== since;
     schedule(ANSWER_TIMEOUT, refreshNow);
     device.load(date).then(
       function answered(loaded) {
         const next = refresh(state, loaded);
-        if (isOutdated() || holdBack(next, () => answered(loaded))) {
+        if (isSuperseded() || holdBack(next, () => answered(loaded))) {
           return;
         }
         behind = false;
@@ -181,7 +181,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
         show(next);
       },
       () => {
-        if (!isOutdated()) {
+        if (!isSuperseded()) {
           schedule(retryDelay(++failures), refreshNow);
         }
       },

@@ -49,10 +49,10 @@ export function OtherText(props: { own: string; other: string; onUse: () => void
   const parts = createDeferred<Array<Part> | undefined>(
     async (previous) => {
       const { own, other } = props;
-      const outdated = new AbortController();
-      onCleanup(() => outdated.abort());
+      const superseded = new AbortController();
+      onCleanup(() => superseded.abort());
       if (previous !== undefined) {
-        await pause(TYPING_PAUSE, outdated.signal);
+        await pause(TYPING_PAUSE, superseded.signal);
       }
       return compare(own, other);
     },
