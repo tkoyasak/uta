@@ -1,4 +1,4 @@
-import { onOutdated } from "./transport";
+import { onOutdated } from "../diary/transport";
 
 const MARKER = "uta:reloaded";
 const QUIET = 2000;

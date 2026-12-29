@@ -1,5 +1,5 @@
 import { fetchEntry, saveEntry } from "../diary/diary.functions";
-import { lasting } from "../page/transport";
+import { lasting } from "../diary/transport";
 import type { Dates, Device } from "./device";
 import { draftsIn } from "./drafts";
 

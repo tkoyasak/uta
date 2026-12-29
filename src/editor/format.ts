@@ -1,5 +1,5 @@
 import init, { format } from "bmd-wasm";
-import { reportOutdated } from "../page/transport";
+import { reportOutdated } from "../diary/transport";
 
 export async function loadFormatter(): Promise<void> {
   try {
