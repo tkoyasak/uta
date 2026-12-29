@@ -1,4 +1,0 @@
-# No cache lifetime for /assets/, although the names hold a hash: a missing file is answered with
-# index.html, which a browser would then keep in place of the JavaScript.
-/*
-  Content-Security-Policy: frame-ancestors 'none'
