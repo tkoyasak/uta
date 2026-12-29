@@ -43,6 +43,8 @@ export default defineConfig(({ command }) => ({
     overrides: [
       // Not for the router: a loader throws a redirect to go elsewhere.
       { files: ["src/routes/**"], rules: { "typescript/only-throw-error": "off" } },
+      // Not for Playwright: it reads from the pattern which fixtures to start, also if there are none.
+      { files: ["tests/browser/**"], rules: { "eslint/no-empty-pattern": "off" } },
     ],
     options: { typeAware: true, typeCheck: true },
   },

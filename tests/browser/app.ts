@@ -1,91 +1,107 @@
 import { createTestServer } from "@cloudflare/test-server";
-import { chromium } from "playwright-core";
-import type { BrowserContext, BrowserContextOptions, Page, Route } from "playwright-core";
-import { afterAll, beforeAll } from "vite-plus/test";
+import type { TestServer } from "@cloudflare/test-server";
+import { test as base } from "@playwright/test";
+import type { BrowserContext, Page, Route } from "@playwright/test";
 import { answerOf, request } from "../support/calls";
 import type { Name } from "../support/calls";
 
-// The build behind a server of its own, with an empty diary.
-async function start() {
-  // Not reset after each test, as its guide does: the tests of a file run at the same time.
-  const server = createTestServer({ workers: [{ projectDir: "./" }] });
-  const { url } = await server.listen();
-  await server.getWorker().applyD1Migrations("DB");
-  const browser = await chromium.launch({ channel: "chrome" });
-  return {
-    url: url.origin,
-    browser,
-    async stop() {
-      await browser.close();
+export { expect } from "@playwright/test";
+
+interface App {
+  body(date: string): Promise<string>;
+  // As another device does.
+  write(date: string, body: string): Promise<void>;
+}
+
+export const test = base.extend<{ app: App }, { server: TestServer }>({
+  // The build behind a server of its own.
+  server: [
+    async ({}, use) => {
+      const server = createTestServer({ workers: [{ projectDir: "./" }] });
+      await server.listen();
+      await server.getWorker().applyD1Migrations("DB");
+      await use(server);
       await server.close();
     },
-  };
-}
+    { scope: "worker" },
+  ],
 
-export function useApp() {
-  let running: Awaited<ReturnType<typeof start>>;
-  beforeAll(async () => {
-    running = await start();
-  });
-  afterAll(() => running.stop());
+  baseURL: async ({ server }, use) => {
+    const { url } = await server.listen();
+    await use(url.origin);
+  },
 
-  async function call<N extends Name>(name: N, data: object) {
-    const [at, init] = request(name, data);
-    return answerOf(name, await fetch(running.url + at, init));
-  }
+  app: [
+    async ({ server }, use, testInfo) => {
+      // Not `server.reset()`: it takes a second, and there is no other state than this table.
+      const { DB } = await server.getWorker().getEnv<{ DB: D1Database }>();
+      await DB.prepare("DELETE FROM entries").run();
 
-  return {
-    get url() {
-      return running.url;
-    },
-    body: async (date: string) => (await call("fetchEntry", { date })).body,
-    // As another device does.
-    async write(date: string, body: string) {
-      const { date: day, version } = await call("fetchEntry", { date });
-      const replaces = version === null ? [] : [version];
-      const save = { date: day, body, version: crypto.randomUUID(), replaces };
-      const { saved } = await call("saveEntry", save);
-      if (!saved) {
-        throw new Error("The page was faster");
+      const { url } = await server.listen();
+      async function call<N extends Name>(name: N, data: object) {
+        const [at, init] = request(name, data);
+        return answerOf(name, await fetch(new URL(at, url), init));
+      }
+
+      await use({
+        body: async (date) => (await call("fetchEntry", { date })).body,
+        async write(date, body) {
+          const { date: day, version } = await call("fetchEntry", { date });
+          const replaces = version === null ? [] : [version];
+          const save = { date: day, body, version: crypto.randomUUID(), replaces };
+          const { saved } = await call("saveEntry", save);
+          if (!saved) {
+            throw new Error("The page was faster");
+          }
+        },
+      });
+
+      if (testInfo.status !== testInfo.expectedStatus) {
+        server.debug();
       }
     },
-    async device(options: BrowserContextOptions = {}) {
-      const context = await running.browser.newContext({
-        baseURL: running.url,
-        viewport: { width: 1200, height: 800 },
-        ...options,
-      });
-      context.setDefaultTimeout(10_000);
-      return context;
-    },
-  };
-}
-
-export type App = ReturnType<typeof useApp>;
+    { auto: true },
+  ],
+});
 
 export const LOADS = "**/_serverFn/data/fetchEntry*";
 export const SAVES = "**/_serverFn/data/saveEntry";
 export const ALL = "**/_serverFn/data/*";
 
-export const editor = (page: Page) => page.locator(".cm-content");
-export const notice = (page: Page) => page.locator(".bar-notice");
-export const dateButton = (page: Page) => page.locator(".calendar-trigger");
-export const searchField = (page: Page) => page.locator(".search-input");
+export const editor = (page: Page) => page.getByRole("textbox", { name: "Entry" });
+export const notice = (page: Page) => page.getByRole("banner").getByRole("status");
+export const waiting = (page: Page) => page.getByRole("main").getByRole("status");
+export const dateButton = (page: Page) =>
+  page.getByRole("banner").getByRole("button", { name: /, \d{4}$/ });
+export const searchButton = (page: Page) => page.getByRole("button", { name: "Search" });
+export const searchField = (page: Page) => page.getByRole("combobox", { name: /^Search entries/ });
+export const conflictNote = (page: Page) => page.getByRole("alert");
 
-export async function visit(context: BrowserContext, at = "/") {
-  const page = await context.newPage();
+const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" });
+
+export const day = (page: Page, date: string) =>
+  page.getByRole("gridcell", { name: longDate.format(new Date(date)) });
+export const daysWithEntry = (page: Page) =>
+  page.getByRole("gridcell", { description: "Has an entry" });
+
+export async function visit(page: Page, at = "/") {
   await page.goto(at);
   await editor(page).waitFor();
-  return page;
 }
 
-// Not `textContent` of the editor: it has no line breaks.
+// Not `toHaveText` on the editor: it takes a line break, and any other white space, for one space.
 export const text = (page: Page) =>
-  page.evaluate(() =>
-    Array.from(document.querySelectorAll(".cm-line"), (line) => line.textContent).join("\n"),
-  );
+  page.locator(".cm-line").evaluateAll((lines) => lines.map((line) => line.textContent).join("\n"));
 
-export const focused = (page: Page) => page.evaluate(() => document.activeElement?.className ?? "");
+export function requestsTo(from: BrowserContext | Page, name: Name) {
+  const requests: Array<string> = [];
+  from.on("request", (sent) => {
+    if (sent.url().includes(`/${name}`)) {
+      requests.push(sent.postData() ?? sent.url());
+    }
+  });
+  return requests;
+}
 
 // Not by a route or the offline mode: both let the save of a closing page through.
 export const cutOff = (page: Page) =>
@@ -94,7 +110,8 @@ export const cutOff = (page: Page) =>
   });
 
 export async function leaveDraft(context: BrowserContext, date: string, typed: string) {
-  const page = await visit(context, `/${date}`);
+  const page = await context.newPage();
+  await visit(page, `/${date}`);
   await cutOff(page);
   await page.keyboard.type(typed);
   await page.close();
