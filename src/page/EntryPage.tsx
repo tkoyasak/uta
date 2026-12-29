@@ -1,0 +1,55 @@
+import { Show, useContext } from "solid-js";
+import { OtherText, OwnText } from "../conflict/Conflict";
+import { Editor } from "../editor/Editor";
+import type { EditorHandle } from "../editor/Editor";
+import { DiaryContext } from "./diary";
+
+export function EntryPage() {
+  const { opened, editor } = useContext(DiaryContext);
+
+  function ready(handle: EditorHandle) {
+    editor.current = handle;
+    // Not over a popup that was opened while the entry was loading.
+    if (!document.activeElement?.closest("[role=dialog]")) {
+      handle.focus();
+    }
+    return () => {
+      editor.current = undefined;
+    };
+  }
+
+  function settle(choose: () => void) {
+    choose();
+    editor.current?.focus();
+  }
+
+  return (
+    <Show when={opened()} keyed>
+      {({ writer, view }) => {
+        const conflict = () => {
+          const { writing } = view();
+          return writing.kind === "conflict" ? writing : undefined;
+        };
+        return (
+          <>
+            <Show when={conflict()}>
+              {(writing) => (
+                <OtherText
+                  own={writing().text}
+                  other={writing().theirs.body}
+                  onUse={() => settle(() => writer.takeTheirs())}
+                />
+              )}
+            </Show>
+            <div class="page-text">
+              <Show when={conflict()}>
+                <OwnText onKeep={() => settle(() => writer.keepOwn())} />
+              </Show>
+              <Editor writer={writer} onReady={ready} />
+            </div>
+          </>
+        );
+      }}
+    </Show>
+  );
+}

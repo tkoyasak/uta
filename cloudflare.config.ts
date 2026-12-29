@@ -1,11 +1,13 @@
 import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/api/app" with { type: "cf-worker" };
+import * as entrypoint from "./src/server" with { type: "cf-worker" };
 
 export default defineConfig({
   accountId: "38035c548aec8b9f948bc536e211c678",
   worker: {
     name: "uta",
     compatibilityDate: "2026-02-24",
+    // For `node:stream`, which TanStack Start imports.
+    compatibilityFlags: ["nodejs_compat"],
     entrypoint,
     assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/api/*"] },
     domains: ["uta.tkoyasak.dev"],

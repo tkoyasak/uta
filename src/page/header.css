@@ -1,0 +1,72 @@
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: grid;
+  /* Not `auto`: a message of three lines would move the date and the button. */
+  grid-template: minmax(0, 1fr) / auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  max-width: var(--column);
+  height: var(--bar-height);
+  margin: 0 auto;
+  padding: calc(4px + env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) 4px
+    max(4px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--line);
+  background: var(--paper);
+  line-height: 1.4;
+}
+
+.bar-date {
+  min-width: var(--touch);
+}
+
+.bar-notice {
+  min-width: 0;
+  color: var(--warning);
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+
+  a,
+  button {
+    display: grid;
+    place-content: center;
+    width: 100%;
+    min-height: var(--touch);
+    padding: 0;
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    text-wrap: inherit;
+  }
+}
+
+.bar-day {
+  white-space: nowrap;
+}
+
+.bar-search {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  padding: 0;
+
+  &:hover:not(:disabled) {
+    background: var(--selected);
+  }
+
+  &:disabled {
+    opacity: 0.35;
+  }
+
+  svg {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+}
