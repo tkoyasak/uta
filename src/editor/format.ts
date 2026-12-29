@@ -17,7 +17,7 @@ const says = (text: string) =>
   text
     .split(/[\n\r]/)
     .filter((line) => !(line.includes("|") && /^[-|: \t]*$/.test(line)))
-    // Not `\s`: the full-width space is something the writer typed.
+    // Not `\s`: the full-width space is something the user typed.
     .map((line) => line.replaceAll("[X]", "[x]").replaceAll(/[ \t\f|]/g, ""))
     .filter((line) => line !== "")
     .join("\n");

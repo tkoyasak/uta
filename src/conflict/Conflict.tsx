@@ -24,7 +24,7 @@ export function showConflict() {
 
 function Side(props: { id?: string; title: string; choose: string; onChoose: () => void }) {
   const [armed, setArmed] = createSignal(false);
-  // Not at once: the conflict can appear while the writer types, and a button must not take a tap
+  // Not at once: the conflict can appear while the user types, and a button must not take a tap
   // meant for the text.
   onSettled(() => {
     const timer = setTimeout(() => setArmed(true), ARM_AFTER);
@@ -59,7 +59,7 @@ export function OtherText(props: { own: string; other: string; onUse: () => void
     { loadingValue: undefined },
   );
 
-  // Not each time: the marks change as the writer types, and the box must not move under a reader.
+  // Not each time: the marks change as the user types, and the box must not move under a reader.
   let isShown = false;
   createEffect(parts, () => {
     const first = box.querySelector("mark");

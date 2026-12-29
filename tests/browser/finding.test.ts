@@ -31,7 +31,7 @@ const searchDialog = (page: Page) => page.getByRole("dialog", { name: "Search" }
 const matches = (page: Page) => searchDialog(page).getByRole("option");
 
 test.describe("the calendar", () => {
-  test("leads to another date by keyboard, where the writer can type at once", async ({
+  test("leads to another date by keyboard, where the user can type at once", async ({
     app,
     page,
   }) => {
@@ -241,7 +241,7 @@ test.describe("a page that is left open over midnight", () => {
   // Otherwise an answer that is still being changed when a test ends fails the run.
   test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
 
-  test("stays on its day until the writer goes to today", async ({ app, page }) => {
+  test("stays on its day until the user goes to today", async ({ app, page }) => {
     await overMidnight(page, "2026-06-10", "2026-06-11");
     await page.keyboard.type("late");
     await expect.poll(() => app.body("2026-06-10")).toBe("late");

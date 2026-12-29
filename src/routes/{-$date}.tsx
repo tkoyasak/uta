@@ -19,10 +19,10 @@ export const Route = createFileRoute("/{-$date}")({
       }
       return entry;
     },
-    // Not in the background: the writer could type on in the old entry meanwhile.
+    // Not in the background: the user could type on in the old entry meanwhile.
     staleReloadMode: "blocking",
   },
-  // Not left to `staleTime`: for a date that the writer goes back to before the next one has loaded,
+  // Not left to `staleTime`: for a date that the user goes back to before the next one has loaded,
   // the router looks at it only if the address is spelled as before. With a slash at its end, the
   // entry would be the first one again, without what was saved.
   shouldReload: true,

@@ -45,7 +45,7 @@ test.describe("typed text", () => {
     await expect.poll(() => app.body("today")).toBe("今日は雨\nだった。");
   });
 
-  test("is saved at once when the writer switches to another app", async ({ app, page }) => {
+  test("is saved at once when the user switches to another app", async ({ app, page }) => {
     await page.clock.install();
     await visit(page, "/2026-01-14");
     await page.clock.pauseAt(Date.now() + 60_000);

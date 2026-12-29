@@ -222,7 +222,7 @@ describe("a conflict", () => {
     expect(machine.drafts.read(TODAY)?.body).toBe("own text");
   });
 
-  it("ends with the own text on the server if the writer keeps it", async () => {
+  it("ends with the own text on the server if the user keeps it", async () => {
     const { writer } = await inConflict();
     writer.keepOwn();
     await world.settle();
@@ -248,7 +248,7 @@ describe("a conflict", () => {
     expect(writer.view().writing).toMatchObject({ kind: "conflict", theirs: { body: "third" } });
   });
 
-  it("ends with the other text, and without a draft, if the writer takes that", async () => {
+  it("ends with the other text, and without a draft, if the user takes that", async () => {
     const { writer, machine } = await inConflict();
     writer.takeTheirs();
     expect(writer.view().writing).toMatchObject({ kind: "saved", text: "other" });
@@ -314,7 +314,7 @@ describe("the draft of a page that ended", () => {
     expect(machine.drafts.dates()).toEqual([]);
   });
 
-  it("is in conflict with what another device made of it if the writer typed on", async () => {
+  it("is in conflict with what another device made of it if the user typed on", async () => {
     const { writer, tab, machine } = await openWriter(world);
     writer.type("a");
     await world.wait(1000);
