@@ -18,6 +18,14 @@ import {
 
 const app = useApp();
 
+const switchAppAndBack = (page: Page) =>
+  page.evaluate(() => {
+    for (const state of ["hidden", "visible"]) {
+      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+  });
+
 describe("typed text", () => {
   it("is saved by itself, and there after a reload with the cursor behind it", async ({
     expect,
@@ -37,6 +45,22 @@ describe("typed text", () => {
     await page.keyboard.type("last words");
     await page.close({ runBeforeUnload: true });
     await expect.poll(() => app.body("2026-01-01")).toBe("last words");
+  });
+
+  it("is saved when the tab closes right after another date was opened", async ({ expect }) => {
+    const context = await app.device();
+    const page = await visit(context, "/2026-01-13");
+    const isClosed = page.waitForEvent("close");
+    await context.route(SAVES, async (route) => {
+      await isClosed;
+      await route.continue();
+    });
+    await page.keyboard.type("last words");
+    await dateButton(page).click();
+    await page.locator('.calendar-day:text-is("12")').click();
+    await page.waitForURL("**/2026-01-12");
+    await page.close({ runBeforeUnload: true });
+    await expect.poll(() => app.body("2026-01-13")).toBe("last words");
   });
 
   it("is saved when another date opens right after it, also while a second tab shows it", async ({
@@ -111,6 +135,7 @@ describe("typed text", () => {
     const context = await app.device();
     await context.clock.install();
     const page = await visit(context, "/2026-01-11");
+    await switchAppAndBack(page);
     await context.route(SAVES, () => {}, { times: 1 });
     await page.keyboard.type("!");
     await page.clock.runFor(1000);

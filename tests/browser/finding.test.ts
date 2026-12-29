@@ -1,4 +1,4 @@
-import type { Page } from "playwright-core";
+import type { BrowserContext, Page } from "playwright-core";
 import { describe, it } from "vite-plus/test";
 import { dateInTokyo, formatDate } from "../../src/diary/date";
 import {
@@ -8,6 +8,7 @@ import {
   dateButton,
   editor,
   focused,
+  leaveDraft,
   notice,
   searchField,
   text,
@@ -170,21 +171,13 @@ describe("the address", () => {
     await expect.poll(() => text(page)).toBe("second");
   });
 
-  it.for(["/2999-01-01", "/2026-02-30", "/nonsense", "/a/b"])(
+  it.for([`/${dateInTokyo(new Date())}`, "/2999-01-01", "/2026-02-30", "/nonsense", "/a/b"])(
     "%s leads to today",
     async (at, { expect }) => {
       const page = await visit(await app.device(), at);
       await expect.poll(() => page.url()).toBe(`${app.url}/`);
     },
   );
-
-  it("is that of today once the writer goes there, also from today's date", async ({ expect }) => {
-    const page = await visit(await app.device(), `/${dateInTokyo(new Date())}`);
-    await dateButton(page).click();
-    await page.getByRole("button", { name: "Today", exact: true }).click();
-    await expect.poll(() => page.url()).toBe(`${app.url}/`);
-    await editor(page).waitFor();
-  });
 
   it("names the date in the header before the server answers", async ({ expect }) => {
     const context = await app.device();
@@ -219,8 +212,12 @@ describe("while another date loads slowly", () => {
   });
 });
 
-async function overMidnight(today: string, tomorrow: string) {
-  const context = await app.device();
+async function overMidnight(
+  today: string,
+  tomorrow: string,
+  { context, at }: { context?: BrowserContext; at?: string } = {},
+) {
+  context ??= await app.device();
   let isTomorrow = false;
   await context.clock.setFixedTime(new Date(`${today}T14:59:00Z`));
   await context.route(ALL, async (route) => {
@@ -237,7 +234,7 @@ async function overMidnight(today: string, tomorrow: string) {
     const body = (await response.text()).replaceAll(/"today":"[^"]+"/g, `"today":"${now}"`);
     await route.fulfill({ response, body });
   });
-  const page = await visit(context);
+  const page = await visit(context, at);
   isTomorrow = true;
   await context.clock.setFixedTime(new Date(`${today}T15:01:00Z`));
   return page;
@@ -254,6 +251,16 @@ describe("a page that is left open over midnight", () => {
     await expect.poll(() => dateButton(page).textContent()).toBe(formatDate("2026-06-11"));
     expect(await text(page)).toBe("");
     expect(new URL(page.url()).pathname).toBe("/");
+  });
+
+  it("leads to a conflict on the day that has ended", async ({ expect }) => {
+    const context = await app.device();
+    await leaveDraft(context, "2026-06-12", "own");
+    await app.write("2026-06-12", "other");
+    const page = await overMidnight("2026-06-12", "2026-06-13", { context, at: "/2026-06-01" });
+    await notice(page).getByRole("link").click();
+    await page.locator(".conflict-note").waitFor();
+    expect(await dateButton(page).textContent()).toBe(formatDate("2026-06-12"));
   });
 
   it("leads to the day before by the calendar", async ({ expect }) => {
