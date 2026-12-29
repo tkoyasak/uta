@@ -26,7 +26,7 @@ export type Writing =
 
 const asStored = (body: string) => (body.trim() === "" ? "" : body);
 
-export const isSameEntry = (one: string, other: string) => asStored(one) === asStored(other);
+export const isSameBody = (one: string, other: string) => asStored(one) === asStored(other);
 
 const holding = ({ body, version }: Revision): Writing => ({
   kind: "saved",
@@ -35,14 +35,14 @@ const holding = ({ body, version }: Revision): Writing => ({
   replaces: version === null ? [] : [version],
 });
 
-export const lastOf = ({ replaces }: Pick<Draft, "replaces">) => replaces.at(-1) ?? null;
+export const lastVersionOf = ({ replaces }: Pick<Draft, "replaces">) => replaces.at(-1) ?? null;
 
 export function open(entry: LoadedEntry, draft: Draft | undefined): Writing {
   // Not by the body alone: under another version it can be an older save of the same text, with one
   // in between that the draft takes back.
   if (
     draft === undefined ||
-    (lastOf(draft) === entry.version && isSameEntry(entry.body, draft.body))
+    (lastVersionOf(draft) === entry.version && isSameBody(entry.body, draft.body))
   ) {
     return holding(entry);
   }
@@ -82,18 +82,18 @@ export function answer(state: Writing, save: Save, refusal: Refusal | undefined)
     return state;
   }
   const { text, base, replaces } = state;
-  if (refusal === undefined || isSameEntry(refusal.body, save.body)) {
+  if (refusal === undefined || isSameBody(refusal.body, save.body)) {
     const version = refusal?.version ?? save.version;
     return type({ kind: "saved", text, base: save.body, replaces: [version] }, text);
   }
-  if (isSameEntry(refusal.body, text)) {
+  if (isSameBody(refusal.body, text)) {
     return { kind: "saved", text, base: text, replaces: [refusal.version] };
   }
   if (refusal.builtUpon && text === save.body) {
     return holding(refusal);
   }
   // Not a conflict: it is the body that this text was written on, under a new version.
-  if (base !== undefined && isSameEntry(refusal.body, base)) {
+  if (base !== undefined && isSameBody(refusal.body, base)) {
     return { kind: "unsaved", text, base, replaces: [...replaces, refusal.version] };
   }
   return { kind: "conflict", text, base, replaces, theirs: refusal };
@@ -101,7 +101,7 @@ export function answer(state: Writing, save: Save, refusal: Refusal | undefined)
 
 export function refresh(state: Writing, revision: Revision): Writing {
   // Not by body: the server stores a blank one as empty, and the editor keeps what was typed.
-  const isNews = revision.version !== lastOf(state);
+  const isNews = revision.version !== lastVersionOf(state);
   return state.kind === "saved" && isNews ? holding(revision) : state;
 }
 

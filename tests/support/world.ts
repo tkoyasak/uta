@@ -8,7 +8,7 @@ import { draftsIn } from "../../src/writing/drafts";
 import type { DraftStorage, Drafts } from "../../src/writing/drafts";
 import { createLeftovers } from "../../src/writing/leftovers";
 import { loadEntry } from "../../src/writing/load";
-import { isSameEntry } from "../../src/writing/state";
+import { isSameBody } from "../../src/writing/state";
 import type { Save } from "../../src/writing/state";
 import { createWriter } from "../../src/writing/writer";
 import type { Writer } from "../../src/writing/writer";
@@ -87,7 +87,7 @@ const flush = () =>
     setImmediate(resolve);
   });
 
-const shownAs = (date: string, body: string) => `${date} ${isSameEntry(body, "") ? "" : body}`;
+const shownAs = (date: string, body: string) => `${date} ${isSameBody(body, "") ? "" : body}`;
 
 function createMachine(): Machine {
   const items = new Map<string, string>();
