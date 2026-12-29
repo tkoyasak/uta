@@ -120,6 +120,23 @@ test.describe("typed text", () => {
     await expect.poll(() => app.body("2026-01-03")).toBe("not sent");
   });
 
+  test("comes back also while another tab waits for the answer to its save", async ({
+    app,
+    context,
+    page,
+  }) => {
+    await leaveDraft(context, "2026-01-08", "not sent");
+    const other = await context.newPage();
+    await other.route(SAVES, () => {});
+    const isSending = other.waitForRequest(SAVES);
+    await visit(other, "/2026-01-09");
+    await isSending;
+    await page.goto("/2026-01-08");
+    // Not the usual 10 seconds: the other tab gives up by then.
+    await expect(editor(page)).toHaveText("not sent", { timeout: 7000 });
+    await expect.poll(() => app.body("2026-01-08")).toBe("not sent");
+  });
+
   test("is in no conflict with a save whose reply was lost", async ({ app, page }) => {
     await page.route(SAVES, loseReply, { times: 1 });
     await visit(page, "/2026-01-04");
@@ -279,9 +296,16 @@ test.describe("a conversion", () => {
     page,
   }) => {
     await page.addInitScript(() => {
+      const sentByPage = new WeakSet<Event>();
+      const dispatch = EventTarget.prototype.dispatchEvent;
+      EventTarget.prototype.dispatchEvent = function dispatchEvent(event) {
+        sentByPage.add(event);
+        return dispatch.call(this, event);
+      };
       addEventListener(
         "compositionend",
-        (event) => event.isTrusted && event.stopImmediatePropagation(),
+        // Not by `isTrusted`: it is false for the event that Chrome sends when the focus moves.
+        (event) => !sentByPage.has(event) && event.stopImmediatePropagation(),
         { capture: true },
       );
     });
@@ -320,7 +344,7 @@ test.describe("the editor", () => {
 
   test("leaves the keys of code editors to the browser", async ({ page }) => {
     await visit(page, "/2026-03-02");
-    await page.keyboard.type("  - one");
+    await page.keyboard.type("zero\n  - one");
     for (const key of [
       "ControlOrMeta+BracketLeft",
       "ControlOrMeta+BracketRight",
@@ -329,12 +353,12 @@ test.describe("the editor", () => {
       "Alt+ArrowUp",
     ]) {
       await page.keyboard.press(key);
+      expect(await text(page), key).toBe("zero\n  - one");
     }
-    expect(await text(page)).toBe("  - one");
     await page.keyboard.press("End");
     await page.keyboard.press("Enter");
     await page.keyboard.type("two");
-    expect(await text(page)).toBe("  - one\ntwo");
+    expect(await text(page)).toBe("zero\n  - one\ntwo");
   });
 
   test("formats with Mod-S, which one undo takes back, and no save dialog opens", async ({

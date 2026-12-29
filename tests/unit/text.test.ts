@@ -24,7 +24,8 @@ function editor(doc: string, cursor = doc.length) {
     text: () => state.doc.toString(),
     cursor: () => state.selection.main.head,
     type: (from: number, insert: string) =>
-      dispatch({ changes: { from, insert }, annotations: isolateHistory.of("full") }),
+      dispatch({ changes: { from, insert }, userEvent: "input.type" }),
+    pause: () => dispatch({ annotations: isolateHistory.of("full") }),
     showServer(text: string) {
       for (const spec of showServerText(state, text)) {
         dispatch(spec);
@@ -61,6 +62,7 @@ describe("the server's text in the editor", () => {
       fc.property(texts, texts, texts, (typed, undone, server) => {
         const view = editor("");
         view.type(0, typed);
+        view.pause();
         view.type(0, undone);
         view.undo();
         view.showServer(server);
