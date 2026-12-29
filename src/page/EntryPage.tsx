@@ -1,3 +1,4 @@
+import { ClientOnly } from "@tanstack/solid-router";
 import { Show, useContext } from "solid-js";
 import { OtherText, OwnText } from "../conflict/Conflict";
 import { Editor } from "../editor/Editor";
@@ -24,32 +25,36 @@ export function EntryPage() {
   }
 
   return (
-    <Show when={opened()} keyed>
-      {({ writer, view }) => {
-        const conflict = () => {
-          const { writing } = view();
-          return writing.kind === "conflict" ? writing : undefined;
-        };
-        return (
-          <>
-            <Show when={conflict()}>
-              {(writing) => (
-                <OtherText
-                  own={writing().text}
-                  other={writing().theirs.body}
-                  onUse={() => settle(() => writer.takeTheirs())}
-                />
-              )}
-            </Show>
-            <div class="page-text">
+    // Not `Show` alone, although the server never draws an entry: the Worker would then load the editor
+    // each time it starts.
+    <ClientOnly>
+      <Show when={opened()} keyed>
+        {({ writer, view }) => {
+          const conflict = () => {
+            const { writing } = view();
+            return writing.kind === "conflict" ? writing : undefined;
+          };
+          return (
+            <>
               <Show when={conflict()}>
-                <OwnText onKeep={() => settle(() => writer.keepOwn())} />
+                {(writing) => (
+                  <OtherText
+                    own={writing().text}
+                    other={writing().theirs.body}
+                    onUse={() => settle(() => writer.takeTheirs())}
+                  />
+                )}
               </Show>
-              <Editor writer={writer} onReady={ready} />
-            </div>
-          </>
-        );
-      }}
-    </Show>
+              <div class="page-text">
+                <Show when={conflict()}>
+                  <OwnText onKeep={() => settle(() => writer.keepOwn())} />
+                </Show>
+                <Editor writer={writer} onReady={ready} />
+              </div>
+            </>
+          );
+        }}
+      </Show>
+    </ClientOnly>
   );
 }

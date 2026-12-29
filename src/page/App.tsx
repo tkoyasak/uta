@@ -1,4 +1,4 @@
-import { Outlet } from "@tanstack/solid-router";
+import { ClientOnly, Outlet } from "@tanstack/solid-router";
 import { useShortcut } from "@ui-sdk/solid/shortcuts";
 import { createEffect, createSignal, flush, onSettled, Show } from "solid-js";
 import { SearchDialog } from "../search/SearchDialog";
@@ -83,17 +83,19 @@ export function App() {
       <main class="page">
         <Outlet />
       </main>
-      <Show when={diary.today()}>
-        {(today) => (
-          <SearchDialog
-            open={searching()}
-            onOpenChange={(open) => setSearching(open)}
-            today={today()}
-            commands={commands}
-            onPick={pick}
-          />
-        )}
-      </Show>
+      <ClientOnly>
+        <Show when={diary.today()}>
+          {(today) => (
+            <SearchDialog
+              open={searching()}
+              onOpenChange={(open) => setSearching(open)}
+              today={today()}
+              commands={commands}
+              onPick={pick}
+            />
+          )}
+        </Show>
+      </ClientOnly>
     </DiaryContext>
   );
 }
