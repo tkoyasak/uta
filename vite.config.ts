@@ -83,9 +83,6 @@ export default defineConfig(({ command }) => ({
   },
   fmt: { ignorePatterns: GENERATED },
   staged: {
-    "*": [
-      "vp check --fix",
-      () => "betterleaks git --pre-commit --staged --redact --verbose --no-banner",
-    ],
+    "*": ["vp check --fix", "betterleaks filesystem --redact --no-banner"],
   },
 }));
