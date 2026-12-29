@@ -23,7 +23,7 @@ export const Route = createRootRouteWithContext<{
       { title: "Uta" },
     ],
   }),
-  shellComponent: Document,
+  shellComponent: RootDocument,
   component: App,
 });
 
@@ -42,7 +42,7 @@ function Head() {
   return <HydrationScript />;
 }
 
-function Document(props: { children: Element }) {
+function RootDocument(props: { children: Element }) {
   return (
     <html lang="en">
       <head>
