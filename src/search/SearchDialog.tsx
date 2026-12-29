@@ -22,7 +22,7 @@ import {
   onCleanup,
   Show,
 } from "solid-js";
-import { formatDate } from "../diary/date";
+import { formatIsoDate } from "../diary/date";
 import { findEntries } from "../diary/diary.functions";
 import { emphasize } from "./emphasis";
 import { NO_SEARCH, search } from "./search";
@@ -164,14 +164,14 @@ export function SearchDialog(props: {
             <Show when={date()}>
               {(day) => (
                 <CommandItem class="search-item" value={`date:${day()}`}>
-                  Go to {formatDate(day())}
+                  Go to {formatIsoDate(day())}
                 </CommandItem>
               )}
             </Show>
             <For each={results().matches}>
               {(match) => (
                 <CommandItem class="search-item search-match" value={`match:${match.date}`}>
-                  <span class="search-date">{formatDate(match.date)}</span>
+                  <span class="search-date">{formatIsoDate(match.date)}</span>
                   <span class="search-snippet" lang="ja">
                     <For each={emphasize(match.snippet, text())}>
                       {(part) => (part.isMatch ? <mark>{part.text}</mark> : <>{part.text}</>)}
