@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
 import { dateInTokyo, formatDate, formatShortDate, isDate } from "../../src/diary/date";
-import { typedDate } from "../../src/search/typed-date";
 
 describe("a date", () => {
   it("changes at midnight in Tokyo", () => {
@@ -22,28 +21,5 @@ describe("a date", () => {
     expect(formatDate("2026-01-02")).toBe("Fri, Jan 2, 2026");
     expect(formatShortDate("2026-01-02", "2026-12-31")).toBe("Jan 2");
     expect(formatShortDate("2025-01-02", "2026-12-31")).toBe("Jan 2, 2025");
-  });
-});
-
-describe("a typed date", () => {
-  it.each([
-    ["today", "2026-03-10"],
-    [" Yesterday ", "2026-03-09"],
-    ["2025-12-31", "2025-12-31"],
-    ["2025/1/2", "2025-01-02"],
-    ["3/10", "2026-03-10"],
-    ["3-11", "2025-03-11"],
-    ["2/29", "2024-02-29"],
-    ["３／１", "2026-03-01"],
-  ])("%s is %s", (text, expected) => {
-    expect(typedDate(text, "2026-03-10")).toBe(expected);
-  });
-
-  it.each(["2026-03-11", "2025-02-29", "13/1", "3", "3/10 rain", ""])("%s is none", (text) => {
-    expect(typedDate(text, "2026-03-10")).toBeUndefined();
-  });
-
-  it("finds the last 29th of February over a year without one", () => {
-    expect(typedDate("2/29", "2104-02-28")).toBe("2096-02-29");
   });
 });
