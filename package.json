@@ -24,9 +24,9 @@
     "@solidjs/web": "catalog:",
     "@tanstack/solid-router": "catalog:",
     "@tanstack/solid-start": "catalog:",
+    "@tkoyasak/bmd": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/solid": "catalog:",
-    "bmd-wasm": "catalog:",
     "solid-js": "catalog:",
     "valibot": "catalog:"
   },

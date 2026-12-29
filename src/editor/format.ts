@@ -1,4 +1,4 @@
-import init, { format } from "bmd-wasm";
+import init, { format } from "@tkoyasak/bmd/wasm";
 import { reportOutdated } from "../diary/transport";
 
 export async function loadFormatter(): Promise<void> {
