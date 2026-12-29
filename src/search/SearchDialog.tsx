@@ -12,21 +12,10 @@ import {
   DialogContent,
   DialogTitle,
 } from "@ui-sdk/solid/dialog";
-import {
-  createDeferred,
-  createEffect,
-  createMemo,
-  createSignal,
-  flush,
-  For,
-  onCleanup,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, flush, For, Show } from "solid-js";
 import { formatDate } from "../diary/date";
-import { findEntries } from "../diary/diary.functions";
 import { emphasize } from "./emphasis";
-import { NO_SEARCH, search } from "./search";
-import type { Results } from "./search";
+import { createResults } from "./results";
 import { typedDate } from "./typed-date";
 import "./search.css";
 
@@ -55,29 +44,7 @@ export function SearchDialog(props: {
   // would belong to an older text.
   const [composing, setComposing] = createSignal(false);
   const text = createMemo(() => (composing() ? "" : typed()));
-  let wantMore: (() => void) | undefined;
-
-  const results = createDeferred<Results>(
-    () => {
-      const searched = text();
-      if (searched === "") {
-        return NO_SEARCH;
-      }
-      const outdated = new AbortController();
-      onCleanup(() => outdated.abort());
-      return search(
-        (before, signal) =>
-          findEntries({ data: { text: searched, ...(before && { before }) }, signal }),
-        (signal) =>
-          new Promise((resolve, reject) => {
-            wantMore = resolve;
-            signal.addEventListener("abort", () => reject(signal.reason));
-          }),
-        outdated.signal,
-      );
-    },
-    { loadingValue: NO_SEARCH },
-  );
+  const { results, wantMore } = createResults(text);
   const status = () =>
     results().status === "done" && results().matches.length === 0
       ? "No entries contain this text."
@@ -133,7 +100,7 @@ export function SearchDialog(props: {
             setComposing(details.composing ?? false);
           }}
           onAction={act}
-          onLoadMore={() => wantMore?.()}
+          onLoadMore={wantMore}
           announcement={() => null}
         >
           <div class="search-bar">
