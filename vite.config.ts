@@ -4,9 +4,40 @@ import solid from "@solidjs/vite-plugin";
 import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
 import solidLint from "eslint-plugin-solid/configs/v2";
 import { defineConfig, lazyPlugins } from "vite-plus";
+import type { OxlintOverride } from "vite-plus/lint";
 import { start } from "./start.config";
 
 const GENERATED = [".cloudflare/**", "src/routeTree.gen.ts"];
+
+const MAY_IMPORT = {
+  // Not left out: a new folder could import from anywhere until it is listed.
+  "*": [],
+  diary: [],
+  writing: ["diary"],
+  calendar: ["diary"],
+  conflict: ["diary"],
+  search: ["diary"],
+  editor: ["diary", "writing"],
+  page: ["diary", "writing", "calendar", "conflict", "search", "editor"],
+  routes: ["diary", "writing", "page"],
+};
+
+const folderRules = Object.entries(MAY_IMPORT).map(([folder, others]): OxlintOverride => ({
+  files: [`src/${folder}/**`],
+  rules: {
+    "typescript/no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            group: ["../**", ...others.map((other) => `!../${other}/*`)],
+            message: "MAY_IMPORT in vite.config.ts does not let this folder import from there.",
+          },
+        ],
+      },
+    ],
+  },
+}));
 
 export default defineConfig(({ command }) => ({
   plugins: lazyPlugins(() => [
@@ -41,6 +72,7 @@ export default defineConfig(({ command }) => ({
       "import/no-namespace": ["error", { ignore: ["valibot", "fast-check", "./src/server"] }],
     },
     overrides: [
+      ...folderRules,
       // Not for the router: a loader throws a redirect to go elsewhere.
       { files: ["src/routes/**"], rules: { "typescript/only-throw-error": "off" } },
       // Not for Playwright: it reads from the pattern which fixtures to start, also if there are none.
