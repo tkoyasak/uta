@@ -1,6 +1,6 @@
 import * as v from "valibot";
 import { isDate } from "../diary/date";
-import { lastOf } from "./state";
+import { lastVersionOf } from "./state";
 import type { Draft } from "./state";
 
 export type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
@@ -15,7 +15,7 @@ export interface Drafts {
   update(date: string, draft: Draft, previous?: Draft): void;
   // Only if it is still this text. After the answer to a save, only if that was its last one: another
   // tab can have gone back to this text after it sent a newer one.
-  forget(date: string, body: string, answered?: string | null): void;
+  forget(date: string, body: string, lastVersion?: string | null): void;
   // Whether the text would survive the page.
   outlives(date: string, body: string): boolean;
   // Whether all of them would.
@@ -41,8 +41,8 @@ function parse(value: string): Draft | undefined {
   }
 }
 
-const isDone = (found: Draft | undefined, body: string, answered?: string | null) =>
-  found?.body === body && (answered === undefined || answered === lastOf(found));
+const isDone = (found: Draft | undefined, body: string, lastVersion?: string | null) =>
+  found?.body === body && (lastVersion === undefined || lastVersion === lastVersionOf(found));
 
 // Not the storage itself: reading `window.localStorage` can throw.
 export function draftsIn(storage: () => DraftStorage): Drafts {
@@ -113,11 +113,11 @@ export function draftsIn(storage: () => DraftStorage): Drafts {
         draft,
       );
     },
-    forget(date, body, answered) {
-      if (isDone(memory.get(date), body, answered)) {
+    forget(date, body, lastVersion) {
+      if (isDone(memory.get(date), body, lastVersion)) {
         memory.delete(date);
       }
-      if (isDone(stored(date), body, answered)) {
+      if (isDone(stored(date), body, lastVersion)) {
         attempt((store) => store.removeItem(PREFIX + date));
       }
     },

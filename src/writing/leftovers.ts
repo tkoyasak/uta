@@ -2,7 +2,7 @@ import { retryDelay } from "../calls/ask";
 import type { Refusal } from "../diary/types";
 import { inTime } from "./device";
 import type { Device } from "./device";
-import { isSameEntry } from "./state";
+import { isSameBody } from "./state";
 
 type Outcome = "saved" | "conflict" | "later";
 
@@ -35,7 +35,7 @@ export function createLeftovers(
     } catch {
       return "later";
     }
-    if (refusal !== undefined && !refusal.builtUpon && !isSameEntry(refusal.body, body)) {
+    if (refusal !== undefined && !refusal.builtUpon && !isSameBody(refusal.body, body)) {
       return "conflict";
     }
     drafts.forget(date, body, version);

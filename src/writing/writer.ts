@@ -2,7 +2,17 @@ import { NO_ANSWER, retryDelay } from "../calls/ask";
 import type { LoadedEntry } from "../diary/types";
 import { inTime } from "./device";
 import type { Device } from "./device";
-import { answer, draftOf, keepOwn, lastOf, open, refresh, send, takeTheirs, type } from "./state";
+import {
+  answer,
+  draftOf,
+  keepOwn,
+  lastVersionOf,
+  open,
+  refresh,
+  send,
+  takeTheirs,
+  type,
+} from "./state";
 import type { Writing } from "./state";
 
 const TYPING_PAUSE = 1000;
@@ -99,7 +109,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
   function settle(next: Writing) {
     const draft = draftOf(next);
     if (draft === undefined) {
-      drafts.forget(date, state.text, lastOf(state));
+      drafts.forget(date, state.text, lastVersionOf(state));
     } else {
       drafts.update(date, draft, draftOf(state));
     }
@@ -141,7 +151,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
         if (closed) {
           // Not kept in any other case: the draft may be gone since, and would come back.
           if (settled.kind === "saved") {
-            drafts.forget(date, state.text, lastOf(state));
+            drafts.forget(date, state.text, lastVersionOf(state));
           }
         } else if (!holdBack(settled, () => answered(refusal))) {
           settle(settled);

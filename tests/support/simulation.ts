@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { expect } from "vite-plus/test";
-import { isSameEntry } from "../../src/writing/state";
+import { isSameBody } from "../../src/writing/state";
 import { EARLIER, TODAY, createWorld } from "./world";
 import type { Machine, Tab } from "./world";
 
@@ -334,9 +334,7 @@ export async function simulate(shape: Shape, script: Array<Step>) {
     if (view !== undefined) {
       expect(view).toMatchObject({ writing: { kind: "saved" }, late: false });
       const { body } = await world.stored(view.date);
-      expect(isSameEntry(body, view.writing.text), `${view.writing.text} is not ${body}`).toBe(
-        true,
-      );
+      expect(isSameBody(body, view.writing.text), `${view.writing.text} is not ${body}`).toBe(true);
     }
   }
 
