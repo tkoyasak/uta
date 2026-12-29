@@ -9,9 +9,9 @@ import { loadEntry } from "../writing/load";
 export function createLoading(device: Device) {
   const [failing, setFailing] = createSignal(false);
 
-  async function load(target: string, page: AbortSignal): Promise<LoadedEntry> {
+  async function load(target: string, signal: AbortSignal): Promise<LoadedEntry> {
     try {
-      for await (const entry of asking((signal) => loadEntry(target, device, signal), page)) {
+      for await (const entry of asking((attempt) => loadEntry(target, device, attempt), signal)) {
         setFailing(entry === undefined);
         if (entry !== undefined) {
           return entry;
