@@ -3,7 +3,7 @@ import { DatabaseSync } from "node:sqlite";
 import { NO_ANSWER } from "../../src/calls/ask";
 import { isTooLong, readEntry, writeEntry } from "../../src/diary/diary.server";
 import type { LoadedEntry } from "../../src/diary/types";
-import type { Dates, Device } from "../../src/writing/device";
+import type { DateLocks, Device } from "../../src/writing/device";
 import { draftsIn } from "../../src/writing/drafts";
 import type { DraftStorage, Drafts } from "../../src/writing/drafts";
 import { createLeftovers } from "../../src/writing/leftovers";
@@ -180,13 +180,13 @@ export function createWorld() {
 
     const sendingOf = (date: string) => [...machine.sending].find((other) => other.date === date);
 
-    const dates: Dates = {
+    const locks: DateLocks = {
       hold(date) {
         const own = { tab, date };
         machine.held.add(own);
         return { release: async () => void machine.held.delete(own) };
       },
-      free: (date) =>
+      whenFree: (date) =>
         new Promise((resolve) => {
           later(LOCK_WAIT, resolve);
           void Promise.resolve(sendingOf(date)?.done.promise).then(resolve);
@@ -215,7 +215,7 @@ export function createWorld() {
         }),
       save: (date, save) => ask(date, () => store(machine, date, save), structuredClone(save)),
       drafts: draftsIn(() => machine.storage),
-      dates,
+      locks,
       later,
       newVersion: () => `v${++serial}`,
     };

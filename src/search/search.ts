@@ -16,7 +16,7 @@ const TYPING_PAUSE = 200;
 export async function* search(
   find: (before: string | undefined, signal: AbortSignal) => Promise<Page>,
   // Resolves when the list wants the next page.
-  isWanted: (signal: AbortSignal) => Promise<void>,
+  whenWanted: (signal: AbortSignal) => Promise<void>,
   outdated: AbortSignal,
 ): AsyncGenerator<Results, void> {
   let matches: Array<Match> = [];
@@ -33,7 +33,7 @@ export async function* search(
     if (isLast) {
       return;
     }
-    await isWanted(outdated);
+    await whenWanted(outdated);
     yield { matches, status: "searching" };
   }
 }

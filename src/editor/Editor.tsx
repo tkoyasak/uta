@@ -91,7 +91,7 @@ export function Editor(props: { writer: Writer; onReady: (handle: EditorHandle) 
     async function format() {
       const deadline = new AbortController();
       try {
-        const ready = loadFormatter().then(() => conversions.ended());
+        const ready = loadFormatter().then(() => conversions.whenEnded());
         await Promise.race([ready, rejectAfter(FORMAT_DEADLINE, deadline.signal)]);
         if (isOpen) {
           view.dispatch(showFormatted(view.state, formatted(view.state.doc.toString())));

@@ -56,7 +56,7 @@ export function watchConversions(report: (active: boolean) => void) {
   return {
     extension,
     isActive: () => active,
-    ended: () =>
+    whenEnded: () =>
       new Promise<void>((resolve) => {
         if (active) {
           waiting.push(resolve);
