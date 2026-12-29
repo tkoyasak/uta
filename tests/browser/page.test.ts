@@ -4,6 +4,7 @@ import {
   LOADS,
   SAVES,
   comeBack,
+  converter,
   cutOff,
   dateButton,
   day,
@@ -119,6 +120,13 @@ const gone = (context: BrowserContext, answer: object = { status: 404 }) =>
 const deploy = (context: BrowserContext) =>
   context.route(BUILD, (route) => route.fulfill({ body: "<html>another build</html>" }));
 
+// Not one long `runFor`: it ends before the page has the answers to what it fetches meanwhile.
+async function pass(page: Page, seconds: number) {
+  for (let second = 0; second < seconds; second++) {
+    await page.clock.runFor(1000);
+  }
+}
+
 test.describe("a page that a deploy, or the end of a login, has outdated", () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.install();
@@ -165,6 +173,50 @@ test.describe("a page that a deploy, or the end of a login, has outdated", () =>
       await refused;
     }
     expect(visits).toEqual([]);
+    await page.clock.runFor(4000);
+    await expect.poll(() => visits).toHaveLength(1);
+  });
+
+  test("waits for the end of a conversion", async ({ context, page }) => {
+    await visit(page, "/2026-07-14");
+    const visits = visitsOf(page);
+    await gone(context);
+    await deploy(context);
+    await page.clock.pauseAt(Date.now() + 60_000);
+    const refused = page.waitForResponse(LOADS);
+    await comeBack(page);
+    await refused;
+    const convert = await converter(page);
+    await convert.show("にほん");
+    await pass(page, 10);
+    expect(visits).toEqual([]);
+    await convert.accept("日本");
+    await page.clock.runFor(4000);
+    await expect.poll(() => visits).toHaveLength(1);
+  });
+
+  test("waits for text that the device cannot store to be saved", async ({
+    app,
+    context,
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, "localStorage", { get: () => undefined });
+    });
+    await visit(page, "/2026-07-15");
+    const visits = visitsOf(page);
+    await gone(context);
+    await deploy(context);
+    const refused = page.waitForResponse(SAVES);
+    await page.keyboard.type("typed");
+    await page.clock.runFor(1000);
+    await refused;
+    await pass(page, 10);
+    expect(visits).toEqual([]);
+    expect(await text(page)).toBe("typed");
+    await context.unroute(ALL);
+    await page.clock.runFor(10_000);
+    await expect.poll(() => app.body("2026-07-15")).toBe("typed");
     await page.clock.runFor(4000);
     await expect.poll(() => visits).toHaveLength(1);
   });
