@@ -171,7 +171,7 @@ export function SearchDialog(props: {
             <For each={results().matches}>
               {(match) => (
                 <CommandItem class="search-item search-match" value={`match:${match.date}`}>
-                  <span class="search-hint">{formatDate(match.date)}</span>
+                  <span class="search-date">{formatDate(match.date)}</span>
                   <span class="search-snippet" lang="ja">
                     <For each={emphasize(match.snippet, text())}>
                       {(part) => (part.isMatch ? <mark>{part.text}</mark> : <>{part.text}</>)}

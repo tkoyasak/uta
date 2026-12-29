@@ -1,4 +1,4 @@
-.bar {
+.header {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -9,7 +9,7 @@
   gap: 4px;
   width: 100%;
   max-width: var(--column);
-  height: var(--bar-height);
+  height: var(--header-height);
   margin: 0 auto;
   padding: calc(4px + env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) 4px
     max(4px, env(safe-area-inset-left));
@@ -18,11 +18,11 @@
   line-height: 1.4;
 }
 
-.bar-date {
+.header-date {
   min-width: var(--touch);
 }
 
-.bar-notice {
+.header-notice {
   min-width: 0;
   color: var(--warning);
   font-size: 13px;
@@ -44,11 +44,11 @@
   }
 }
 
-.bar-day {
+.header-day {
   white-space: nowrap;
 }
 
-.bar-search {
+.header-search {
   display: grid;
   place-items: center;
   width: var(--touch);

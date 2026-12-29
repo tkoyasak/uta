@@ -78,9 +78,9 @@ export function OtherText(props: { own: string; other: string; onUse: () => void
         This day was changed elsewhere, so your text is not being saved. Keep one of the two. The
         other is discarded.
       </p>
-      <section class="conflict-other" aria-labelledby="conflict-other">
+      <section class="conflict-other" aria-labelledby="conflict-other-title">
         <Side
-          id="conflict-other"
+          id="conflict-other-title"
           title="The other text"
           choose="Use the other text"
           onChoose={props.onUse}

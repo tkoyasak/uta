@@ -19,7 +19,7 @@
   --touch: 44px;
 
   --column: 44rem;
-  --bar-height: calc(53px + env(safe-area-inset-top));
+  --header-height: calc(53px + env(safe-area-inset-top));
 
   background: var(--paper);
   color: var(--ink);
@@ -27,7 +27,7 @@
   line-height: 1.8;
   /* No `overscroll-behavior`: it holds the header while the page is pulled, but scrolling felt stiff
      on the iPhone, and pulling down no longer reloaded. */
-  scroll-padding-top: var(--bar-height);
+  scroll-padding-top: var(--header-height);
 }
 
 *,

@@ -108,7 +108,8 @@
   gap: 0;
 }
 
-.search-hint {
+.search-hint,
+.search-date {
   color: var(--faint);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
@@ -141,7 +142,7 @@
 }
 
 @media (hover: none) {
-  .search-item > .search-hint:last-child {
+  .search-hint {
     display: none;
   }
 }

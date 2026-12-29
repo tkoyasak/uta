@@ -11,8 +11,8 @@ export function Header(props: { onPick: (target: string) => void; onSearch: () =
   const keys = useShortcutHint("mod+k");
 
   return (
-    <header class="bar">
-      <div class="bar-date">
+    <header class="header">
+      <div class="header-date">
         {/* The page that the server drew does not know the address. */}
         <ClientOnly>
           <Show when={date()}>
@@ -23,7 +23,7 @@ export function Header(props: { onPick: (target: string) => void; onSearch: () =
       <Notice />
       <button
         type="button"
-        class="bar-search"
+        class="header-search"
         aria-label="Search"
         aria-keyshortcuts={keys.ariaKeyshortcuts()}
         title={`Search (${keys.text()})`}
