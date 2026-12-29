@@ -17,15 +17,15 @@ export async function* search(
   find: (before: string | undefined, signal: AbortSignal) => Promise<Page>,
   // Resolves when the list wants the next page.
   whenWanted: (signal: AbortSignal) => Promise<void>,
-  outdated: AbortSignal,
+  signal: AbortSignal,
 ): AsyncGenerator<Results, void> {
   let matches: Array<Match> = [];
   yield { matches, status: "searching" };
-  await pause(TYPING_PAUSE, outdated);
+  await pause(TYPING_PAUSE, signal);
   while (true) {
     const before = matches.at(-1)?.date;
     let isLast = false;
-    for await (const page of asking((signal) => find(before, signal), outdated)) {
+    for await (const page of asking((attempt) => find(before, attempt), signal)) {
       matches = matches.concat(page?.matches ?? []);
       isLast = page?.more === false;
       yield { matches, status: page === undefined ? "retrying" : "done" };
@@ -33,7 +33,7 @@ export async function* search(
     if (isLast) {
       return;
     }
-    await whenWanted(outdated);
+    await whenWanted(signal);
     yield { matches, status: "searching" };
   }
 }

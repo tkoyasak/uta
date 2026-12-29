@@ -28,10 +28,10 @@ interface Marks {
 
 const NO_MARKS: Marks = { dates: new Set(), failed: false };
 
-async function* loadMarks(month: string, page: AbortSignal): AsyncGenerator<Marks, void> {
+async function* loadMarks(month: string, signal: AbortSignal): AsyncGenerator<Marks, void> {
   const from = `${month}-01`;
   const data = { from, to: endOfMonth(from) };
-  for await (const dates of asking((signal) => fetchDates({ data, signal }), page)) {
+  for await (const dates of asking((attempt) => fetchDates({ data, signal: attempt }), signal)) {
     yield { dates: new Set(dates), failed: dates === undefined };
   }
 }
