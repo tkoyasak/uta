@@ -2,8 +2,8 @@ import { ClientOnly } from "@tanstack/solid-router";
 import { useShortcutHint } from "@ui-sdk/solid/shortcuts";
 import { Show, useContext } from "solid-js";
 import { CalendarPopup } from "../calendar/CalendarPopup";
-import { DiaryContext } from "./diary";
 import { Notice } from "./Notice";
+import { SessionContext } from "./session";
 import "./header.css";
 
 export function Header(props: {
@@ -11,7 +11,7 @@ export function Header(props: {
   onSearch: () => void;
   formatFailed: boolean;
 }) {
-  const { date, today } = useContext(DiaryContext);
+  const { date, today } = useContext(SessionContext);
   const keys = useShortcutHint("mod+k");
 
   return (

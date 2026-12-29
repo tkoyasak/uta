@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/solid-router";
 import { Match, Show, Switch, useContext } from "solid-js";
 import { formatShortDate } from "../diary/date";
-import { DiaryContext } from "./diary";
+import { SessionContext } from "./session";
 
 function showConflict() {
   // Not only scrolled to: the focus has to leave the editor, or the keyboard can cover the choice.
@@ -10,7 +10,7 @@ function showConflict() {
 }
 
 export function Notice(props: { formatFailed: boolean }) {
-  const { opened, today, conflicts } = useContext(DiaryContext);
+  const { opened, today, conflicts } = useContext(SessionContext);
   const view = () => opened()?.view();
 
   return (
