@@ -174,7 +174,7 @@ export function SearchDialog(props: {
                   <span class="search-hint">{formatDate(match.date)}</span>
                   <span class="search-snippet" lang="ja">
                     <For each={emphasize(match.snippet, text())}>
-                      {(piece) => (piece.isMatch ? <mark>{piece.text}</mark> : <>{piece.text}</>)}
+                      {(part) => (part.isMatch ? <mark>{part.text}</mark> : <>{part.text}</>)}
                     </For>
                   </span>
                 </CommandItem>

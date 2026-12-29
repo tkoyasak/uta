@@ -1,7 +1,7 @@
 import { EditorView } from "@codemirror/view";
 
 // Not less: CodeMirror itself waits this long for the last changes of a conversion.
-const END = 60;
+const END_DELAY = 60;
 
 // Follows the conversions of an input method to their real end.
 export function watchConversions(report: (active: boolean) => void) {
@@ -26,7 +26,7 @@ export function watchConversions(report: (active: boolean) => void) {
       if (!view.compositionStarted) {
         end();
       }
-    }, END);
+    }, END_DELAY);
   }
 
   const extension = EditorView.domEventHandlers({
