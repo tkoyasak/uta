@@ -20,7 +20,7 @@ const LATE_AFTER = 30_000;
 
 export type View = Pick<LoadedEntry, "date" | "today"> & { writing: Writing; late: boolean };
 
-export interface Listener {
+interface Listener {
   changed(view: View): void;
   // The server's text took the place of what was in the editor.
   replaced(text: string): void;
@@ -197,7 +197,6 @@ export function createWriter(entry: LoadedEntry, device: Device) {
   }
 
   return {
-    date,
     view,
     subscribe(listener: Partial<Listener>) {
       listeners.add(listener);

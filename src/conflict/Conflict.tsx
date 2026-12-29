@@ -22,7 +22,7 @@ export function showConflict() {
   scrollTo({ top: 0 });
 }
 
-function Side(props: { id: string; title: string; choose: string; onChoose: () => void }) {
+function Side(props: { id?: string; title: string; choose: string; onChoose: () => void }) {
   const [armed, setArmed] = createSignal(false);
   // Not at once: the conflict can appear while the writer types, and a button must not take a tap
   // meant for the text.
@@ -41,7 +41,7 @@ function Side(props: { id: string; title: string; choose: string; onChoose: () =
 }
 
 export function OwnChoice(props: { onKeep: () => void }) {
-  return <Side id="conflict-own" title="Your text" choose="Keep my text" onChoose={props.onKeep} />;
+  return <Side title="Your text" choose="Keep my text" onChoose={props.onKeep} />;
 }
 
 export function OtherText(props: { own: string; other: string; onUse: () => void }) {

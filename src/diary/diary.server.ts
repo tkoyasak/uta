@@ -1,6 +1,6 @@
 import type { Match, Refusal, Revision, SaveInput, SaveOutcome } from "./types";
 
-export const MATCHES_PER_PAGE = 50;
+const MATCHES_PER_PAGE = 50;
 
 // Not the 2 MB that D1 stores in a row: the row also names the versions it replaced.
 export const MAX_BODY_BYTES = 1_000_000;
