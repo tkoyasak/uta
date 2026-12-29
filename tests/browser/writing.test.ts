@@ -167,12 +167,14 @@ test.describe("typed text", () => {
     await app.write("2026-01-11", long);
     await page.clock.install();
     await visit(page, "/2026-01-11");
+    await page.keyboard.type("?");
     await switchAppAndBack(page);
+    await expect.poll(() => app.body("2026-01-11")).toBe(`${long}?`);
     await page.route(SAVES, () => {}, { times: 1 });
     await page.keyboard.type("!");
     await page.clock.runFor(1000);
     await page.clock.runFor(11_000);
-    await expect.poll(() => app.body("2026-01-11")).toBe(`${long}!`);
+    await expect.poll(() => app.body("2026-01-11")).toBe(`${long}?!`);
   });
 
   test("of a long entry is saved when the tab closes while an earlier save is on its way", async ({

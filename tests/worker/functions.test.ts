@@ -164,8 +164,8 @@ describe("a search", () => {
     const { matches, more } = await find("PENGUIN");
     expect(more).toBe(false);
     expect(matches.map(({ date }) => date)).toEqual(["2024-01-02", "2024-01-01"]);
-    expect(matches[1]?.snippet).toMatch(/^前{20}Penguin とあるく後+$/);
-    expect(matches[1]?.snippet.length).toBeLessThanOrEqual(80);
+    // Of 80 characters, two are the line breaks that became one space.
+    expect(matches[1]?.snippet).toMatch(/^前{20}Penguin とあるく後{47}$/);
   });
 
   it("finds a single Japanese character", async () => {
