@@ -1,4 +1,4 @@
-import type { Match, Refusal, Revision, SaveInput, SaveOutcome } from "./types";
+import type { Match, Refusal, SaveInput, SaveOutcome, StoredEntry } from "./types";
 
 const MATCHES_PER_PAGE = 50;
 
@@ -15,7 +15,7 @@ const encoder = new TextEncoder();
 
 export const isTooLong = (body: string) => encoder.encode(body).length > MAX_BODY_BYTES;
 
-export async function readEntry(db: D1Database, date: string): Promise<Revision> {
+export async function readEntry(db: D1Database, date: string): Promise<StoredEntry> {
   const row = await db
     .prepare("SELECT body, version FROM entries WHERE date = ?1")
     .bind(date)

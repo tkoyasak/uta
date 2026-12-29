@@ -1,10 +1,10 @@
 // What the server holds for a date. A date that was never saved has an empty body and no version.
-export interface Revision {
+export interface StoredEntry {
   body: string;
   version: string | null;
 }
 
-export interface LoadedEntry extends Revision {
+export interface LoadedEntry extends StoredEntry {
   date: string;
   today: string;
 }
