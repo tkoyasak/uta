@@ -1,6 +1,7 @@
 import { ClientOnly, Outlet } from "@tanstack/solid-router";
 import { useShortcut } from "@ui-sdk/solid/shortcuts";
 import { createEffect, createSignal, flush, onSettled, Show } from "solid-js";
+import { focusCalendarTrigger } from "../calendar/focus";
 import { SearchDialog } from "../search/SearchDialog";
 import { Header } from "./Header";
 import { createSession, SessionContext } from "./session";
@@ -34,7 +35,7 @@ export function App() {
   // nowhere to Tab on from.
   createEffect(session.opened, (now, previous) => {
     if (now === undefined && previous !== undefined && document.activeElement === document.body) {
-      document.querySelector<HTMLElement>(".calendar-trigger")?.focus();
+      focusCalendarTrigger();
     }
   });
 
