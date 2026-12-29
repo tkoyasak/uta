@@ -32,7 +32,7 @@ Then:
 vpr deploy
 ```
 
-Without a login, `/`, a file under `/assets/` and `/api/entries/today` must all redirect to the login.
+Without a login, `/`, a file under `/assets/` and `/api/data/fetchEntry` must all redirect to the login.
 
 ## On the devices
 
