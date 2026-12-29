@@ -399,8 +399,8 @@ describe("closing an entry", () => {
     writer.type("a");
     tab.close();
     await world.wait(60_000);
-    await world.drop();
-    await world.settle();
+    // Not after the first save has failed: that is an answer too.
+    await world.deliver(1);
     expect(await bodyOf()).toBe("a");
   });
 });

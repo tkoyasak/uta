@@ -90,16 +90,17 @@ describe("a save", () => {
   });
 
   it("is known for 1000 later ones, and then forgotten", async () => {
-    const [oldest, second, last] = [version(), version(), version()];
-    const others = Array.from({ length: 998 }, version);
+    const [oldest, second, last, next] = [version(), version(), version(), version()];
+    const others = Array.from({ length: 997 }, version);
     await env.DB.prepare(
       "INSERT INTO entries (date, body, version, earlier) VALUES ('2026-01-07', 'last', ?1, ?2)",
     )
       .bind(last, JSON.stringify([oldest, second, ...others]))
       .run();
     const again = (as: string) => save("2026-01-07", "again", as);
+    await save("2026-01-07", "the 1000th", next, [last]);
     expect(await again(oldest)).toMatchObject({ refusal: { builtUpon: true } });
-    await save("2026-01-07", "one more", version(), [last]);
+    await save("2026-01-07", "one more", version(), [next]);
     expect(await again(oldest)).toMatchObject({ refusal: { builtUpon: false } });
     expect(await again(second)).toMatchObject({ refusal: { builtUpon: true } });
   });

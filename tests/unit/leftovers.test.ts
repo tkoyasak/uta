@@ -82,7 +82,7 @@ describe("the draft of a date that is not open", () => {
     expect(world.requests).toHaveLength(1);
   });
 
-  it("is waited for by a tab that opens the date, but not for ever", async () => {
+  it("is waited for by a tab that opens the date", async () => {
     const machine = await leaveDraft("a");
     const tab = world.tab(machine);
     tab.sendLeftovers();
@@ -93,7 +93,7 @@ describe("the draft of a date that is not open", () => {
     await world.deliver(1);
     await world.reply();
     expect(other.writer).toBeUndefined();
-    await world.wait(3000);
-    expect(other.writer?.view().writing.text).toBe("a");
+    await world.settle();
+    expect(other.writer?.view().writing).toMatchObject({ kind: "saved", text: "a" });
   });
 });

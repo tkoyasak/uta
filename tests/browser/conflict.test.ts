@@ -109,8 +109,10 @@ test.describe("a conflict", () => {
     await expect(mark).not.toBeInViewport();
     await otherText(page).getByRole("heading").scrollIntoViewIfNeeded();
     await expect(mark).toBeInViewport();
-    await page.keyboard.type(" and changed");
-    await expect.poll(() => marks(page).count()).toBeGreaterThan(1);
+    const before = await marks(page).count();
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.type("changed ");
+    await expect.poll(() => marks(page).count()).toBeGreaterThan(before);
   });
 
   test("in a long entry is told in the header, which leads to the choice", async ({
