@@ -1,4 +1,4 @@
-import type { LoadedEntry, Refusal, Revision, SaveInput } from "../diary/types";
+import type { LoadedEntry, Refusal, SaveInput, StoredEntry } from "../diary/types";
 
 export type Save = Omit<SaveInput, "date">;
 
@@ -28,7 +28,7 @@ const asStored = (body: string) => (body.trim() === "" ? "" : body);
 
 export const isSameBody = (one: string, other: string) => asStored(one) === asStored(other);
 
-const savedAs = ({ body, version }: Revision): Writing => ({
+const savedAs = ({ body, version }: StoredEntry): Writing => ({
   kind: "saved",
   text: body,
   base: body,
@@ -99,10 +99,10 @@ export function answer(state: Writing, save: Save, refusal: Refusal | undefined)
   return { kind: "conflict", text, base, replaces, theirs: refusal };
 }
 
-export function refresh(state: Writing, revision: Revision): Writing {
+export function refresh(state: Writing, entry: StoredEntry): Writing {
   // Not by body: the server stores a blank one as empty, and the editor keeps what was typed.
-  const isNews = revision.version !== lastVersionOf(state);
-  return state.kind === "saved" && isNews ? savedAs(revision) : state;
+  const isNews = entry.version !== lastVersionOf(state);
+  return state.kind === "saved" && isNews ? savedAs(entry) : state;
 }
 
 export function keepOwn(state: Writing): Writing {

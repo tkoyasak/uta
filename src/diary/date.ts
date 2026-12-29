@@ -13,19 +13,23 @@ export function isDate(text: string): boolean {
 
 const midnight = (date: string) => new Date(`${date}T00:00:00Z`);
 
-const long = new Intl.DateTimeFormat("en-US", {
+const longFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
   weekday: "short",
   year: "numeric",
   month: "short",
   day: "numeric",
 });
-const short = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
+const shortFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "short",
+  day: "numeric",
+});
 
-export const formatDate = (date: string) => long.format(midnight(date));
+export const formatDate = (date: string) => longFormat.format(midnight(date));
 
 export function formatShortDate(date: string, today: string | undefined): string {
-  const day = short.format(midnight(date));
+  const day = shortFormat.format(midnight(date));
   const year = date.slice(0, 4);
   return year === today?.slice(0, 4) ? day : `${day}, ${year}`;
 }

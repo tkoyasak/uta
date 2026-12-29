@@ -8,7 +8,7 @@ import { datesWithText, isTooLong, readEntry, searchEntries, writeEntry } from "
 const DateSchema = v.pipe(v.string(), v.check(isDate, "Not a date"));
 const VersionSchema = v.pipe(v.string(), v.uuid());
 
-const today = () => dateInTokyo(new Date());
+const todayInTokyo = () => dateInTokyo(new Date());
 
 function failWith(status: number, reason: string): never {
   setResponseStatus(status);
@@ -27,9 +27,9 @@ const valid =
 export const fetchEntry = createServerFn({ method: "GET" })
   .validator(valid(v.object({ date: v.union([v.literal("today"), DateSchema]) })))
   .handler(async ({ data }) => {
-    const now = today();
-    const date = data.date === "today" ? now : data.date;
-    return { date, today: now, ...(await readEntry(env.DB, date)) };
+    const today = todayInTokyo();
+    const date = data.date === "today" ? today : data.date;
+    return { date, today, ...(await readEntry(env.DB, date)) };
   });
 
 export const saveEntry = createServerFn({ method: "POST" })
@@ -45,7 +45,7 @@ export const saveEntry = createServerFn({ method: "POST" })
     ),
   )
   .handler(({ data }) => {
-    if (data.date > today()) {
+    if (data.date > todayInTokyo()) {
       return failWith(422, "Later than today");
     }
     // Not in the schema: its 400 would make the page reload, and the text would stay unsaved.
