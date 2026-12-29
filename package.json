@@ -32,6 +32,7 @@
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "catalog:",
+    "@cloudflare/test-server": "catalog:",
     "@cloudflare/vite-plugin": "catalog:",
     "@cloudflare/vitest-plugin": "catalog:",
     "@solidjs/vite-plugin": "catalog:",

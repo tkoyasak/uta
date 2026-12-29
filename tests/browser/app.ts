@@ -1,75 +1,23 @@
-import { execFile, spawn } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import path from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
-import { promisify } from "node:util";
+import { createTestServer } from "@cloudflare/test-server";
 import { chromium } from "playwright-core";
 import type { BrowserContext, BrowserContextOptions, Page, Route } from "playwright-core";
 import { afterAll, beforeAll } from "vite-plus/test";
 import { answerOf, request } from "../support/calls";
 import type { Name } from "../support/calls";
 
-const ROOT = path.join(import.meta.dirname, "../..");
-const command = (name: string) => path.join(ROOT, "node_modules/.bin", name);
-
-async function freePort(): Promise<number> {
-  const server = createServer();
-  const { promise, resolve } = Promise.withResolvers<void>();
-  server.listen(0, resolve);
-  await promise;
-  const address = server.address();
-  server.close();
-  if (address === null || typeof address === "string") {
-    throw new Error("No free port");
-  }
-  return address.port;
-}
-
-async function migrate(state: string) {
-  // The script of `vpr dev`, with another place for the data.
-  const manifest = await readFile(path.join(ROOT, "package.json"), "utf8");
-  const [, script = ""] = /"migrate:local": "cf (.+)"/.exec(manifest) ?? [];
-  await promisify(execFile)(command("cf"), [...script.split(" "), "--persist-to", state], {
-    cwd: ROOT,
-  });
-}
-
 // The build behind a server of its own, with an empty diary.
 async function start() {
-  const state = await mkdtemp(path.join(tmpdir(), "uta-"));
-  await migrate(state);
-  const port = await freePort();
-  const url = `http://localhost:${port}`;
-  const server = spawn(
-    command("vp"),
-    ["preview", "--port", `${port}`, "--strictPort", "--bypass-lock"],
-    // Not in our group: the processes that it starts have to stop with it.
-    { cwd: ROOT, env: { ...process.env, DIARY_STATE: state }, detached: true, stdio: "ignore" },
-  );
-  const stopServer = () => {
-    if (server.pid !== undefined && server.exitCode === null) {
-      process.kill(-server.pid);
-    }
-  };
-  process.once("exit", stopServer);
-  for (let tries = 0; !(await fetch(url).catch(() => undefined))?.ok; tries++) {
-    if (tries === 300) {
-      stopServer();
-      throw new Error("The server did not start. Is there a build?");
-    }
-    await sleep(100);
-  }
+  // Not reset after each test, as its guide does: the tests of a file run at the same time.
+  const server = createTestServer({ workers: [{ projectDir: "./" }] });
+  const { url } = await server.listen();
+  await server.getWorker().applyD1Migrations("DB");
   const browser = await chromium.launch({ channel: "chrome" });
   return {
-    url,
+    url: url.origin,
     browser,
     async stop() {
       await browser.close();
-      process.off("exit", stopServer);
-      stopServer();
-      await rm(state, { recursive: true, force: true, maxRetries: 5 });
+      await server.close();
     },
   };
 }

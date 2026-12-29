@@ -10,14 +10,7 @@ const GENERATED = [".cloudflare/**", "src/routeTree.gen.ts"];
 
 export default defineConfig(({ command }) => ({
   plugins: lazyPlugins(() => [
-    cloudflare({
-      viteEnvironment: { name: "ssr" },
-      // Not the local diary: the browser tests set their own folder. Not the inspector either: their
-      // servers start side by side, and would race for its port.
-      ...(process.env.DIARY_STATE
-        ? { persistState: { path: process.env.DIARY_STATE }, inspectorPort: false }
-        : null),
-    }),
+    cloudflare({ viteEnvironment: { name: "ssr" } }),
     tanstackStart(start),
     solid({ ssr: true }),
   ]),
