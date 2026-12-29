@@ -30,7 +30,7 @@ import type { Results } from "./search";
 import { typedDate } from "./typed-date";
 import "./search.css";
 
-export interface SearchCommand {
+interface SearchCommand {
   label: string;
   shortcut?: string;
   run(): void;
