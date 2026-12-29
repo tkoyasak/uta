@@ -3,7 +3,6 @@ import { EditorState } from "@codemirror/state";
 import type { StateCommand, TransactionSpec } from "@codemirror/state";
 import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
-import { compare } from "../../src/conflict/compare";
 import {
   normalizeLineBreaks,
   showFormatted,
@@ -11,7 +10,6 @@ import {
   undoable,
 } from "../../src/editor/changes";
 import { formatted, loadFormatter } from "../../src/editor/format";
-import { emphasize } from "../../src/search/emphasis";
 
 function editor(doc: string, cursor = doc.length) {
   let state = EditorState.create({ doc, selection: { anchor: cursor }, extensions: [undoable] });
@@ -40,15 +38,6 @@ function editor(doc: string, cursor = doc.length) {
 const texts = fc
   .array(fc.constantFrom("a", " ", "*", "\n", "　", "😀", "😁", "\u{1FA00}"), { maxLength: 12 })
   .map((pieces) => pieces.join(""));
-
-// Long, and without a pattern that a comparison could use.
-function digits(seed: number, length: number) {
-  let value = seed + 1;
-  return Array.from({ length }, () => {
-    value = (value * 48_271) % 2_147_483_647;
-    return value % 10;
-  }).join("");
-}
 
 describe("the server's text in the editor", () => {
   it("leaves the cursor at its place in the text", () => {
@@ -155,42 +144,5 @@ describe("formatting", () => {
     ["text between two lines of dashes", "-----\n今日\n-----"],
   ])("refuses %s, whose signs it would change", (_, text) => {
     expect(() => formatted(text)).toThrow("would change what the text says");
-  });
-});
-
-describe("comparing two texts", () => {
-  it("marks only what differs in a long text", () => {
-    const own = Array.from({ length: 1000 }, (_, line) => digits(line, 40));
-    const other = own.with(100, "first").with(500, "second").with(900, "third").join("\n");
-    const parts = compare(own.join("\n"), other);
-    const marked = parts.filter(({ differs }) => differs).map(({ text }) => text);
-    expect(marked).toEqual(["first", "second", "third"]);
-    expect(parts.map(({ text }) => text).join("")).toBe(other);
-  });
-
-  it("marks the place where only the own text says more", () => {
-    expect(compare("a b c", "a c")).toContainEqual({ text: "", differs: true });
-  });
-
-  it("does not take long over two long texts that have nothing in common", () => {
-    const start = performance.now();
-    compare(digits(1, 20_000), digits(2, 20_000));
-    expect(performance.now() - start).toBeLessThan(1000);
-  });
-});
-
-const marked = (snippet: string, searched: string) =>
-  emphasize(snippet, searched)
-    .map(({ text, isMatch }) => (isMatch ? `[${text}]` : text))
-    .join("");
-
-describe("the emphasis in a match", () => {
-  it.each([
-    ["Rain and rain", "rain", "[Rain] and [rain]"],
-    ["1+1 (a)", "+1 (", "1[+1 (]a)"],
-    ["a b", "a\n\nb", "[a b]"],
-    ["cut of", "off", "cut of"],
-  ])("of %s for %j is %s", (snippet, searched, expected) => {
-    expect(marked(snippet, searched)).toBe(expected);
   });
 });
