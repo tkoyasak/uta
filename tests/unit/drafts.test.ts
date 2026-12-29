@@ -24,7 +24,7 @@ describe("a draft", () => {
     drafts.write("2026-01-01", { body: "b", replaces: [] });
     expect(items.get(KEY)).toBe(later);
     expect(drafts.read("2026-01-01")?.body).toBe("b");
-    expect(drafts.outlives("2026-01-01", "b")).toBe(false);
+    expect(drafts.isStored("2026-01-01", "b")).toBe(false);
   });
 
   it("is not listed for a key without a date, or without a draft", () => {
