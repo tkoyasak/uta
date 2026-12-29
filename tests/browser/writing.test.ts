@@ -1,22 +1,23 @@
-import type { Page } from "playwright-core";
-import { describe, it } from "vite-plus/test";
+import type { Page } from "@playwright/test";
 import {
   LOADS,
   SAVES,
   comeBack,
   converter,
-  cutOff,
   dateButton,
+  day,
   editor,
-  focused,
+  expect,
+  leaveDraft,
   loseReply,
   notice,
+  requestsTo,
+  searchField,
+  test,
   text,
-  useApp,
   visit,
+  waiting,
 } from "./app";
-
-const app = useApp();
 
 const switchAppAndBack = (page: Page) =>
   page.evaluate(() => {
@@ -26,30 +27,34 @@ const switchAppAndBack = (page: Page) =>
     }
   });
 
-describe("typed text", () => {
-  it("is saved by itself, and there after a reload with the cursor behind it", async ({
-    expect,
+test.describe("typed text", () => {
+  test("is saved by itself, and there after a reload with the cursor behind it", async ({
+    app,
+    page,
   }) => {
-    const page = await visit(await app.device());
-    expect(await focused(page)).toContain("cm-content");
+    await visit(page);
+    await expect(editor(page)).toBeFocused();
     await page.keyboard.type("今日は雨\nだった");
     await expect.poll(() => app.body("today")).toBe("今日は雨\nだった");
     await page.reload();
-    await editor(page).waitFor();
+    await expect(editor(page)).toBeFocused();
     await page.keyboard.type("。");
     await expect.poll(() => app.body("today")).toBe("今日は雨\nだった。");
   });
 
-  it("is saved when the tab closes right after it", async ({ expect }) => {
-    const page = await visit(await app.device(), "/2026-01-01");
+  test("is saved when the tab closes right after it", async ({ app, page }) => {
+    await visit(page, "/2026-01-01");
     await page.keyboard.type("last words");
     await page.close({ runBeforeUnload: true });
     await expect.poll(() => app.body("2026-01-01")).toBe("last words");
   });
 
-  it("is saved when the tab closes right after another date was opened", async ({ expect }) => {
-    const context = await app.device();
-    const page = await visit(context, "/2026-01-13");
+  test("is saved when the tab closes right after another date was opened", async ({
+    app,
+    context,
+    page,
+  }) => {
+    await visit(page, "/2026-01-13");
     const isClosed = page.waitForEvent("close");
     await context.route(SAVES, async (route) => {
       await isClosed;
@@ -57,99 +62,98 @@ describe("typed text", () => {
     });
     await page.keyboard.type("last words");
     await dateButton(page).click();
-    await page.locator('.calendar-day:text-is("12")').click();
-    await page.waitForURL("**/2026-01-12");
+    await day(page, "2026-01-12").click();
+    await expect(page).toHaveURL("/2026-01-12");
     await page.close({ runBeforeUnload: true });
     await expect.poll(() => app.body("2026-01-13")).toBe("last words");
   });
 
-  it("is saved when another date opens right after it, also while a second tab shows it", async ({
-    expect,
+  test("is saved when another date opens right after it, also while a second tab shows it", async ({
+    app,
+    context,
+    page,
   }) => {
-    const context = await app.device();
-    await visit(context, "/2026-01-02");
-    const page = await visit(context, "/2026-01-02");
+    await visit(await context.newPage(), "/2026-01-02");
+    await visit(page, "/2026-01-02");
     await page.keyboard.type("last words");
     await dateButton(page).click();
     await page.getByRole("button", { name: "Today", exact: true }).click();
     await expect.poll(() => app.body("2026-01-02")).toBe("last words");
   });
 
-  it.for(["Back", "the calendar"])(
-    "shows when %s leads to it again before the other date has loaded",
-    async (way, { expect }) => {
-      const date = way === "Back" ? "2026-01-20" : "2026-01-21";
-      const context = await app.device();
+  for (const way of ["Back", "the calendar"]) {
+    test(`shows when ${way} leads to it again before the other date has loaded`, async ({
+      app,
+      page,
+    }) => {
+      const date = "2026-01-20";
       // The calendar leads to an address without the slash. The router then takes another way.
-      const page = await visit(context, way === "Back" ? `/${date}` : `/${date}/`);
+      await visit(page, way === "Back" ? `/${date}` : `/${date}/`);
       await page.keyboard.type("typed");
       await expect.poll(() => app.body(date)).toBe("typed");
-      await context.route(LOADS, (route) =>
+      await page.route(LOADS, (route) =>
         route.request().url().includes("2026-01-10") ? undefined : route.continue(),
       );
       await dateButton(page).click();
-      await page.locator('.calendar-day:text-is("10")').click();
-      await page.waitForURL("**/2026-01-10");
-      await page.locator(".page-waiting").waitFor();
+      await day(page, "2026-01-10").click();
+      await expect(page).toHaveURL("/2026-01-10");
+      await expect(waiting(page)).toBeVisible();
       if (way === "Back") {
         await page.goBack();
       } else {
         await dateButton(page).click();
-        await page.locator(`.calendar-day:text-is("${date.slice(-2)}")`).click();
+        await day(page, date).click();
       }
-      await editor(page).waitFor();
+      await expect(editor(page)).toBeFocused();
       expect(await text(page)).toBe("typed");
       await page.keyboard.type(" on");
       await expect.poll(() => app.body(date)).toBe("typed on");
-      expect(await notice(page).textContent()).toBe("");
-    },
-  );
+      await expect(notice(page)).toBeEmpty();
+    });
+  }
 
-  it("comes back from the device if its save never arrived", async ({ expect }) => {
-    const context = await app.device();
-    const page = await visit(context, "/2026-01-03");
-    await cutOff(page);
-    await page.keyboard.type("not sent");
-    await page.close();
+  test("comes back from the device if its save never arrived", async ({ app, context, page }) => {
+    await leaveDraft(context, "2026-01-03", "not sent");
     expect(await app.body("2026-01-03")).toBe("");
-    expect(await text(await visit(context, "/2026-01-03"))).toBe("not sent");
+    await visit(page, "/2026-01-03");
+    expect(await text(page)).toBe("not sent");
     await expect.poll(() => app.body("2026-01-03")).toBe("not sent");
   });
 
-  it("is in no conflict with a save whose reply was lost", async ({ expect }) => {
-    const context = await app.device();
-    await context.route(SAVES, loseReply, { times: 1 });
-    const page = await visit(context, "/2026-01-04");
+  test("is in no conflict with a save whose reply was lost", async ({ app, page }) => {
+    await page.route(SAVES, loseReply, { times: 1 });
+    await visit(page, "/2026-01-04");
     await page.keyboard.type("one");
     await expect.poll(() => app.body("2026-01-04")).toBe("one");
     await page.keyboard.type(" two");
     await expect.poll(() => app.body("2026-01-04")).toBe("one two");
-    expect(await notice(page).textContent()).toBe("");
+    await expect(notice(page)).toBeEmpty();
   });
 
-  it("of a long entry is saved although an earlier save never got an answer", async ({
-    expect,
+  test("of a long entry is saved although an earlier save never got an answer", async ({
+    app,
+    page,
   }) => {
     const long = "あ".repeat(12_000);
     await app.write("2026-01-11", long);
-    const context = await app.device();
-    await context.clock.install();
-    const page = await visit(context, "/2026-01-11");
+    await page.clock.install();
+    await visit(page, "/2026-01-11");
     await switchAppAndBack(page);
-    await context.route(SAVES, () => {}, { times: 1 });
+    await page.route(SAVES, () => {}, { times: 1 });
     await page.keyboard.type("!");
     await page.clock.runFor(1000);
     await page.clock.runFor(11_000);
     await expect.poll(() => app.body("2026-01-11")).toBe(`${long}!`);
   });
 
-  it("of a long entry is saved when the tab closes while an earlier save is on its way", async ({
-    expect,
+  test("of a long entry is saved when the tab closes while an earlier save is on its way", async ({
+    app,
+    context,
+    page,
   }) => {
     const long = "あ".repeat(12_000);
     await app.write("2026-01-12", long);
-    const context = await app.device();
-    const page = await visit(context, "/2026-01-12");
+    await visit(page, "/2026-01-12");
     await context.route(SAVES, () => {}, { times: 1 });
     const isSaving = page.waitForRequest(SAVES);
     await page.keyboard.type("!");
@@ -159,34 +163,35 @@ describe("typed text", () => {
     await expect.poll(() => app.body("2026-01-12")).toBe(`${long}!!`);
   });
 
-  it("goes from one tab to the other without a question", async ({ expect }) => {
-    const context = await app.device();
-    const one = await visit(context, "/2026-01-05");
-    const other = await visit(context, "/2026-01-05");
-    await one.keyboard.type("one");
+  test("goes from one tab to the other without a question", async ({ app, context, page }) => {
+    const other = await context.newPage();
+    await visit(page, "/2026-01-05");
+    await visit(other, "/2026-01-05");
+    await page.keyboard.type("one");
     await expect.poll(() => app.body("2026-01-05")).toBe("one");
     await comeBack(other);
     await expect.poll(() => text(other)).toBe("one");
     await other.keyboard.type("other ");
     await expect.poll(() => app.body("2026-01-05")).toContain("other");
-    expect(await notice(other).textContent()).toBe("");
+    await expect(notice(other)).toBeEmpty();
   });
 
-  it("stays through a lost connection, which the page tells after 30 seconds", async ({
-    expect,
+  test("stays through a lost connection, which the page tells after 30 seconds", async ({
+    app,
+    page,
   }) => {
-    const context = await app.device();
-    await context.clock.install();
-    const page = await visit(context, "/2026-01-06");
+    await page.clock.install();
+    await visit(page, "/2026-01-06");
     let isDown = true;
-    await context.route(SAVES, (route) => (isDown ? route.abort() : route.continue()));
+    await page.route(SAVES, (route) => (isDown ? route.abort() : route.continue()));
     await page.keyboard.type("without a connection");
-    const place = await page.locator(".cm-line").first().boundingBox();
+    const line = page.locator(".cm-line").first();
+    const place = await line.boundingBox();
     await page.clock.runFor(20_000);
-    expect(await notice(page).textContent()).toBe("");
+    await expect(notice(page)).toBeEmpty();
     await page.clock.runFor(15_000);
-    await expect.poll(() => notice(page).textContent()).toBe("Not saved. Retrying…");
-    expect(await page.locator(".cm-line").first().boundingBox()).toEqual(place);
+    await expect(notice(page)).toHaveText("Not saved. Retrying…");
+    expect(await line.boundingBox()).toEqual(place);
     isDown = false;
     await expect
       .poll(async () => {
@@ -194,37 +199,34 @@ describe("typed text", () => {
         return app.body("2026-01-06");
       })
       .toBe("without a connection");
-    await expect.poll(() => notice(page).textContent()).toBe("");
+    await expect(notice(page)).toBeEmpty();
   });
 
-  it.for([
-    ["no storage", "2026-01-07", "missing"],
-    ["a storage that throws", "2026-01-08", "refused"],
-  ] as const)("is saved in a browser with %s", async ([, date, storage], { expect }) => {
-    const context = await app.device();
-    await context.addInitScript((kind) => {
-      Object.defineProperty(window, "localStorage", {
-        get() {
-          if (kind === "refused") {
-            throw new DOMException("Denied", "SecurityError");
-          }
-          return undefined;
-        },
-      });
-    }, storage);
-    const errors: Array<string> = [];
-    context.on("weberror", (error) => errors.push(error.error().message));
-    const page = await visit(context, `/${date}`);
-    await page.keyboard.type("text");
-    await expect.poll(() => app.body(date)).toBe("text");
-    expect(errors).toEqual([]);
-  });
+  for (const [storage, get] of [
+    ["no storage", () => undefined],
+    [
+      "a storage that throws",
+      () => {
+        throw new DOMException("Denied", "SecurityError");
+      },
+    ],
+  ] as const) {
+    test(`is saved in a browser with ${storage}`, async ({ app, page }) => {
+      await page.addInitScript(`Object.defineProperty(window, "localStorage", { get: ${get} });`);
+      const errors: Array<string> = [];
+      page.on("pageerror", ({ message }) => errors.push(message));
+      await visit(page, "/2026-01-07");
+      await page.keyboard.type("text");
+      await expect.poll(() => app.body("2026-01-07")).toBe("text");
+      expect(errors).toEqual([]);
+    });
+  }
 });
 
-describe("a text of the server", () => {
-  it("shows when the page comes back, and undo does not take it away", async ({ expect }) => {
+test.describe("a text of the server", () => {
+  test("shows when the page comes back, and undo does not take it away", async ({ app, page }) => {
     await app.write("2026-02-01", "one\n");
-    const page = await visit(await app.device(), "/2026-02-01");
+    await visit(page, "/2026-02-01");
     await page.keyboard.type("two");
     await expect.poll(() => app.body("2026-02-01")).toBe("one\ntwo");
     const other = "a tower, one more, and two words";
@@ -242,44 +244,48 @@ describe("a text of the server", () => {
     await expect.poll(() => app.body("2026-02-01")).toBe(other);
   });
 
-  it("waits for the end of a conversion", async ({ expect }) => {
-    const page = await visit(await app.device(), "/2026-02-02");
+  test("waits for the end of a conversion", async ({ app, page }) => {
+    await page.clock.install();
+    await visit(page, "/2026-02-02");
+    const saves = requestsTo(page, "saveEntry");
     const convert = await converter(page);
     await convert.show("か");
     await app.write("2026-02-02", "from the Mac");
     await comeBack(page);
-    await page.waitForTimeout(2000);
+    await page.clock.runFor(60_000);
     expect(await text(page)).toBe("か");
-    expect(await app.body("2026-02-02")).toBe("from the Mac");
     await convert.show("");
     await expect.poll(() => text(page)).toBe("from the Mac");
+    expect(saves).toEqual([]);
   });
 });
 
-describe("a conversion", () => {
-  it("is saved only once it has ended", async ({ expect }) => {
-    const page = await visit(await app.device(), "/2026-02-03");
+test.describe("a conversion", () => {
+  test("is saved only once it has ended", async ({ app, page }) => {
+    await page.clock.install();
+    await visit(page, "/2026-02-03");
+    const saves = requestsTo(page, "saveEntry");
     const convert = await converter(page);
     await convert.show("にほん");
-    await page.waitForTimeout(1500);
-    expect(await app.body("2026-02-03")).toBe("");
+    await page.clock.runFor(60_000);
     await convert.accept("日本");
     await expect.poll(() => app.body("2026-02-03")).toBe("日本");
     expect(await text(page)).toBe("日本");
+    expect(saves).toHaveLength(1);
   });
 
-  it("is over when the focus leaves the editor, also if the browser does not say so", async ({
-    expect,
+  test("is over when the focus leaves the editor, also if the browser does not say so", async ({
+    app,
+    page,
   }) => {
-    const context = await app.device();
-    await context.addInitScript(() => {
+    await page.addInitScript(() => {
       addEventListener(
         "compositionend",
         (event) => event.isTrusted && event.stopImmediatePropagation(),
         { capture: true },
       );
     });
-    const page = await visit(context, "/2026-02-04");
+    await visit(page, "/2026-02-04");
     await (await converter(page)).show("にほん");
     await dateButton(page).focus();
     await expect.poll(() => app.body("2026-02-04")).toBe("にほん");
@@ -298,22 +304,22 @@ const watchSaveKeys = (page: Page) =>
   });
 const saveKeys = (page: Page) => page.evaluate(() => document.body.dataset["saveKeys"]);
 
-describe("the editor", () => {
-  it("keeps the cursor out from under the header", async ({ expect }) => {
+test.describe("the editor", () => {
+  test("keeps the cursor out from under the header", async ({ app, page }) => {
     await app.write("2026-03-01", Array.from({ length: 80 }, (_, line) => `${line}`).join("\n"));
-    const page = await visit(await app.device(), "/2026-03-01");
+    await visit(page, "/2026-03-01");
     for (let line = 0; line < 60; line++) {
       await page.keyboard.press("ArrowUp");
     }
-    const header = await page.locator(".bar").boundingBox();
+    const header = await page.getByRole("banner").boundingBox();
     const top = await page.evaluate(
       () => getSelection()?.getRangeAt(0).getBoundingClientRect().top ?? 0,
     );
     expect(top).toBeGreaterThanOrEqual((header?.y ?? 0) + (header?.height ?? 0));
   });
 
-  it("leaves the keys of code editors to the browser", async ({ expect }) => {
-    const page = await visit(await app.device(), "/2026-03-02");
+  test("leaves the keys of code editors to the browser", async ({ page }) => {
+    await visit(page, "/2026-03-02");
     await page.keyboard.type("  - one");
     for (const key of [
       "ControlOrMeta+BracketLeft",
@@ -331,32 +337,32 @@ describe("the editor", () => {
     expect(await text(page)).toBe("  - one\ntwo");
   });
 
-  it("formats with Mod-S, which one undo takes back, and no save dialog opens", async ({
-    expect,
+  test("formats with Mod-S, which one undo takes back, and no save dialog opens", async ({
+    app,
+    page,
   }) => {
     await app.write("2026-03-03", "*  one\n# two");
-    const page = await visit(await app.device(), "/2026-03-03");
+    await visit(page, "/2026-03-03");
     await watchSaveKeys(page);
     await page.keyboard.press("ControlOrMeta+s");
     await expect.poll(() => text(page)).toBe("* one\n\n# two\n");
     await page.keyboard.press("ControlOrMeta+z");
     expect(await text(page)).toBe("*  one\n# two");
     await page.keyboard.press("ControlOrMeta+k");
-    await page.locator(".search-input").waitFor();
+    await expect(searchField(page)).toBeFocused();
     await page.keyboard.press("ControlOrMeta+s");
     expect(await saveKeys(page)).toBe("kept kept ");
   });
 
-  it("says for a while that it could not format, and leaves the text", async ({ expect }) => {
+  test("says for a while that it could not format, and leaves the text", async ({ app, page }) => {
     await app.write("2026-03-04", "*  one");
-    const context = await app.device();
-    await context.clock.install();
-    await context.route("**/*.wasm", (route) => route.abort());
-    const page = await visit(context, "/2026-03-04");
+    await page.clock.install();
+    await page.route("**/*.wasm", (route) => route.abort());
+    await visit(page, "/2026-03-04");
     await page.keyboard.press("ControlOrMeta+s");
-    await expect.poll(() => notice(page).textContent()).toBe("Couldn’t format.");
+    await expect(notice(page)).toHaveText("Couldn’t format.");
     expect(await text(page)).toBe("*  one");
     await page.clock.runFor(7000);
-    await expect.poll(() => notice(page).textContent()).toBe("");
+    await expect(notice(page)).toBeEmpty();
   });
 });

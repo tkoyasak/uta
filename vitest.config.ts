@@ -5,7 +5,7 @@ import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
 import { defineConfig } from "vite-plus";
 import { start } from "./start.config";
 
-// Not in vite.config.ts: its plugins must not load for the unit tests.
+// Not in vite.config.ts, as Vite+ advises: its Cloudflare plugin does not start under Vitest.
 export default defineConfig({
   test: {
     projects: [
@@ -34,19 +34,6 @@ export default defineConfig({
           // Not kept between runs: TanStack only knows the functions that it has compiled in this one,
           // and would refuse every call.
           fsModuleCache: false,
-        },
-      },
-      {
-        // Needs a build first, so `vpr test` leaves it out.
-        test: {
-          name: "browser",
-          include: ["tests/browser/**/*.test.ts"],
-          // Most of the time goes into waiting, and each test has a date and a browser of its own.
-          sequence: { concurrent: true },
-          // Saving alone takes a second of quiet, and a retry backs off.
-          expect: { poll: { timeout: 10_000 } },
-          testTimeout: 60_000,
-          hookTimeout: 60_000,
         },
       },
     ],

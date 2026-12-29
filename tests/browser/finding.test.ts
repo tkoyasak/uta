@@ -1,167 +1,168 @@
-import type { BrowserContext, Page } from "playwright-core";
-import { describe, it } from "vite-plus/test";
+import type { Page } from "@playwright/test";
 import { dateInTokyo, formatDate } from "../../src/diary/date";
 import {
   ALL,
   LOADS,
+  conflictNote,
   converter,
   dateButton,
+  day,
+  daysWithEntry,
   editor,
-  focused,
+  expect,
   leaveDraft,
   notice,
+  requestsTo,
   searchField,
+  test,
   text,
-  useApp,
   visit,
+  waiting,
 } from "./app";
-
-const app = useApp();
 
 async function search(page: Page, typed: string) {
   await page.keyboard.press("ControlOrMeta+k");
-  await searchField(page).waitFor();
+  await expect(searchField(page)).toBeFocused();
   await page.keyboard.type(typed);
 }
 
-describe("the calendar", () => {
-  it("leads to another date by keyboard, where the writer can type at once", async ({ expect }) => {
-    const page = await visit(await app.device(), "/2026-05-10");
+const calendar = (page: Page) => page.getByRole("dialog", { name: "Choose a date" });
+const searchDialog = (page: Page) => page.getByRole("dialog", { name: "Search" });
+const matches = (page: Page) => searchDialog(page).getByRole("option");
+
+test.describe("the calendar", () => {
+  test("leads to another date by keyboard, where the writer can type at once", async ({
+    app,
+    page,
+  }) => {
+    await visit(page, "/2026-05-10");
     await dateButton(page).focus();
     await page.keyboard.press("Enter");
-    await expect.poll(() => focused(page)).toContain("calendar-day");
+    await expect(day(page, "2026-05-10")).toBeFocused();
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowLeft");
+    await expect(day(page, "2026-05-02")).toBeFocused();
     await page.keyboard.press("Enter");
-    await page.waitForURL("**/2026-05-02");
-    await expect.poll(() => focused(page)).toContain("cm-content");
+    await expect(page).toHaveURL("/2026-05-02");
+    await expect(editor(page)).toBeFocused();
     await page.keyboard.type("found");
     await expect.poll(() => app.body("2026-05-02")).toBe("found");
-    expect(await page.title()).toBe("Sat, May 2, 2026 · Uta");
+    await expect(page).toHaveTitle("Sat, May 2, 2026 · Uta");
   });
 
-  it("marks the days with an entry", async ({ expect }) => {
+  test("marks the days with an entry", async ({ app, page }) => {
     await app.write("2025-02-03", "text");
-    const page = await visit(await app.device(), "/2025-02-10");
+    await visit(page, "/2025-02-10");
     await dateButton(page).click();
-    const marked = page.locator(".calendar-day.has-entry");
-    await expect.poll(() => marked.count()).toBe(1);
-    expect(await marked.textContent()).toBe("3");
+    await expect(daysWithEntry(page)).toHaveText(["3"]);
     await page.getByRole("button", { name: "Previous month" }).click();
-    await expect.poll(() => marked.count()).toBe(0);
+    await expect(day(page, "2025-01-03")).toBeVisible();
+    await expect(daysWithEntry(page)).toHaveCount(0);
   });
 
-  it("goes back to the editor when the open day is picked", async ({ expect }) => {
-    const page = await visit(await app.device(), "/2026-05-11");
+  test("goes back to the editor when the open day is picked", async ({ page }) => {
+    await visit(page, "/2026-05-11");
     await dateButton(page).click();
-    await page
-      .locator(".calendar-day[aria-selected=true], [aria-selected=true] .calendar-day")
-      .click();
-    await expect.poll(() => focused(page)).toContain("cm-content");
-    expect(await page.locator(".calendar").count()).toBe(0);
+    const open = page.getByRole("gridcell", { selected: true });
+    await expect(open).toHaveText("11");
+    await open.click();
+    await expect(editor(page)).toBeFocused();
+    await expect(calendar(page)).toBeHidden();
   });
 
-  it("says that it has no marks without a connection, and gets them while it is open", async ({
-    expect,
+  test("says that it has no marks without a connection, and gets them while it is open", async ({
+    app,
+    page,
   }) => {
     await app.write("2025-03-03", "text");
-    const context = await app.device();
-    const page = await visit(context, "/2025-03-10");
+    await visit(page, "/2025-03-10");
     let isDown = true;
-    await context.route("**/_serverFn/data/fetchDates*", (route) =>
+    await page.route("**/_serverFn/data/fetchDates*", (route) =>
       isDown ? route.abort() : route.continue(),
     );
     await dateButton(page).click();
-    const status = page.locator(".calendar-status");
-    await expect.poll(() => status.textContent()).toContain("Trying again");
+    const status = calendar(page).getByRole("status");
+    await expect(status).toContainText("Trying again");
     isDown = false;
-    await expect.poll(() => page.locator(".calendar-day.has-entry").count()).toBe(1);
-    expect(await status.textContent()).toBe("");
+    await expect(daysWithEntry(page)).toHaveCount(1);
+    await expect(status).toBeEmpty();
   });
 });
 
-describe("the search", () => {
-  it("leads to a match", async ({ expect }) => {
+test.describe("the search", () => {
+  test("leads to a match", async ({ app, page }) => {
     await app.write("2026-05-20", "ペンギンを見た");
-    const page = await visit(await app.device(), "/2026-05-21");
+    await visit(page, "/2026-05-21");
     await search(page, "ペンギン");
-    await page.locator(".search-match").waitFor();
-    expect(await page.locator(".search-match mark").textContent()).toBe("ペンギン");
+    await expect(matches(page).locator("mark")).toHaveText("ペンギン");
     await page.keyboard.press("Enter");
-    await page.waitForURL("**/2026-05-20");
-    await expect.poll(() => focused(page)).toContain("cm-content");
+    await expect(page).toHaveURL("/2026-05-20");
+    await expect(editor(page)).toBeFocused();
   });
 
-  it("leads to a typed date, and back to today", async () => {
-    const page = await visit(await app.device(), "/2026-05-22");
+  test("leads to a typed date, and back to today", async ({ page }) => {
+    await visit(page, "/2026-05-22");
     await search(page, "2026/5/3");
     await page.keyboard.press("Enter");
-    await page.waitForURL("**/2026-05-03");
+    await expect(page).toHaveURL("/2026-05-03");
     await editor(page).waitFor();
     await search(page, "today");
     await page.keyboard.press("Enter");
-    await page.waitForURL(app.url);
+    await expect(page).toHaveURL("/");
   });
 
-  it("does not search for the text of a conversion that goes on", async ({ expect }) => {
-    const page = await visit(await app.device(), "/2026-05-23");
-    const asked: Array<string> = [];
-    page.on("request", (request) => {
-      if (request.url().includes("findEntries")) {
-        asked.push(request.postData() ?? "");
-      }
-    });
+  test("does not search for the text of a conversion that goes on", async ({ page }) => {
+    await page.clock.install();
+    await visit(page, "/2026-05-23");
+    const searches = requestsTo(page, "findEntries");
     await search(page, "");
     const convert = await converter(page);
     await convert.show("あめ");
-    await page.waitForTimeout(600);
-    expect(asked).toEqual([]);
+    await page.clock.runFor(60_000);
     await convert.accept("雨");
-    await expect.poll(() => asked).toHaveLength(1);
-    expect(asked[0]).toContain("雨");
+    await expect.poll(() => searches).toEqual([expect.stringContaining("雨")]);
   });
 
-  it("goes on with older matches at the end of the list", async ({ expect }) => {
+  test("goes on with older matches at the end of the list", async ({ app, page }) => {
     const dates = Array.from({ length: 55 }, (_, index) =>
       new Date(Date.UTC(2024, 0, index + 1)).toISOString().slice(0, 10),
     );
     await Promise.all(dates.map((date) => app.write(date, "かもめ")));
-    const page = await visit(await app.device(), "/2026-05-24");
+    await visit(page, "/2026-05-24");
     await search(page, "かもめ");
-    await expect.poll(() => page.locator(".search-match").count()).toBe(50);
-    await page.locator(".search-match").last().scrollIntoViewIfNeeded();
-    await expect.poll(() => page.locator(".search-match").count()).toBe(55);
+    await expect(matches(page)).toHaveCount(50);
+    await matches(page).last().scrollIntoViewIfNeeded();
+    await expect(matches(page)).toHaveCount(55);
   });
 
-  it("says that it found nothing, or failed, and tries again", async ({ expect }) => {
-    const context = await app.device();
-    const page = await visit(context, "/2026-05-25");
+  test("says that it found nothing, or failed, and tries again", async ({ page }) => {
+    await visit(page, "/2026-05-25");
     let isDown = true;
-    await context.route("**/_serverFn/data/findEntries", (route) =>
+    await page.route("**/_serverFn/data/findEntries", (route) =>
       isDown ? route.abort() : route.continue(),
     );
     await search(page, "nothing like this");
-    const status = page.locator(".search-status");
-    await expect.poll(() => status.textContent()).toBe("Search failed. Trying again…");
+    const status = searchDialog(page).getByRole("status");
+    await expect(status).toHaveText("Search failed. Trying again…");
     isDown = false;
-    await expect.poll(() => status.textContent()).toBe("No entries contain this text.");
+    await expect(status).toHaveText("No entries contain this text.");
   });
 
-  it("formats the entry, with the cursor back in the editor", async ({ expect }) => {
+  test("formats the entry, with the cursor back in the editor", async ({ app, page }) => {
     await app.write("2026-05-26", "*  one");
-    const page = await visit(await app.device(), "/2026-05-26");
+    await visit(page, "/2026-05-26");
     await search(page, "format");
     await page.keyboard.press("Enter");
     await expect.poll(() => text(page)).toBe("* one\n");
-    expect(await focused(page)).toContain("cm-content");
+    await expect(editor(page)).toBeFocused();
   });
 });
 
-describe("the address", () => {
-  it("follows Back and Forward", async ({ expect }) => {
+test.describe("the address", () => {
+  test("follows Back and Forward", async ({ app, page }) => {
     await app.write("2026-06-01", "first");
     await app.write("2026-06-02", "second");
-    const page = await visit(await app.device(), "/2026-06-01");
+    await visit(page, "/2026-06-01");
     await search(page, "2026-06-02");
     await page.keyboard.press("Enter");
     await expect.poll(() => text(page)).toBe("second");
@@ -171,29 +172,31 @@ describe("the address", () => {
     await expect.poll(() => text(page)).toBe("second");
   });
 
-  it.for([`/${dateInTokyo(new Date())}`, "/2999-01-01", "/2026-02-30", "/nonsense", "/a/b"])(
-    "%s leads to today",
-    async (at, { expect }) => {
-      const page = await visit(await app.device(), at);
-      await expect.poll(() => page.url()).toBe(`${app.url}/`);
-    },
-  );
+  for (const [what, at] of [
+    ["today's date", `/${dateInTokyo(new Date())}`],
+    ["a later date", "/2999-01-01"],
+    ["a date that is none", "/2026-02-30"],
+    ["a word", "/nonsense"],
+    ["a longer path", "/a/b"],
+  ] as const) {
+    test(`with ${what} leads to today`, async ({ page }) => {
+      await visit(page, at);
+      await expect(page).toHaveURL("/");
+    });
+  }
 
-  it("names the date in the header before the server answers", async ({ expect }) => {
-    const context = await app.device();
-    await context.route(LOADS, () => {});
-    const page = await context.newPage();
+  test("names the date in the header before the server answers", async ({ page }) => {
+    await page.route(LOADS, () => {});
     await page.goto("/2026-06-03");
-    await expect.poll(() => dateButton(page).textContent()).toBe(formatDate("2026-06-03"));
+    await expect(dateButton(page)).toHaveText(formatDate("2026-06-03"));
   });
 });
 
-describe("while another date loads slowly", () => {
-  it("the focus stays in the header, also after Back", async ({ expect }) => {
-    const context = await app.device();
-    const page = await visit(context, "/2026-06-04");
+test.describe("while another date loads slowly", () => {
+  test("the focus stays in the header, also after Back", async ({ page }) => {
+    await visit(page, "/2026-06-04");
     const answers: Array<() => void> = [];
-    await context.route(LOADS, async (route) => {
+    await page.route(LOADS, async (route) => {
       await new Promise<void>((resolve) => {
         answers.push(resolve);
       });
@@ -201,26 +204,21 @@ describe("while another date loads slowly", () => {
     });
     await search(page, "2026-06-05");
     await page.keyboard.press("Enter");
-    await page.locator(".page-waiting").waitFor();
-    expect(await focused(page)).toContain("calendar-trigger");
+    await waiting(page).waitFor();
+    await expect(dateButton(page)).toBeFocused();
     await expect.poll(() => answers).toHaveLength(1);
     answers.pop()?.();
-    await expect.poll(() => focused(page)).toContain("cm-content");
+    await expect(editor(page)).toBeFocused();
     await page.goBack();
-    await page.locator(".page-waiting").waitFor();
-    expect(await focused(page)).toContain("calendar-trigger");
+    await waiting(page).waitFor();
+    await expect(dateButton(page)).toBeFocused();
   });
 });
 
-async function overMidnight(
-  today: string,
-  tomorrow: string,
-  { context, at }: { context?: BrowserContext; at?: string } = {},
-) {
-  context ??= await app.device();
+async function overMidnight(page: Page, today: string, tomorrow: string, at?: string) {
   let isTomorrow = false;
-  await context.clock.setFixedTime(new Date(`${today}T14:59:00Z`));
-  await context.route(ALL, async (route) => {
+  await page.clock.setFixedTime(new Date(`${today}T14:59:00Z`));
+  await page.route(ALL, async (route) => {
     const url = new URL(route.request().url());
     const args = url.searchParams.get("args");
     const now = isTomorrow ? tomorrow : today;
@@ -234,40 +232,41 @@ async function overMidnight(
     const body = (await response.text()).replaceAll(/"today":"[^"]+"/g, `"today":"${now}"`);
     await route.fulfill({ response, body });
   });
-  const page = await visit(context, at);
+  await visit(page, at);
   isTomorrow = true;
-  await context.clock.setFixedTime(new Date(`${today}T15:01:00Z`));
-  return page;
+  await page.clock.setFixedTime(new Date(`${today}T15:01:00Z`));
 }
 
-describe("a page that is left open over midnight", () => {
-  it("stays on its day until the writer goes to today", async ({ expect }) => {
-    const page = await overMidnight("2026-06-10", "2026-06-11");
+test.describe("a page that is left open over midnight", () => {
+  // Otherwise an answer that is still being changed when a test ends fails the run.
+  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
+
+  test("stays on its day until the writer goes to today", async ({ app, page }) => {
+    await overMidnight(page, "2026-06-10", "2026-06-11");
     await page.keyboard.type("late");
     await expect.poll(() => app.body("2026-06-10")).toBe("late");
-    expect(await dateButton(page).textContent()).toBe(formatDate("2026-06-10"));
+    await expect(dateButton(page)).toHaveText(formatDate("2026-06-10"));
     await dateButton(page).click();
     await page.getByRole("button", { name: "Today", exact: true }).click();
-    await expect.poll(() => dateButton(page).textContent()).toBe(formatDate("2026-06-11"));
-    expect(await text(page)).toBe("");
-    expect(new URL(page.url()).pathname).toBe("/");
+    await expect(dateButton(page)).toHaveText(formatDate("2026-06-11"));
+    await expect.poll(() => text(page)).toBe("");
+    await expect(page).toHaveURL("/");
   });
 
-  it("leads to a conflict on the day that has ended", async ({ expect }) => {
-    const context = await app.device();
+  test("leads to a conflict on the day that has ended", async ({ app, context, page }) => {
     await leaveDraft(context, "2026-06-12", "own");
     await app.write("2026-06-12", "other");
-    const page = await overMidnight("2026-06-12", "2026-06-13", { context, at: "/2026-06-01" });
+    await overMidnight(page, "2026-06-12", "2026-06-13", "/2026-06-01");
     await notice(page).getByRole("link").click();
-    await page.locator(".conflict-note").waitFor();
-    expect(await dateButton(page).textContent()).toBe(formatDate("2026-06-12"));
+    await expect(conflictNote(page)).toBeVisible();
+    await expect(dateButton(page)).toHaveText(formatDate("2026-06-12"));
   });
 
-  it("leads to the day before by the calendar", async ({ expect }) => {
-    const page = await overMidnight("2026-06-20", "2026-06-21");
+  test("leads to the day before by the calendar", async ({ page }) => {
+    await overMidnight(page, "2026-06-20", "2026-06-21");
     await dateButton(page).click();
-    await page.locator('.calendar-day:text-is("19")').click();
-    await expect.poll(() => dateButton(page).textContent()).toBe(formatDate("2026-06-19"));
-    expect(await notice(page).textContent()).toBe("");
+    await day(page, "2026-06-19").click();
+    await expect(dateButton(page)).toHaveText(formatDate("2026-06-19"));
+    await expect(notice(page)).toBeEmpty();
   });
 });
