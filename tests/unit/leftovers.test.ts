@@ -74,6 +74,14 @@ describe("the draft of a date that is not open", () => {
     expect(tab.conflicts).toEqual([]);
   });
 
+  it("is sent again when no answer comes", async () => {
+    const machine = await leaveDraft("a");
+    world.tab(machine).sendLeftovers();
+    await world.wait(60_000);
+    await world.deliver(1);
+    expect(await bodyOf(EARLIER)).toBe("a");
+  });
+
   it("is sent by one of two tabs, not by both", async () => {
     const machine = await leaveDraft("a");
     world.tab(machine).sendLeftovers();

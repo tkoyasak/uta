@@ -19,13 +19,16 @@ import {
   waiting,
 } from "./app";
 
-const switchAppAndBack = (page: Page) =>
-  page.evaluate(() => {
-    for (const state of ["hidden", "visible"]) {
-      Object.defineProperty(document, "visibilityState", { value: state, configurable: true });
-      document.dispatchEvent(new Event("visibilitychange"));
-    }
-  });
+const become = (page: Page, state: "hidden" | "visible") =>
+  page.evaluate((value) => {
+    Object.defineProperty(document, "visibilityState", { value, configurable: true });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, state);
+
+async function switchAppAndBack(page: Page) {
+  await become(page, "hidden");
+  await become(page, "visible");
+}
 
 test.describe("typed text", () => {
   test("is saved by itself, and there after a reload with the cursor behind it", async ({
@@ -40,6 +43,15 @@ test.describe("typed text", () => {
     await expect(editor(page)).toBeFocused();
     await page.keyboard.type("。");
     await expect.poll(() => app.body("today")).toBe("今日は雨\nだった。");
+  });
+
+  test("is saved at once when the writer switches to another app", async ({ app, page }) => {
+    await page.clock.install();
+    await visit(page, "/2026-01-14");
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await page.keyboard.type("last words");
+    await become(page, "hidden");
+    await expect.poll(() => app.body("2026-01-14")).toBe("last words");
   });
 
   test("is saved when the tab closes right after it", async ({ app, page }) => {
