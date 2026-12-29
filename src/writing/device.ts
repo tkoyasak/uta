@@ -1,4 +1,4 @@
-import { NO_ANSWER } from "../calls/ask";
+import { ANSWER_TIMEOUT } from "../calls/ask";
 import type { LoadedEntry, Refusal } from "../diary/types";
 import type { Drafts } from "./drafts";
 import type { Save } from "./state";
@@ -26,7 +26,7 @@ export interface Device {
 
 export function inTime<T>({ later }: Pick<Device, "later">, answer: Promise<T>): Promise<T> {
   return new Promise((resolve, reject) => {
-    const cancel = later(NO_ANSWER, () => reject(new Error("No answer")));
+    const cancel = later(ANSWER_TIMEOUT, () => reject(new Error("No answer")));
     void answer.then(resolve, reject).finally(cancel);
   });
 }

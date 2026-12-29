@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { NO_ANSWER } from "../../src/calls/ask";
+import { ANSWER_TIMEOUT } from "../../src/calls/ask";
 import { isTooLong, readEntry, writeEntry } from "../../src/diary/diary.server";
 import type { LoadedEntry } from "../../src/diary/types";
 import type { DateLocks, Device } from "../../src/writing/device";
@@ -241,7 +241,7 @@ export function createWorld() {
     // As the page does: until there is an answer.
     function load(target: string, visit: number) {
       const retry = () => visit === visits && load(target, visit);
-      const giveUp = later(NO_ANSWER, retry);
+      const giveUp = later(ANSWER_TIMEOUT, retry);
       loadEntry(target, device).then(
         (entry) => {
           giveUp();
