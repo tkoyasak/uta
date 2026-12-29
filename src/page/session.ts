@@ -50,13 +50,13 @@ export function createSession() {
     return { writer, view };
   });
   const today = createMemo((previous: string | undefined) => opened()?.view().today ?? previous);
-  const addressed = createMemo(() => {
+  const dateInAddress = createMemo(() => {
     const target = match()?.params.date;
     return target !== undefined && isDate(target) ? target : undefined;
   });
   const date = createMemo(() => {
     const known = today();
-    return opened()?.view().date ?? addressed() ?? (isStillToday(known) ? known : undefined);
+    return opened()?.view().date ?? dateInAddress() ?? (isStillToday(known) ? known : undefined);
   });
 
   const otherConflicts = createMemo(() => conflicts().filter((other) => other !== date()));
@@ -93,7 +93,7 @@ export function createSession() {
     opened,
     date,
     today,
-    conflicts: otherConflicts,
+    otherConflicts,
     editor,
     ...createFormatting(editor),
     // Says whether another date has to load.
@@ -104,7 +104,7 @@ export function createSession() {
         return false;
       }
       const address = wanted === known ? undefined : wanted;
-      if (address === addressed()) {
+      if (address === dateInAddress()) {
         // Not only `invalidate`: the old day would stay open for typing while the new one loads.
         void router.invalidate({ forcePending: true });
       } else {

@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/solid-router";
 import { formatDate, isDate } from "../diary/date";
 import { EntryPage } from "../page/EntryPage";
-import { toToday } from "../page/loading";
+import { redirectToToday } from "../page/redirect";
 
 export const Route = createFileRoute("/{-$date}")({
   loader: {
@@ -9,13 +9,13 @@ export const Route = createFileRoute("/{-$date}")({
       const { date = "today" } = params;
       // Not in `beforeLoad`: on the first load, the release candidate then never shows today.
       if (date !== "today" && !isDate(date)) {
-        throw toToday();
+        throw redirectToToday();
       }
       const entry = await context.loading.load(date, abortController.signal);
       // Not left at its date if it is today: a reload on the next day would open the old day. Not
       // compared with the device's date: only the server says which day is today.
       if (entry.date > entry.today || date === entry.today) {
-        throw toToday();
+        throw redirectToToday();
       }
       return entry;
     },
