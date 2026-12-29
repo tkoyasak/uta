@@ -97,14 +97,15 @@ export function createDiary() {
     go(target: string): boolean {
       const known = isStillToday(today()) ? today() : undefined;
       const wanted = target === "today" ? known : target;
-      const address = wanted === known ? undefined : wanted;
-      if (address !== addressed()) {
-        void router.navigate({ to: "/{-$date}", params: { date: address } });
-      } else if (wanted !== undefined && wanted === opened()?.view().date) {
+      if (wanted !== undefined && wanted === opened()?.view().date) {
         return false;
-      } else {
+      }
+      const address = wanted === known ? undefined : wanted;
+      if (address === addressed()) {
         // Not only `invalidate`: the old day would stay open for typing while the new one loads.
         void router.invalidate({ forcePending: true });
+      } else {
+        void router.navigate({ to: "/{-$date}", params: { date: address } });
       }
       return true;
     },

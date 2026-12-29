@@ -12,8 +12,9 @@ export const Route = createFileRoute("/{-$date}")({
         throw toToday();
       }
       const entry = await context.loading.load(date, abortController.signal);
-      // Not compared with the device's date: only the server says which day is today.
-      if (entry.date > entry.today) {
+      // Not left at its date if it is today: a reload on the next day would open the old day. Not
+      // compared with the device's date: only the server says which day is today.
+      if (entry.date > entry.today || date === entry.today) {
         throw toToday();
       }
       return entry;

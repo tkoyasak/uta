@@ -30,7 +30,7 @@ export function Notice(props: { formatFailed: boolean }) {
         </Match>
         <Match when={conflicts().at(-1)}>
           {(date) => (
-            <Link to="/{-$date}" params={{ date: date() === today() ? undefined : date() }}>
+            <Link to="/{-$date}" params={{ date: date() }}>
               <Show
                 when={conflicts().length === 1}
                 fallback={<span>{conflicts().length} conflicts</span>}
