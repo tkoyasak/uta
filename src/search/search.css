@@ -1,0 +1,147 @@
+.search-backdrop {
+  position: fixed;
+  inset: 0;
+  background: light-dark(rgb(43 40 51 / 0.25), rgb(0 0 0 / 0.5));
+}
+
+.search {
+  --gap: max(8px, env(safe-area-inset-top));
+
+  position: fixed;
+  /* The keyboard of iOS moves the visible part of the page, and fixed elements stay behind. */
+  inset: calc(var(--visual-viewport-top, 0px) + var(--gap)) 8px auto;
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  max-width: 560px;
+  max-height: calc(var(--visual-viewport-height, 100dvh) - var(--gap) - 8px);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  line-height: 1.5;
+
+  @media (min-width: 600px) {
+    top: 12vh;
+    max-height: 70vh;
+  }
+}
+
+.search-command {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch);
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  /* Not less: Safari would zoom in. */
+  font-size: 16px;
+
+  /* No ring: the input always has the focus while the dialog is open. */
+  &:focus-visible {
+    outline: none;
+  }
+
+  &::placeholder {
+    color: var(--faint);
+  }
+}
+
+.search-close {
+  min-height: var(--touch);
+  padding: 0 10px;
+  color: var(--accent);
+}
+
+.search-list {
+  min-height: 0;
+  padding: 0 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.search-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--touch);
+  padding: 6px 12px;
+  border-radius: var(--radius);
+  cursor: pointer;
+  scroll-margin: 4px;
+
+  &:first-child {
+    margin-top: 4px;
+  }
+
+  &:last-child {
+    margin-bottom: 4px;
+  }
+
+  &[data-highlighted] {
+    background: var(--selected);
+  }
+}
+
+.search-match {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
+.search-hint {
+  color: var(--faint);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.search-snippet {
+  /* Not one line: the server puts the match 20 characters in, which can be past a phone's width. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+
+  mark {
+    color: var(--accent);
+    font-weight: 700;
+  }
+}
+
+/* Not hidden while empty: screen readers hear what appears in an element that is there. */
+.search-status {
+  flex: none;
+  padding: 0 16px;
+  color: var(--faint);
+  font-size: 14px;
+
+  &:not(:empty) {
+    padding-block: 10px;
+  }
+}
+
+@media (hover: none) {
+  .search-item > .search-hint:last-child {
+    display: none;
+  }
+}
