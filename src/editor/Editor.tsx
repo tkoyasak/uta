@@ -1,16 +1,15 @@
-import {
-  history,
-  historyKeymap,
-  insertNewline,
-  redo,
-  standardKeymap,
-  undo,
-} from "@codemirror/commands";
+import { historyKeymap, insertNewline, redo, standardKeymap, undo } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { onSettled } from "solid-js";
 import type { Writer } from "../writing/writer";
-import { fromServer, normalizeLineBreaks, showFormatted, showServerText } from "./changes";
+import {
+  fromServer,
+  normalizeLineBreaks,
+  showFormatted,
+  showServerText,
+  undoable,
+} from "./changes";
 import { watchConversions } from "./conversion";
 import { formatted, loadFormatter } from "./format";
 import { look } from "./look";
@@ -66,7 +65,7 @@ export function Editor(props: { writer: Writer; onReady: (handle: EditorHandle) 
         doc,
         selection: { anchor: doc.length },
         extensions: [
-          history(),
+          undoable,
           keys,
           look,
           conversions.extension,
@@ -82,7 +81,11 @@ export function Editor(props: { writer: Writer; onReady: (handle: EditorHandle) 
     });
     let isOpen = true;
     const stopListening = writer.subscribe({
-      replaced: (text) => view.dispatch(showServerText(view.state, text)),
+      replaced(text) {
+        for (const spec of showServerText(view.state, text)) {
+          view.dispatch(spec);
+        }
+      },
     });
 
     async function format() {

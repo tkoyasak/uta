@@ -1,6 +1,6 @@
-import { isolateHistory } from "@codemirror/commands";
+import { history, isolateHistory } from "@codemirror/commands";
 import { diff } from "@codemirror/merge";
-import { Annotation, Transaction } from "@codemirror/state";
+import { Annotation, Compartment } from "@codemirror/state";
 import type { EditorState, TransactionSpec } from "@codemirror/state";
 
 export const fromServer = Annotation.define<boolean>();
@@ -21,11 +21,20 @@ function changesTo(state: EditorState, text: string) {
   }));
 }
 
-export const showServerText = (state: EditorState, text: string): TransactionSpec => ({
-  changes: changesTo(state, text),
-  // Not in the history: an undo would take back what the writer did not write.
-  annotations: [fromServer.of(true), Transaction.addToHistory.of(false)],
-});
+const past = new Compartment();
+
+export const undoable = past.of(history());
+
+// Not only left out of the history: the letters that the writer had typed before and that are in this
+// text too would still count as typed, and undo would take them out of it.
+export const showServerText = (state: EditorState, text: string): Array<TransactionSpec> => [
+  {
+    changes: changesTo(state, text),
+    annotations: fromServer.of(true),
+    effects: past.reconfigure([]),
+  },
+  { effects: past.reconfigure(history()) },
+];
 
 export const showFormatted = (state: EditorState, text: string): TransactionSpec => ({
   changes: changesTo(state, text),

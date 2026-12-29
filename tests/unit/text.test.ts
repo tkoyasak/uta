@@ -1,16 +1,21 @@
-import { history, isolateHistory, redo, undo } from "@codemirror/commands";
+import { isolateHistory, redo, undo } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import type { StateCommand, TransactionSpec } from "@codemirror/state";
 import * as fc from "fast-check";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 import { compare } from "../../src/conflict/compare";
-import { normalizeLineBreaks, showFormatted, showServerText } from "../../src/editor/changes";
+import {
+  normalizeLineBreaks,
+  showFormatted,
+  showServerText,
+  undoable,
+} from "../../src/editor/changes";
 import { formatted, loadFormatter } from "../../src/editor/format";
 import { emphasize } from "../../src/search/emphasis";
 
 function editor(doc: string, cursor = doc.length) {
-  let state = EditorState.create({ doc, selection: { anchor: cursor }, extensions: [history()] });
-  const apply = (spec: TransactionSpec) => {
+  let state = EditorState.create({ doc, selection: { anchor: cursor }, extensions: [undoable] });
+  const dispatch = (spec: TransactionSpec) => {
     ({ state } = state.update(spec));
   };
   const run = (command: StateCommand) =>
@@ -19,9 +24,13 @@ function editor(doc: string, cursor = doc.length) {
     text: () => state.doc.toString(),
     cursor: () => state.selection.main.head,
     type: (from: number, insert: string) =>
-      apply({ changes: { from, insert }, annotations: isolateHistory.of("full") }),
-    showServer: (text: string) => apply(showServerText(state, text)),
-    showFormatted: (text: string) => apply(showFormatted(state, text)),
+      dispatch({ changes: { from, insert }, annotations: isolateHistory.of("full") }),
+    showServer(text: string) {
+      for (const spec of showServerText(state, text)) {
+        dispatch(spec);
+      }
+    },
+    showFormatted: (text: string) => dispatch(showFormatted(state, text)),
     undo: () => run(undo),
     redo: () => run(redo),
   };
