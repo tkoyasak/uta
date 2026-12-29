@@ -16,6 +16,12 @@ const ARM_AFTER = 800;
 // Not at each key: comparing two long texts would hold up the typing.
 const TYPING_PAUSE = 300;
 
+export function showConflict() {
+  // Not only scrolled to: the focus has to leave the editor, or the keyboard can cover the choice.
+  document.querySelector<HTMLElement>(".conflict-note")?.focus({ preventScroll: true });
+  scrollTo({ top: 0 });
+}
+
 function Side(props: { id: string; title: string; choose: string; onChoose: () => void }) {
   const [armed, setArmed] = createSignal(false);
   // Not at once: the conflict can appear while the writer types, and a button must not take a tap

@@ -1,13 +1,8 @@
 import { Link } from "@tanstack/solid-router";
 import { Match, Show, Switch, useContext } from "solid-js";
+import { showConflict } from "../conflict/Conflict";
 import { formatShortDate } from "../diary/date";
 import { SessionContext } from "./session";
-
-function showConflict() {
-  // Not only scrolled to: the focus has to leave the editor, or the keyboard can cover the choice.
-  document.querySelector<HTMLElement>(".conflict-note")?.focus({ preventScroll: true });
-  scrollTo({ top: 0 });
-}
 
 export function Notice() {
   const { opened, today, conflicts, formatFailed } = useContext(SessionContext);
