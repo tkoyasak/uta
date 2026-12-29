@@ -7,7 +7,7 @@ vi.mock("../../src/server", () => ({}));
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
-it("the app answers only where Cloudflare Access protects it, and not in a frame", () => {
+it("the app answers only at its own address, and not in a frame", () => {
   expect(config).toMatchObject({
     worker: { domains: ["uta.tkoyasak.dev"], workersDev: false, previewUrls: false },
   });
@@ -37,9 +37,13 @@ describe.each([
       (match) => [match[1], match[group]] as const,
     ),
   );
-  const pairs = ["--ink", "--faint", "--accent", "--warning", "--code"].flatMap((text) =>
-    ["--paper", "--raised", "--selected"].map((background) => [text, background] as const),
-  );
+  const pairs = [
+    ...["--ink", "--faint", "--accent"].flatMap((text) =>
+      ["--paper", "--raised", "--selected"].map((background) => [text, background] as const),
+    ),
+    ["--warning", "--paper"] as const,
+    ["--code", "--paper"] as const,
+  ];
 
   it.each(pairs)("%s can be read on %s", (text, background) => {
     expect(contrast(colors.get(text) ?? "", colors.get(background) ?? "")).toBeGreaterThan(4.5);

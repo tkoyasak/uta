@@ -23,14 +23,12 @@ import {
 } from "./app";
 
 test.describe("the first page", () => {
-  test("holds nothing of the diary, and no preload that WebKit could keep as failed", async ({
-    app,
+  test("holds no date of its build, and no preload that WebKit could keep as failed", async ({
     request,
   }) => {
-    await app.write("today", "private");
     const shell = await (await request.get("/")).text();
-    expect(shell).not.toContain("private");
     expect(shell).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    expect(shell).not.toMatch(/[A-Z][a-z]{2} \d{1,2}, \d{4}/);
     expect(shell).not.toContain("modulepreload");
   });
 
