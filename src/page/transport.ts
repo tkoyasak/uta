@@ -15,11 +15,16 @@ export function reportOutdated() {
   outdated.dispatchEvent(new Event("outdated"));
 }
 
-let isLeaving = false;
+let isLasting = false;
 
-// Not an option of each call: the release candidate drops it.
-export function setLeaving(leaving: boolean) {
-  isLeaving = leaving;
+// For a request that has to outlive its page. Not an option of the call: the release candidate drops
+// it. The call reaches `send` before the timer runs.
+export function lasting<T>(call: () => T): T {
+  isLasting = true;
+  setTimeout(() => {
+    isLasting = false;
+  });
+  return call();
 }
 
 export async function send(address: string, init: RequestInit): Promise<Response> {
@@ -28,9 +33,9 @@ export async function send(address: string, init: RequestInit): Promise<Response
     ...init,
     // Not followed: a redirect to the login page, on another website, fails like a lost connection.
     redirect: "manual",
-    // So that a save outlives its page. Not at other times: a save that never gets an answer would
-    // take up the limit, and the browser would refuse to send the next ones.
-    keepalive: isLeaving && typeof body === "string" && new Blob([body]).size <= KEEPALIVE_BYTES,
+    // Not for each request: one that never gets an answer would take up the limit, and the browser
+    // would refuse to send the next ones.
+    keepalive: isLasting && typeof body === "string" && new Blob([body]).size <= KEEPALIVE_BYTES,
   });
   if (OUTDATED.has(response.status)) {
     reportOutdated();

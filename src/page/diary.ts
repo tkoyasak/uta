@@ -15,7 +15,6 @@ import { createWriter } from "../writing/writer";
 import type { View, Writer } from "../writing/writer";
 import { watchPresence } from "./presence";
 import { reloadWhenOutdated } from "./reload";
-import { setLeaving } from "./transport";
 
 interface Opened {
   writer: Writer;
@@ -70,12 +69,8 @@ export function createDiary() {
       () => device.drafts.outlive() && (opened()?.writer.isKept() ?? true),
     );
     const stopWatching = watchPresence({
-      left() {
-        setLeaving(true);
-        opened()?.writer.leave();
-      },
+      left: () => opened()?.writer.leave(),
       returned() {
-        setLeaving(false);
         const current = opened();
         if (current === undefined) {
           // Not left to the next try, which can be seconds away.

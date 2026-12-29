@@ -16,7 +16,8 @@ export interface Dates {
 // Passed in, not imported, so that tests can lose replies and end tabs.
 export interface Device {
   load(target: string, signal?: AbortSignal): Promise<LoadedEntry>;
-  save(date: string, save: Save): Promise<Refusal | undefined>;
+  // The last save of an open date has to outlive the page.
+  save(date: string, save: Save, isLast?: boolean): Promise<Refusal | undefined>;
   drafts: Drafts;
   dates: Dates;
   later: (ms: number, run: () => void) => () => void;

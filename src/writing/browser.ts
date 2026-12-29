@@ -1,4 +1,5 @@
 import { fetchEntry, saveEntry } from "../diary/diary.functions";
+import { lasting } from "../page/transport";
 import type { Dates, Device } from "./device";
 import { draftsIn } from "./drafts";
 
@@ -34,8 +35,9 @@ const dates: Dates = {
 
 export const createDevice = (): Device => ({
   load: (target, signal) => fetchEntry({ data: { date: target }, ...(signal && { signal }) }),
-  async save(date, save) {
-    const outcome = await saveEntry({ data: { date, ...save } });
+  async save(date, save, isLast = false) {
+    const call = () => saveEntry({ data: { date, ...save } });
+    const outcome = await (isLast ? lasting(call) : call());
     return outcome.saved ? undefined : outcome.refusal;
   },
   drafts: draftsIn(() => localStorage),

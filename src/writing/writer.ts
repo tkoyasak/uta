@@ -117,7 +117,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
     return true;
   }
 
-  function sendNow(): Promise<void> {
+  function sendNow(isLast = false): Promise<void> {
     const next = send(state, device.newVersion);
     const { save } = next;
     // Not after it is sent: a crash would leave a draft that conflicts with this save.
@@ -132,7 +132,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       late = true;
       publish();
     });
-    return device.save(date, save).then(
+    return device.save(date, save, isLast).then(
       function answered(refusal) {
         const settled = answer(state, save, refusal);
         if (settled === state) {
@@ -224,7 +224,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
     // The page may not come back.
     leave() {
       if (!closed && isUnsaved()) {
-        void sendNow();
+        void sendNow(true);
       }
     },
     comeBack() {
@@ -255,10 +255,11 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       }
     },
     // Unsaved text stays behind as a draft. Not only that: while another tab has the date open, the
-    // draft is not sent, and that tab can write over it.
+    // draft is not sent, and that tab can write over it. Not an ordinary save either: the page may
+    // close right after.
     async close(): Promise<void> {
       listeners.clear();
-      const last = isUnsaved() ? sendNow() : undefined;
+      const last = isUnsaved() ? sendNow(true) : undefined;
       closed = true;
       stopTimer();
       cancelLate?.();
