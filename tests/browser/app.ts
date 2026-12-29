@@ -1,22 +1,24 @@
 import { execFile, spawn } from "node:child_process";
-import type { ChildProcess } from "node:child_process";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { promisify } from "node:util";
 import { chromium } from "playwright-core";
 import type { BrowserContext, BrowserContextOptions, Page, Route } from "playwright-core";
-import { expect } from "vite-plus/test";
+import { afterAll, beforeAll } from "vite-plus/test";
+import { answerOf, request } from "../support/calls";
+import type { Name } from "../support/calls";
 
 const ROOT = path.join(import.meta.dirname, "../..");
-const bin = (name: string) => path.join(ROOT, "node_modules/.bin", name);
+const command = (name: string) => path.join(ROOT, "node_modules/.bin", name);
 
 async function freePort(): Promise<number> {
   const server = createServer();
-  await new Promise<void>((listening) => {
-    server.listen(0, listening);
-  });
+  const { promise, resolve } = Promise.withResolvers<void>();
+  server.listen(0, resolve);
+  await promise;
   const address = server.address();
   server.close();
   if (address === null || typeof address === "string") {
@@ -26,152 +28,126 @@ async function freePort(): Promise<number> {
 }
 
 async function migrate(state: string) {
-  const scripts: unknown = JSON.parse(await readFile(path.join(ROOT, "package.json"), "utf8"));
-  const database = /d1 migrations apply (\S+)/.exec(JSON.stringify(scripts))?.[1];
-  if (database === undefined) {
-    throw new Error("package.json names no database");
-  }
-  await promisify(execFile)(
-    bin("cf"),
-    ["d1", "migrations", "apply", database, "--local", "--persist-to", state],
-    { cwd: ROOT },
-  );
+  // The script of `vpr dev`, with another place for the data.
+  const manifest = await readFile(path.join(ROOT, "package.json"), "utf8");
+  const [, script = ""] = /"migrate:local": "cf (.+)"/.exec(manifest) ?? [];
+  await promisify(execFile)(command("cf"), [...script.split(" "), "--persist-to", state], {
+    cwd: ROOT,
+  });
 }
 
-async function answers(url: string, log: () => string) {
-  let last: unknown;
-  for (let attempt = 0; attempt < 300; attempt++) {
-    const response = await fetch(url).catch((error: unknown) => {
-      last = error instanceof Error ? error.cause : error;
-    });
-    last = response?.status ?? last;
-    if (response?.ok) {
-      return;
-    }
-    await new Promise((resolve) => {
-      setTimeout(resolve, 100);
-    });
-  }
-  throw new Error(`The preview server did not start (${String(last)}):\n${log().slice(-600)}`);
-}
-
-export async function startApp() {
-  const state = await mkdtemp(path.join(tmpdir(), "uta-browser-"));
-  let server: ChildProcess | undefined;
-  const kill = () => {
-    if (server?.pid !== undefined && server.exitCode === null) {
-      process.kill(-server.pid);
-      server = undefined;
-    }
-  };
-  const clean = async () => {
-    kill();
-    await rm(state, { recursive: true, force: true, maxRetries: 5 });
-  };
-
-  try {
-    await migrate(state);
-    const port = await freePort();
+// The build behind a server of its own, with an empty diary.
+async function start() {
+  const state = await mkdtemp(path.join(tmpdir(), "uta-"));
+  await migrate(state);
+  const port = await freePort();
+  const url = `http://localhost:${port}`;
+  const server = spawn(
+    command("vp"),
+    ["preview", "--port", `${port}`, "--strictPort", "--bypass-lock"],
     // Not in our group: the processes that it starts have to stop with it.
-    server = spawn(bin("vp"), ["preview", "--port", `${port}`, "--strictPort", "--bypass-lock"], {
-      cwd: ROOT,
-      env: { ...process.env, DIARY_STATE: state },
-      detached: true,
-    });
-    let log = "";
-    for (const stream of [server.stdout, server.stderr]) {
-      stream?.on("data", (chunk: Buffer) => {
-        log = `${log}${chunk.toString()}`.slice(-4000);
-      });
+    { cwd: ROOT, env: { ...process.env, DIARY_STATE: state }, detached: true, stdio: "ignore" },
+  );
+  const stopServer = () => {
+    if (server.pid !== undefined && server.exitCode === null) {
+      process.kill(-server.pid);
     }
-    process.once("exit", kill);
-    const url = `http://localhost:${port}`;
-    await answers(url, () => log);
-    const browser = await chromium.launch({ channel: "chrome", headless: true });
-    const contexts: Array<BrowserContext> = [];
+  };
+  process.once("exit", stopServer);
+  for (let tries = 0; !(await fetch(url).catch(() => undefined))?.ok; tries++) {
+    if (tries === 300) {
+      stopServer();
+      throw new Error("The server did not start. Is there a build?");
+    }
+    await sleep(100);
+  }
+  const browser = await chromium.launch({ channel: "chrome" });
+  return {
+    url,
+    browser,
+    async stop() {
+      await browser.close();
+      process.off("exit", stopServer);
+      stopServer();
+      await rm(state, { recursive: true, force: true, maxRetries: 5 });
+    },
+  };
+}
 
-    const api = (at: string, init: RequestInit = {}) =>
-      fetch(`${url}/api${at}`, {
-        ...init,
-        headers: { "sec-fetch-site": "same-origin", "content-type": "application/json" },
-      });
-    const read = async (date: string) => {
-      const response = await api(`/entries/${date}`);
-      return response.json<{ date: string; body: string; version: string | null }>();
-    };
+export function useApp() {
+  let running: Awaited<ReturnType<typeof start>>;
+  beforeAll(async () => {
+    running = await start();
+  });
+  afterAll(() => running.stop());
 
-    async function device(options: BrowserContextOptions = {}) {
-      const context = await browser.newContext({
+  async function call<N extends Name>(name: N, data: object) {
+    const [at, init] = request(name, data);
+    return answerOf(name, await fetch(running.url + at, init));
+  }
+
+  return {
+    get url() {
+      return running.url;
+    },
+    body: async (date: string) => (await call("fetchEntry", { date })).body,
+    // As another device does.
+    async write(date: string, body: string) {
+      const { date: day, version } = await call("fetchEntry", { date });
+      const replaces = version === null ? [] : [version];
+      const save = { date: day, body, version: crypto.randomUUID(), replaces };
+      const { saved } = await call("saveEntry", save);
+      if (!saved) {
+        throw new Error("The page was faster");
+      }
+    },
+    async device(options: BrowserContextOptions = {}) {
+      const context = await running.browser.newContext({
+        baseURL: running.url,
         viewport: { width: 1200, height: 800 },
-        serviceWorkers: "allow",
         ...options,
       });
       context.setDefaultTimeout(10_000);
-      contexts.push(context);
       return context;
-    }
-
-    return {
-      url,
-      device,
-      api,
-      read,
-      body: async (date: string) => (await read(date)).body,
-      async write(date: string, body: string) {
-        const { date: day, version } = await read(date);
-        const response = await api(`/entries/${day}`, {
-          method: "PUT",
-          body: JSON.stringify({
-            body,
-            version: crypto.randomUUID(),
-            replaces: version === null ? [] : [version],
-          }),
-        });
-        expect(response.status).toBe(200);
-      },
-      async closeDevices() {
-        await Promise.all(contexts.splice(0).map((context) => context.close()));
-      },
-      async stop() {
-        await browser.close();
-        await clean();
-      },
-    };
-  } catch (error) {
-    await clean();
-    throw error;
-  }
+    },
+  };
 }
 
-export type App = Awaited<ReturnType<typeof startApp>>;
+export type App = ReturnType<typeof useApp>;
 
-export async function visit(context: BrowserContext, app: App, at = "/") {
+export const LOADS = "**/api/data/fetchEntry*";
+export const SAVES = "**/api/data/saveEntry";
+export const ALL = "**/api/data/*";
+
+export const editor = (page: Page) => page.locator(".cm-content");
+export const notice = (page: Page) => page.locator(".bar-notice");
+export const dateButton = (page: Page) => page.locator(".calendar-trigger");
+export const searchField = (page: Page) => page.locator(".search-input");
+
+export async function visit(context: BrowserContext, at = "/") {
   const page = await context.newPage();
-  await page.goto(app.url + at);
-  await page.locator(".cm-content").waitFor();
+  await page.goto(at);
+  await editor(page).waitFor();
   return page;
 }
 
+// Not `textContent` of the editor: it has no line breaks.
 export const text = (page: Page) =>
   page.evaluate(() =>
     Array.from(document.querySelectorAll(".cm-line"), (line) => line.textContent).join("\n"),
   );
 
-export const notice = (page: Page) => page.locator(".bar-notice");
+export const focused = (page: Page) => page.evaluate(() => document.activeElement?.className ?? "");
 
-export const focused = (page: Page) =>
-  page.evaluate(() => document.activeElement?.getAttribute("class") ?? "");
-
-// Not by route interception or offline mode: both let the save of a closing page through.
+// Not by a route or the offline mode: both let the save of a closing page through.
 export const cutOff = (page: Page) =>
   page.evaluate(() => {
     window.fetch = () => Promise.reject(new TypeError("Cut off"));
   });
 
-export async function leaveDraft(context: BrowserContext, app: App, date: string, typed: string) {
-  const page = await visit(context, app, `/${date}`);
+export async function leaveDraft(context: BrowserContext, date: string, typed: string) {
+  const page = await visit(context, `/${date}`);
   await cutOff(page);
-  await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(typed);
   await page.close();
 }
@@ -179,14 +155,25 @@ export async function leaveDraft(context: BrowserContext, app: App, date: string
 export const comeBack = (page: Page) =>
   page.evaluate(() => {
     window.dispatchEvent(new Event("blur"));
-    document.dispatchEvent(new Event("visibilitychange"));
     window.dispatchEvent(new Event("focus"));
   });
 
 export async function loseReply(route: Route) {
   // Not left to Chrome: it adds `sec-fetch-site` only after the interception.
-  await route.fetch({
-    headers: { ...route.request().headers(), "sec-fetch-site": "same-origin" },
-  });
+  await route.fetch({ headers: { ...route.request().headers(), "sec-fetch-site": "same-origin" } });
   await route.abort();
+}
+
+// The conversion of an input method, step by step.
+export async function converter(page: Page) {
+  const session = await page.context().newCDPSession(page);
+  return {
+    show: (shown: string) =>
+      session.send("Input.imeSetComposition", {
+        text: shown,
+        selectionStart: shown.length,
+        selectionEnd: shown.length,
+      }),
+    accept: (accepted: string) => session.send("Input.insertText", { text: accepted }),
+  };
 }

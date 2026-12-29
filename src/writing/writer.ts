@@ -1,0 +1,272 @@
+import { NO_ANSWER, retryDelay } from "../diary/ask";
+import type { LoadedEntry } from "../diary/types";
+import { inTime } from "./device";
+import type { Device } from "./device";
+import { answer, draftOf, keepOwn, lastOf, open, refresh, send, takeTheirs, type } from "./state";
+import type { Writing } from "./state";
+
+const TYPING_PAUSE = 1000;
+const LATE_AFTER = 30_000;
+
+export type View = Pick<LoadedEntry, "date" | "today"> & { writing: Writing; late: boolean };
+
+export interface Listener {
+  changed(view: View): void;
+  // The server's text took the place of what was in the editor.
+  replaced(text: string): void;
+}
+
+export type Writer = ReturnType<typeof createWriter>;
+
+export function createWriter(entry: LoadedEntry, device: Device) {
+  const { date } = entry;
+  const { drafts } = device;
+  const hold = device.dates.hold(date);
+  const listeners = new Set<Partial<Listener>>();
+  let state = open(entry, drafts.read(date));
+  let { today } = entry;
+  let late = false;
+  let closed = false;
+  let failures = 0;
+  // Set when the page comes back, until the server's text has been looked at again.
+  let behind = false;
+  let returns = 0;
+  let composing = false;
+  // An answer that would change the text under a conversion.
+  let held: (() => void) | undefined;
+  let cancelTimer: (() => void) | undefined;
+  let cancelLate: (() => void) | undefined;
+
+  const view = (): View => ({ date, today, writing: state, late });
+
+  function publish() {
+    for (const listener of listeners) {
+      listener.changed?.(view());
+    }
+  }
+
+  function stopTimer() {
+    cancelTimer?.();
+    cancelTimer = undefined;
+  }
+
+  function wait(ms: number, run: () => void) {
+    stopTimer();
+    cancelTimer = device.later(ms, () => {
+      cancelTimer = undefined;
+      if (!composing) {
+        run();
+      }
+    });
+  }
+
+  function plan() {
+    if (state.kind === "unsaved" || state.kind === "saving") {
+      wait(TYPING_PAUSE, () => void sendNow());
+      return;
+    }
+    stopTimer();
+    if (state.kind === "saved" && behind) {
+      ask();
+    }
+  }
+
+  function become(next: Writing) {
+    state = next;
+    if (state.kind !== "saving") {
+      cancelLate?.();
+      cancelLate = undefined;
+      late = false;
+    }
+    // Not while a save is on the way: each key would put off the next try.
+    if (state.kind !== "saving" || cancelTimer === undefined) {
+      plan();
+    }
+    publish();
+  }
+
+  function show(next: Writing) {
+    const { text } = state;
+    failures = 0;
+    become(next);
+    if (next.text !== text) {
+      for (const listener of listeners) {
+        listener.replaced?.(next.text);
+      }
+    }
+  }
+
+  function settle(next: Writing) {
+    const draft = draftOf(next);
+    if (draft === undefined) {
+      drafts.forget(date, state.text, lastOf(state));
+    } else {
+      drafts.update(date, draft, draftOf(state));
+    }
+    show(next);
+  }
+
+  // Not under a conversion: the text must not change there. The answer is looked at again when the
+  // conversion ends.
+  function isHeldBack(next: Writing, again: () => void): boolean {
+    if (!composing || (next.text === state.text && next.kind !== "conflict")) {
+      return false;
+    }
+    stopTimer();
+    held = again;
+    return true;
+  }
+
+  function sendNow(isLast = false): Promise<void> {
+    const next = send(state, device.newVersion);
+    const { save } = next;
+    // Not after it is sent: a crash would leave a draft that conflicts with this save.
+    drafts.update(
+      date,
+      { body: next.text, replaces: next.replaces, sent: save.version },
+      draftOf(state),
+    );
+    wait(NO_ANSWER, () => void sendNow());
+    become(next);
+    cancelLate ??= device.later(LATE_AFTER, () => {
+      late = true;
+      publish();
+    });
+    return device.save(date, save, isLast).then(
+      function answered(refusal) {
+        const settled = answer(state, save, refusal);
+        if (settled === state) {
+          return;
+        }
+        if (closed) {
+          // Not kept in any other case: the draft may be gone since, and would come back.
+          if (settled.kind === "saved") {
+            drafts.forget(date, state.text, lastOf(state));
+          }
+        } else if (!isHeldBack(settled, () => answered(refusal))) {
+          settle(settled);
+        }
+      },
+      () => {
+        if (!closed && state.kind === "saving" && state.save.version === save.version) {
+          wait(retryDelay(++failures), () => void sendNow());
+        }
+      },
+    );
+  }
+
+  function ask() {
+    const from = state;
+    const since = returns;
+    const isOutdated = () => closed || state !== from || returns !== since;
+    wait(NO_ANSWER, ask);
+    device.load(date).then(
+      function answered(loaded) {
+        const next = refresh(state, loaded);
+        if (isOutdated() || isHeldBack(next, () => answered(loaded))) {
+          return;
+        }
+        behind = false;
+        ({ today } = loaded);
+        show(next);
+      },
+      () => {
+        if (!isOutdated()) {
+          wait(retryDelay(++failures), ask);
+        }
+      },
+    );
+  }
+
+  const isUnsaved = () => state.kind === "unsaved" || state.kind === "saving";
+
+  if (isUnsaved()) {
+    void sendNow();
+  } else {
+    drafts.forget(date, drafts.read(date)?.body ?? "");
+  }
+
+  return {
+    date,
+    view,
+    subscribe(listener: Partial<Listener>) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    // Whether the text would survive the page.
+    isKept: () => state.kind === "saved" || drafts.outlives(date, state.text),
+    type(text: string) {
+      if (closed || text === state.text) {
+        return;
+      }
+      const next = type(state, text);
+      const draft = draftOf(next);
+      if (draft === undefined) {
+        drafts.forget(date, state.text);
+      } else {
+        drafts.write(date, draft, draftOf(state));
+      }
+      become(next);
+    },
+    compose(active: boolean) {
+      composing = active;
+      if (active || closed) {
+        return;
+      }
+      const again = held;
+      held = undefined;
+      again?.();
+      // One that ran out during the conversion did nothing.
+      if (cancelTimer === undefined) {
+        plan();
+      }
+    },
+    // The page may not come back.
+    leave() {
+      if (!closed && isUnsaved()) {
+        void sendNow(true);
+      }
+    },
+    comeBack() {
+      if (closed) {
+        return;
+      }
+      failures = 0;
+      returns++;
+      behind = true;
+      if (state.kind === "saved") {
+        ask();
+      } else if (isUnsaved() && !composing) {
+        void sendNow();
+      }
+    },
+    keepOwn() {
+      if (!closed && state.kind === "conflict") {
+        settle(keepOwn(state));
+        if (isUnsaved()) {
+          void sendNow();
+        }
+      }
+    },
+    takeTheirs() {
+      if (!closed && state.kind === "conflict") {
+        drafts.forget(date, state.text);
+        show(takeTheirs(state));
+      }
+    },
+    // Unsaved text stays behind as a draft. Not only that: while another tab has the date open, the
+    // draft is not sent, and that tab can write over it. Not an ordinary save either: the page may
+    // close right after.
+    async close(): Promise<void> {
+      listeners.clear();
+      const last = isUnsaved() ? sendNow(true) : undefined;
+      closed = true;
+      stopTimer();
+      cancelLate?.();
+      if (last !== undefined) {
+        await inTime(device, last).catch(() => {});
+      }
+      await hold.release();
+    },
+  };
+}

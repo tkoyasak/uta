@@ -1,75 +1,54 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import type { LoadedEntry, Refusal, Save } from "../../src/web/entries/api";
-import type { Deps, Locks } from "../../src/web/entries/deps";
-import { draftsIn } from "../../src/web/entries/draft";
-import type { DraftStorage, Drafts } from "../../src/web/entries/draft";
-import { openEntry } from "../../src/web/entries/entry";
-import type { Entry } from "../../src/web/entries/entry";
-import { watchLeftovers } from "../../src/web/entries/leftovers";
-import { isWithinBodyLimit, readEntry, saveEntry } from "../../src/api/entries";
+import { NO_ANSWER } from "../../src/diary/ask";
+import { isTooLong, readEntry, writeEntry } from "../../src/diary/diary.server";
+import type { LoadedEntry } from "../../src/diary/types";
+import type { Dates, Device } from "../../src/writing/device";
+import { draftsIn } from "../../src/writing/drafts";
+import type { DraftStorage, Drafts } from "../../src/writing/drafts";
+import { createLeftovers } from "../../src/writing/leftovers";
+import { loadEntry } from "../../src/writing/load";
+import { isSameEntry } from "../../src/writing/state";
+import type { Save } from "../../src/writing/state";
+import { createWriter } from "../../src/writing/writer";
+import type { Writer } from "../../src/writing/writer";
 
 export const TODAY = "2026-01-02";
 export const EARLIER = "2026-01-01";
 
-const MIGRATIONS = new URL("../../migrations/", import.meta.url);
-const migrations = readdirSync(MIGRATIONS)
-  .toSorted()
-  .map((name) => readFileSync(new URL(name, MIGRATIONS), "utf8"))
-  .join("\n");
+const LOCK_WAIT = 3000;
 
+// The real statements on SQLite, not a model of the server: whether a save is refused is decided
+// there.
 function createDatabase(): D1Database {
   const sqlite = new DatabaseSync(":memory:");
-  sqlite.exec(migrations);
-  function prepare(sql: string) {
-    const statement = sqlite.prepare(sql);
-    let values: Array<string | null> = [];
-    const prepared = {
-      bind(...bound: Array<string | null>) {
-        values = bound;
-        return prepared;
-      },
-      first: async () => statement.get(...values) ?? null,
-      execute() {
-        if (sql.startsWith("SELECT")) {
-          return { results: statement.all(...values), meta: { changes: 0 } };
-        }
-        return { results: [], meta: { changes: Number(statement.run(...values).changes) } };
-      },
-    };
-    return prepared;
-  }
+  sqlite.exec(readFileSync(new URL("../../migrations/0001_entries.sql", import.meta.url), "utf8"));
+  const prepare = (sql: string, values: Array<string | null> = []) => ({
+    bind: (...next: Array<string | null>) => prepare(sql, next),
+    first: async () => sqlite.prepare(sql).get(...values) ?? null,
+    run() {
+      const statement = sqlite.prepare(sql);
+      return sql.startsWith("SELECT")
+        ? { results: statement.all(...values) }
+        : { results: [], meta: { changes: Number(statement.run(...values).changes) } };
+    },
+  });
   const database = {
     prepare,
     batch: async (statements: Array<ReturnType<typeof prepare>>) =>
-      statements.map((statement) => statement.execute()),
+      statements.map((statement) => statement.run()),
   };
-  // Not all of D1: the rest of its surface is never called.
+  // Not all of D1: the rest is never called.
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion, quality/no-chained-type-assertions
   return database as unknown as D1Database;
 }
 
-type Request = {
+interface Request {
   tab: Tab;
   date: string;
-  leaving: boolean;
-  reject(error: Error): void;
-} & (
-  | { save?: undefined; resolve(answer: LoadedEntry): void }
-  | { save: Save; resolve(refusal: Refusal | undefined): void }
-);
-
-interface Reply {
-  request: Request;
-  arrive: () => void;
-}
-
-export interface Write {
-  date: string;
-  from: string;
-  to: string;
-  device: Device;
-  seen: boolean;
+  save?: Save | undefined;
+  serve(): Promise<() => void>;
+  fail(): void;
 }
 
 interface Timer {
@@ -78,37 +57,28 @@ interface Timer {
   run(): void;
 }
 
-interface Holder {
-  name: string;
-  mode: "shared" | "exclusive";
-  tab: Tab;
-}
-
-interface Waiter extends Holder {
-  grant(): void;
-}
-
-export interface Device {
+// A browser: its tabs share the storage and the locks.
+export interface Machine {
+  items: Map<string, string>;
+  storage: DraftStorage;
+  // As a look into the storage, without the memory of a tab.
   drafts: Drafts;
-  held: Set<Holder>;
-  queue: Array<Waiter>;
-  broken: boolean;
-  full: boolean;
-  stored: Map<string, string>;
-  seen: Set<string>;
-  tab(): Tab;
+  failing: "never" | "when full" | "always";
+  held: Set<{ tab: Tab; date: string }>;
+  sending: Set<{ tab: Tab; date: string; done: PromiseWithResolvers<void> }>;
+  shown: Set<string>;
 }
 
 export interface Tab {
-  device: Device;
-  alive: boolean;
-  frozen: boolean;
+  machine: Machine;
+  isAlive: boolean;
+  isFrozen: boolean;
   mail: Array<() => void>;
-  deps: Deps;
-  entry: Entry | undefined;
+  writer: Writer | undefined;
   conflicts: Array<string>;
-  open(target: string): Entry;
-  saveLeftovers(): void;
+  sendLeftovers: () => void;
+  open(target: string): void;
+  close(): void;
   kill(): void;
 }
 
@@ -117,214 +87,210 @@ const flush = () =>
     setImmediate(resolve);
   });
 
+const shownAs = (date: string, body: string) => `${date} ${isSameEntry(body, "") ? "" : body}`;
+
+function createMachine(): Machine {
+  const items = new Map<string, string>();
+  const touch = (writing = false) => {
+    if (machine.failing === "always" || (writing && machine.failing === "when full")) {
+      throw new Error("The storage refuses");
+    }
+  };
+  const storage: DraftStorage = {
+    getItem: (key) => (touch(), items.get(key) ?? null),
+    setItem: (key, value) => (touch(true), void items.set(key, value)),
+    removeItem: (key) => (touch(), void items.delete(key)),
+    key: (index) => (touch(), [...items.keys()][index] ?? null),
+    get length() {
+      touch();
+      return items.size;
+    },
+  };
+  const machine: Machine = {
+    items,
+    storage,
+    drafts: draftsIn(() => storage),
+    failing: "never",
+    held: new Set(),
+    sending: new Set(),
+    shown: new Set(),
+  };
+  return machine;
+}
+
 function bring(tab: Tab, run: () => void) {
-  if (tab.frozen) {
+  if (tab.isFrozen) {
     tab.mail.push(run);
-  } else if (tab.alive) {
+  } else if (tab.isAlive) {
     run();
   }
 }
 
-const shownAs = (date: string, body: string) => `${date} ${body.trim() === "" ? "" : body}`;
-
-const grantable = ({ held }: Device, name: string, mode: Holder["mode"]) =>
-  [...held].every(
-    (holder) => holder.name !== name || (mode === "shared" && holder.mode === "shared"),
-  );
-
-function drain(device: Device) {
-  const names = new Set<string>();
-  for (const waiter of device.queue.slice()) {
-    if (!names.has(waiter.name) && grantable(device, waiter.name, waiter.mode)) {
-      device.queue.splice(device.queue.indexOf(waiter), 1);
-      waiter.grant();
-    } else {
-      names.add(waiter.name);
-    }
-  }
-}
-
-function locksFor(device: Device, owner: () => Tab): Locks {
-  return {
-    request(name, { mode, ifAvailable }, held) {
-      const tab = owner();
-      return new Promise((resolve, reject) => {
-        function grant() {
-          const holder = { name, mode, tab };
-          device.held.add(holder);
-          queueMicrotask(() =>
-            bring(tab, () => {
-              void held({})
-                .then(resolve, reject)
-                .finally(() => {
-                  device.held.delete(holder);
-                  drain(device);
-                });
-            }),
-          );
-        }
-        if (grantable(device, name, mode) && !device.queue.some((other) => other.name === name)) {
-          grant();
-        } else if (ifAvailable === true) {
-          queueMicrotask(() => void held(null).then(resolve, reject));
-        } else {
-          device.queue.push({ name, mode, tab, grant });
-        }
-      });
-    },
-  };
-}
-
+// Nothing arrives by itself: each request and each reply waits until it is delivered or lost.
 export function createWorld() {
   const database = createDatabase();
   let now = 0;
   let serial = 0;
   const timers = new Set<Timer>();
   const requests: Array<Request> = [];
-  const replies: Array<Reply> = [];
-  const writes: Array<Write> = [];
-  const bases = new WeakMap<Entry, string>();
-  const refusals = new WeakMap<Entry, Array<Refusal>>();
-  const world = { today: TODAY, requests, replies, writes, bases, refusals };
+  const replies: Array<{ request: Request; arrive(): void }> = [];
+  const writes: Array<{ machine: Machine; date: string; body: string; wasShown: boolean }> = [];
 
   const stored = (date: string) => readEntry(database, date);
 
-  async function serve(request: Request): Promise<() => void> {
-    const { date, save } = request;
-    if (save === undefined) {
-      const day = date === "today" ? world.today : date;
-      const answer = { date: day, today: world.today, ...(await stored(day)) };
-      return () => request.resolve(answer);
+  async function store(machine: Machine, date: string, save: Save) {
+    if (date > TODAY || isTooLong(save.body)) {
+      throw new Error("The server refuses");
     }
-    if (date > world.today) {
-      throw new Error("The server answered 422");
+    const before = await stored(date);
+    const outcome = await writeEntry(database, { date, ...save });
+    if (!outcome.saved) {
+      return outcome.refusal;
     }
-    if (!isWithinBodyLimit(save.body)) {
-      throw new Error("The server answered 413");
+    if (before.version !== save.version) {
+      const wasShown = machine.shown.has(shownAs(date, before.body));
+      writes.push({ machine, date, body: save.body, wasShown });
     }
-    const before = (await stored(date)).body;
-    const outcome = await saveEntry(database, date, save);
-    const refusal = outcome.saved ? undefined : outcome.refusedBy;
-    const after = (await stored(date)).body;
-    if (outcome.saved && before !== after) {
-      const { device } = request.tab;
-      const seen = device.seen.has(shownAs(date, before));
-      writes.push({ date, from: before, to: after, device, seen });
-    }
-    return () => request.resolve(refusal);
+    return undefined;
   }
 
-  function createDevice(): Device {
-    const items = new Map<string, string>();
-    const guard = (writing = false) => {
-      if (device.broken || (writing && device.full)) {
-        throw new Error(device.broken ? "SecurityError" : "QuotaExceededError");
+  function createTab(machine: Machine = createMachine()): Tab {
+    function ask<T>(date: string, serve: () => Promise<T>, save?: Save) {
+      return new Promise<T>((resolve, reject) => {
+        requests.push({
+          tab,
+          date,
+          save,
+          async serve() {
+            const answer = await serve();
+            return () => resolve(answer);
+          },
+          fail: () => reject(new TypeError("Failed to fetch")),
+        });
+      });
+    }
+
+    function later(ms: number, run: () => void) {
+      const timer = { at: now + ms, tab, run };
+      if (tab.isAlive) {
+        timers.add(timer);
       }
-    };
-    const storage: DraftStorage = {
-      getItem: (key) => (guard(), items.get(key) ?? null),
-      setItem: (key, value) => (guard(true), void items.set(key, value)),
-      removeItem: (key) => (guard(), void items.delete(key)),
-      key: (index) => (guard(), [...items.keys()][index] ?? null),
-      get length() {
-        guard();
-        return items.size;
-      },
-    };
-    const device: Device = {
-      drafts: draftsIn(() => storage),
-      held: new Set(),
-      queue: [],
-      broken: false,
-      full: false,
-      stored: items,
-      seen: new Set(),
-      tab: () => createTab(device),
-    };
-    return device;
-  }
+      return () => void timers.delete(timer);
+    }
 
-  function createTab(device: Device): Tab {
-    const load = (date: string) =>
-      new Promise<LoadedEntry>((resolve, reject) => {
-        requests.push({ tab, date, leaving: false, resolve, reject });
-      });
-    const send: Deps["save"] = (date, save, options) =>
-      new Promise((resolve, reject) => {
-        const leaving = options?.leaving ?? false;
-        requests.push({ tab, date, save: structuredClone(save), leaving, resolve, reject });
-      });
-    const deps: Deps = {
-      load,
-      save: send,
-      drafts: device.drafts,
-      locks: locksFor(device, () => tab),
-      later(ms, run) {
-        const timer = { at: now + ms, tab, run };
-        if (tab.alive) {
-          timers.add(timer);
-        }
-        return () => void timers.delete(timer);
+    const sendingOf = (date: string) => [...machine.sending].find((other) => other.date === date);
+
+    const dates: Dates = {
+      hold(date) {
+        const own = { tab, date };
+        machine.held.add(own);
+        return { release: async () => void machine.held.delete(own) };
       },
+      free: (date) =>
+        new Promise((resolve) => {
+          later(LOCK_WAIT, resolve);
+          void Promise.resolve(sendingOf(date)?.done.promise).then(resolve);
+        }),
+      async ifFree(date, run) {
+        const isHeld = [...machine.held].some((other) => other.date === date);
+        if (isHeld || sendingOf(date) !== undefined) {
+          return undefined;
+        }
+        const own = { tab, date, done: Promise.withResolvers<void>() };
+        machine.sending.add(own);
+        try {
+          return await run();
+        } finally {
+          machine.sending.delete(own);
+          own.done.resolve();
+        }
+      },
+    };
+
+    const device: Device = {
+      load: (target) =>
+        ask(target, async () => {
+          const date = target === "today" ? TODAY : target;
+          return { date, today: TODAY, ...(await stored(date)) };
+        }),
+      save: (date, save) => ask(date, () => store(machine, date, save), structuredClone(save)),
+      drafts: draftsIn(() => machine.storage),
+      dates,
+      later,
       newVersion: () => `v${++serial}`,
     };
-    let sweep: (() => void) | undefined;
+
+    // Whether an entry that was asked for is still wanted.
+    let visits = 0;
+
+    function start(entry: LoadedEntry) {
+      const writer = createWriter(entry, device);
+      const look = () => {
+        const { writing } = writer.view();
+        machine.shown.add(shownAs(entry.date, writing.text));
+        if (writing.kind === "conflict") {
+          machine.shown.add(shownAs(entry.date, writing.theirs.body));
+        }
+      };
+      look();
+      writer.subscribe({ changed: look });
+      tab.writer = writer;
+      tab.sendLeftovers();
+    }
+
+    // As the page does: until there is an answer.
+    function load(target: string, visit: number) {
+      const retry = () => visit === visits && load(target, visit);
+      const giveUp = later(NO_ANSWER, retry);
+      loadEntry(target, device).then(
+        (entry) => {
+          giveUp();
+          if (visit === visits) {
+            visits++;
+            start(entry);
+          }
+        },
+        () => {
+          giveUp();
+          later(1000, retry);
+        },
+      );
+    }
+
     const tab: Tab = {
-      device,
-      alive: true,
-      frozen: false,
+      machine,
+      isAlive: true,
+      isFrozen: false,
       mail: [],
-      deps,
-      entry: undefined,
+      writer: undefined,
       conflicts: [],
+      sendLeftovers: createLeftovers(device, (conflicts) => {
+        tab.conflicts = conflicts;
+      }),
       open(target) {
-        tab.entry?.close();
-        const entry: Entry = openEntry(target, {
-          ...deps,
-          async save(date, save, options) {
-            bases.set(entry, save.body);
-            const refusal = await deps.save(date, save, options);
-            if (refusal !== undefined) {
-              refusals.set(entry, [...(refusals.get(entry) ?? []), refusal]);
-            }
-            return refusal;
-          },
-        });
-        const look = () => {
-          const { state } = entry;
-          if (state.kind !== "loading") {
-            device.seen.add(shownAs(state.date, state.body));
-          }
-          if (state.kind === "conflict") {
-            device.seen.add(shownAs(state.date, state.serverBody));
-          }
-        };
-        entry.subscribe(look);
-        tab.entry = entry;
-        return entry;
+        tab.close();
+        load(target, visits);
       },
-      saveLeftovers() {
-        sweep ??= watchLeftovers(deps, (conflicts) => {
-          tab.conflicts = conflicts;
-        });
-        sweep();
+      close() {
+        visits++;
+        void tab.writer?.close().then(tab.sendLeftovers);
+        tab.writer = undefined;
       },
       kill() {
-        tab.alive = false;
-        tab.frozen = false;
-        tab.entry = undefined;
-        for (const timer of timers) {
-          if (timer.tab === tab) {
-            timers.delete(timer);
-          }
+        visits++;
+        tab.isAlive = false;
+        tab.isFrozen = false;
+        tab.writer = undefined;
+        for (const timer of [...timers].filter((other) => other.tab === tab)) {
+          timers.delete(timer);
         }
-        for (const holder of device.held) {
-          if (holder.tab === tab) {
-            device.held.delete(holder);
-          }
+        for (const own of [...machine.held].filter((other) => other.tab === tab)) {
+          machine.held.delete(own);
         }
-        device.queue = device.queue.filter((waiter) => waiter.tab !== tab);
-        drain(device);
+        for (const own of [...machine.sending].filter((other) => other.tab === tab)) {
+          machine.sending.delete(own);
+          own.done.resolve();
+        }
       },
     };
     return tab;
@@ -336,14 +302,9 @@ export function createWorld() {
       return;
     }
     try {
-      const arrive = await serve(request);
-      if (request.tab.alive) {
-        replies.push({ request, arrive });
-      }
-    } catch (error) {
-      if (error instanceof Error) {
-        bring(request.tab, () => request.reject(error));
-      }
+      replies.push({ request, arrive: await request.serve() });
+    } catch {
+      bring(request.tab, () => request.fail());
     }
     await flush();
   }
@@ -351,35 +312,14 @@ export function createWorld() {
   async function reply(index = 0) {
     const [next] = replies.splice(index, 1);
     if (next !== undefined) {
-      bring(next.request.tab, next.arrive);
-    }
-    await flush();
-  }
-
-  async function fail(index = 0) {
-    const request = requests[index];
-    if (request !== undefined) {
-      bring(request.tab, () => request.reject(new TypeError("Failed to fetch")));
-    }
-    await flush();
-  }
-
-  async function drop(index = 0) {
-    await fail(index);
-    requests.splice(index, 1);
-  }
-
-  async function loseReply(index = 0) {
-    const [lost] = replies.splice(index, 1);
-    if (lost !== undefined) {
-      bring(lost.request.tab, () => lost.request.reject(new TypeError("Failed to fetch")));
+      bring(next.request.tab, () => next.arrive());
     }
     await flush();
   }
 
   async function settle() {
     await flush();
-    while (requests.length > 0 || replies.length > 0) {
+    while (requests.length + replies.length > 0) {
       await (replies.length > 0 ? reply() : deliver());
     }
   }
@@ -388,12 +328,9 @@ export function createWorld() {
     await flush();
     const end = now + ms;
     for (;;) {
-      let next: Timer | undefined;
-      for (const timer of timers) {
-        if (!timer.tab.frozen && timer.at <= end && (next === undefined || timer.at < next.at)) {
-          next = timer;
-        }
-      }
+      const next = [...timers]
+        .filter(({ at, tab }) => at <= end && !tab.isFrozen)
+        .toSorted((one, other) => one.at - other.at)[0];
       if (next === undefined) {
         break;
       }
@@ -405,50 +342,65 @@ export function createWorld() {
     now = end;
   }
 
-  async function thaw(tab: Tab, timersFirst: boolean) {
-    tab.frozen = false;
-    if (timersFirst) {
-      await wait(0);
-    }
-    for (const run of tab.mail.splice(0)) {
-      run();
-      await flush();
-    }
-  }
-
-  async function writeElsewhere(body: string, date = TODAY) {
-    const { version } = await stored(date);
-    const replaces = version === null ? [] : [version];
-    await saveEntry(database, date, { body, version: `elsewhere-${++serial}`, replaces });
-  }
-
-  return Object.assign(world, {
-    writeElsewhere,
-    device: createDevice,
-    body: async (date: string) => (await stored(date)).body,
+  return {
+    requests,
+    replies,
+    writes,
     stored,
-    deliver,
-    reply,
-    fail,
-    drop,
-    loseReply,
+    machine: createMachine,
+    tab: createTab,
+    flush,
     settle,
     wait,
-    flush,
-    thaw,
-  });
+    deliver,
+    reply,
+    // The page gives up on the request, which can still arrive.
+    async fail(index = 0) {
+      const request = requests[index];
+      if (request !== undefined) {
+        bring(request.tab, () => request.fail());
+      }
+      await flush();
+    },
+    async drop(index = 0) {
+      const [request] = requests.splice(index, 1);
+      if (request !== undefined) {
+        bring(request.tab, () => request.fail());
+      }
+      await flush();
+    },
+    async loseReply(index = 0) {
+      const [lost] = replies.splice(index, 1);
+      if (lost !== undefined) {
+        bring(lost.request.tab, () => lost.request.fail());
+      }
+      await flush();
+    },
+    async thaw(tab: Tab) {
+      tab.isFrozen = false;
+      for (const run of tab.mail.splice(0)) {
+        run();
+        await flush();
+      }
+    },
+    // What another device saves in the meantime.
+    async writeElsewhere(body: string, date = TODAY) {
+      const { version } = await stored(date);
+      const replaces = version === null ? [] : [version];
+      await writeEntry(database, { date, body, version: `elsewhere-${++serial}`, replaces });
+    },
+  };
 }
 
 export type World = ReturnType<typeof createWorld>;
 
-export async function pause(world: World) {
-  await world.wait(1000);
+export async function openWriter(world: World, { date = TODAY, machine = world.machine() } = {}) {
+  const tab = world.tab(machine);
+  tab.open(date);
   await world.settle();
-}
-
-export async function openTab(world: World, date = TODAY, device = world.device()) {
-  const tab = device.tab();
-  const entry = tab.open(date);
-  await world.settle();
-  return { tab, entry, device };
+  const { writer } = tab;
+  if (writer === undefined) {
+    throw new Error("The entry did not open");
+  }
+  return { tab, writer, machine };
 }

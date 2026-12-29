@@ -1,0 +1,95 @@
+.conflict-note {
+  margin: 0;
+  padding: 10px 16px;
+  background: var(--selected);
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.conflict-side {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 6px 12px 6px 16px;
+
+  h2 {
+    margin: 0;
+    color: var(--faint);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  button {
+    min-height: var(--touch);
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    background: var(--raised);
+
+    &:hover:not(:disabled) {
+      background: var(--selected);
+    }
+
+    &:disabled {
+      opacity: 0.45;
+    }
+  }
+}
+
+.conflict-other {
+  border-bottom: 1px solid var(--line);
+}
+
+.conflict-text {
+  max-height: 28dvh;
+  overflow: auto;
+  /* Not other than the editor's: the two texts start on one line. */
+  padding: 12px 16px;
+  color: var(--faint);
+  font-size: 1.0625rem;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+
+  mark {
+    background: var(--selected);
+    color: var(--ink);
+
+    &:empty {
+      margin: 0 1px;
+      border-left: 2px solid var(--accent);
+    }
+  }
+}
+
+@media (min-width: 900px) {
+  body:has(.conflict-other) {
+    --column: 72rem;
+  }
+
+  .page:has(.conflict-other) {
+    display: grid;
+    /* Not `repeat()`: it is not valid next to named areas, and the whole rule would be dropped. */
+    grid-template: "note note" auto "own other" 1fr / minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .conflict-note {
+    grid-area: note;
+  }
+
+  .conflict-other {
+    grid-area: other;
+    border-bottom: 0;
+    border-left: 1px solid var(--line);
+
+    ~ .page-text {
+      grid-area: own;
+    }
+  }
+
+  .conflict-text {
+    max-height: none;
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "include": ["tests", "lint", "*.ts", ".cloudflare/types/index.d.ts"],
+  "include": ["src", "tests", "*.ts", ".cloudflare/types/index.d.ts"],
   "compilerOptions": {
     "target": "ES2024",
     "lib": ["ESNext", "DOM", "DOM.Iterable"],

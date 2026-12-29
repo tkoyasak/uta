@@ -1,234 +1,146 @@
-import type { BrowserContext, Locator, Page } from "playwright-core";
-import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
-import { digits } from "../support/digits";
-import { comeBack, loseReply, notice, startApp, text, visit } from "./app";
-import type { App } from "./app";
+import type { BrowserContext } from "playwright-core";
+import { describe, it } from "vite-plus/test";
+import { editor, focused, leaveDraft, notice, text, useApp, visit } from "./app";
 
-let app: App;
-beforeAll(async () => {
-  app = await startApp();
-});
-afterEach(() => app.closeDevices());
-afterAll(() => app.stop());
+const app = useApp();
 
-const inSight = (part: Locator) =>
-  part.evaluate((element) => {
-    const { top, bottom } = element.getBoundingClientRect();
-    return top >= 0 && bottom <= innerHeight;
-  });
-
-const drafts = (page: Page) =>
-  page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("uta:draft:")));
-
-async function conflicted(context: BrowserContext, date: string) {
-  await app.write(date, "base");
-  const page = await visit(context, app, `/${date}`);
-  await app.write(date, "theirs");
-  await page.keyboard.type(" mine");
-  await page.getByRole("alert").waitFor();
+async function inConflict(
+  date: string,
+  {
+    own = " own",
+    other = "other",
+    context,
+  }: {
+    own?: string;
+    other?: string;
+    context?: BrowserContext;
+  } = {},
+) {
+  const page = await visit(context ?? (await app.device()), `/${date}`);
+  await app.write(date, other);
+  await page.keyboard.type(own);
+  await page.locator(".conflict-note").waitFor();
   return page;
 }
 
 describe("a conflict", () => {
-  it("says so, shows both texts, and saves neither until the writer chooses", async () => {
-    const context = await app.device();
-    const page = await conflicted(context, "2026-02-01");
-    expect(await page.getByRole("alert").textContent()).toContain("changed elsewhere");
-    expect(await page.locator(".conflict-text").textContent()).toBe("theirs");
-    await page.keyboard.type(", still typing");
-    expect(await text(page)).toBe("base mine, still typing");
-    expect(await app.body("2026-02-01")).toBe("theirs");
+  it("shows both texts, and saves neither until the writer chooses", async ({ expect }) => {
+    await app.write("2026-04-01", "base");
+    const page = await inConflict("2026-04-01");
+    expect(await page.getByRole("alert").textContent()).toContain("not being saved");
+    expect(await notice(page).textContent()).toBe("Not saved: conflict");
+    expect(await page.locator(".conflict-text").textContent()).toBe("other");
+    expect(await text(page)).toBe("base own");
+    await page.keyboard.type("!");
+    await page.waitForTimeout(1500);
+    expect(await app.body("2026-04-01")).toBe("other");
+    await page.reload();
+    await page.locator(".conflict-note").waitFor();
+    expect(await text(page)).toBe("base own!");
   });
 
-  it("does not let a button take a tap that was meant for the text", async () => {
+  it("ends with the own text, whose typing can still be undone", async ({ expect }) => {
+    const page = await inConflict("2026-04-02", { own: "own" });
+    await page.getByRole("button", { name: "Keep my text" }).click();
+    await expect.poll(() => app.body("2026-04-02")).toBe("own");
+    await page.locator(".conflict-note").waitFor({ state: "detached" });
+    expect(await focused(page)).toContain("cm-content");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => app.body("2026-04-02")).toBe("");
+  });
+
+  it("ends with the other text, which undo does not take away", async ({ expect }) => {
+    const other = "昨夜は雪が降っていた。傘は持っていた。";
+    const page = await inConflict("2026-04-03", { own: "今朝は雨が降った。傘を忘れた。", other });
+    await page.getByRole("button", { name: "Use the other text" }).click();
+    await expect.poll(() => text(page)).toBe(other);
+    expect(await focused(page)).toContain("cm-content");
+    // More often than there is typing: how much one undo takes back depends on the speed.
+    for (let times = 0; times < 5; times++) {
+      await page.keyboard.press("ControlOrMeta+z");
+    }
+    expect(await text(page)).toBe(other);
+    expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+  });
+
+  it("does not let a button take a tap that was meant for the text", async ({ expect }) => {
     const context = await app.device();
     await context.clock.install();
-    await app.write("2026-02-02", "base");
-    const page = await visit(context, app, "/2026-02-02");
-    await app.write("2026-02-02", "theirs");
-    await page.keyboard.type(" mine");
-    await page.clock.runFor(1500);
+    const page = await visit(context, "/2026-04-04");
+    await app.write("2026-04-04", "other");
+    await page.keyboard.type("own");
+    await page.clock.runFor(1000);
     const keep = page.getByRole("button", { name: "Keep my text" });
     await keep.waitFor();
     expect(await keep.isDisabled()).toBe(true);
-    await page.clock.runFor(1000);
+    await page.clock.runFor(800);
     await expect.poll(() => keep.isDisabled()).toBe(false);
   });
 
-  it("is told in the header of a long entry, without moving the text, and leads to the choice", async () => {
+  it("marks what differs, and scrolls to it in the other text but not in the page", async ({
+    expect,
+  }) => {
+    const lines = Array.from({ length: 200 }, (_, line) => `line ${line}`);
+    await app.write("2026-04-05", lines.join("\n"));
+    const other = lines.with(150, "changed").join("\n");
+    const page = await inConflict("2026-04-05", { own: "\nown", other });
+    const mark = page.locator(".conflict-text mark").first();
+    await expect.poll(() => mark.textContent()).toBe("changed");
+    const box = await page.locator(".conflict-text").boundingBox();
+    const place = await mark.boundingBox();
+    expect(place?.y).toBeGreaterThan(box?.y ?? 0);
+    expect(place?.y).toBeLessThan((box?.y ?? 0) + (box?.height ?? 0));
+    await page.keyboard.type(" and changed");
+    await expect.poll(() => page.locator(".conflict-text mark").count()).toBeGreaterThan(1);
+  });
+
+  it("in a long entry is told in the header, which leads to the choice", async ({ expect }) => {
+    await app.write("2026-04-06", "line\n".repeat(200));
     const context = await app.device({ viewport: { width: 390, height: 700 } });
-    const long = Array.from({ length: 60 }, (_, line) => `line ${line}`).join("\n");
-    await app.write("2026-02-10", long);
-    const page = await visit(context, app, "/2026-02-10");
-    await app.write("2026-02-10", "theirs");
-    await page.keyboard.type(" mine");
-    const warning = notice(page).getByRole("button", { name: "Not saved: conflict" });
-    await warning.waitFor();
+    const page = await inConflict("2026-04-06", { context });
+    await expect.poll(() => notice(page).textContent()).toBe("Not saved: conflict");
     const last = page.locator(".cm-line").last();
     const place = await last.boundingBox();
     await page.keyboard.type("!");
-    expect((await last.boundingBox())?.y).toBe(place?.y);
-    const keep = page.getByRole("button", { name: "Keep my text" });
-    expect(await inSight(keep)).toBe(false);
-    await warning.click();
-    await expect.poll(() => inSight(keep)).toBe(true);
-    expect(await inSight(page.getByRole("button", { name: "Use the other text" }))).toBe(true);
-  });
-
-  it("saves the writer's text when told to keep it, and their typing can still be undone", async () => {
-    const context = await app.device();
-    const page = await conflicted(context, "2026-02-03");
-    await page.getByRole("button", { name: "Keep my text" }).click();
-    await expect.poll(() => app.body("2026-02-03")).toBe("base mine");
-    await expect.poll(() => page.getByRole("alert").count()).toBe(0);
-    await expect.poll(() => drafts(page)).toEqual([]);
-    await page.keyboard.press("ControlOrMeta+z");
-    expect(await text(page)).toBe("base");
-    await expect.poll(() => app.body("2026-02-03")).toBe("base");
-  });
-
-  it("loads the other text when told to, and undo does not take that back", async () => {
-    const context = await app.device();
-    const page = await conflicted(context, "2026-02-04");
-    await page.getByRole("button", { name: "Use the other text" }).click();
-    await expect.poll(() => text(page)).toBe("theirs");
-    expect(await drafts(page)).toEqual([]);
-    for (let step = 0; step < 4; step++) {
-      await page.keyboard.press("ControlOrMeta+z");
-    }
-    expect(await text(page)).toBe("theirs");
-    expect(await app.body("2026-02-04")).toBe("theirs");
-    await page.keyboard.press("ControlOrMeta+End");
-    await page.keyboard.type(" and on");
-    await expect.poll(() => app.body("2026-02-04")).toBe("theirs and on");
-  });
-
-  it("shows the first difference of a long other text without scrolling the page", async () => {
-    const context = await app.device({ viewport: { width: 390, height: 844 } });
-    const marking = Promise.withResolvers<void>();
-    await context.route("**/assets/diff-*.js", async (route) => {
-      await marking.promise;
-      await route.continue();
-    });
-    const lines = Array.from({ length: 60 }, (_, line) => `line ${line}`).join("\n");
-    await app.write("2026-02-11", lines);
-    const page = await visit(context, app, "/2026-02-11");
-    await app.write("2026-02-11", lines.replace("line 40\n", "the difference\n"));
-    await page.keyboard.type(" mine");
-    await page.getByRole("alert").waitFor();
-    const scrolled = await page.evaluate(() => scrollY);
-    marking.resolve();
-    const box = page.locator(".conflict-text");
-    await expect
-      .poll(() =>
-        box.evaluate((element) => {
-          const frame = element.getBoundingClientRect();
-          const first = element.querySelector(".conflict-differs")?.getBoundingClientRect();
-          return first !== undefined && first.top >= frame.top && first.bottom <= frame.bottom;
+    expect(await last.boundingBox()).toEqual(place);
+    const choices = page.locator(".conflict-side button");
+    const inSight = () =>
+      choices.evaluateAll((buttons) =>
+        buttons.map((button) => {
+          const { top, bottom } = button.getBoundingClientRect();
+          return top >= 0 && bottom <= innerHeight;
         }),
-      )
-      .toBe(true);
-    expect(await page.evaluate(() => scrollY)).toBe(scrolled);
+      );
+    expect(await inSight()).toEqual([false, false]);
+    await notice(page).getByRole("button").click();
+    await expect.poll(inSight).toEqual([true, true]);
+    expect(await focused(page)).toBe("conflict-note");
   });
 
-  it("marks where the other text differs", async () => {
+  it("on another date is named with a link, while the other drafts are saved", async ({
+    expect,
+  }) => {
     const context = await app.device();
-    await app.write("2026-02-05", "one two three\n");
-    const page = await visit(context, app, "/2026-02-05");
-    await app.write("2026-02-05", "one 2 three\n");
-    await page.keyboard.type("four");
-    const marks = () => page.locator(".conflict-differs").allTextContents();
-    await expect.poll(marks).toEqual(["2", ""]);
-    for (const _ of "four") {
-      await page.keyboard.press("Backspace");
-    }
-    await expect.poll(marks).toEqual(["2"]);
+    await leaveDraft(context, "2025-04-07", "own");
+    await leaveDraft(context, "2025-04-08", "own");
+    await app.write("2025-04-08", "other");
+    const page = await visit(context, "/2026-04-07");
+    await expect.poll(() => app.body("2025-04-07")).toBe("own");
+    await expect.poll(() => notice(page).textContent()).toBe("Conflict on Apr 8, 2025");
+    await notice(page).getByRole("link").click();
+    await page.waitForURL("**/2025-04-08");
+    await page.locator(".conflict-note").waitFor();
+    expect(await text(page)).toBe("own");
+    await editor(page).waitFor();
   });
 
-  it("does not compare two long texts again for each key", async () => {
-    await app.write("2026-02-12", digits(1, 10_000));
-    const page = await visit(await app.device(), app, "/2026-02-12");
-    await app.write("2026-02-12", digits(2, 10_000));
-    await page.keyboard.type("mine");
-    await page.locator(".conflict-differs").first().waitFor();
-    const busy = await page.evaluateHandle(() => {
-      const tasks: Array<number> = [];
-      const observer = new PerformanceObserver((list) => {
-        tasks.push(...list.getEntries().map(({ duration }) => duration));
-      });
-      // Not all tasks: comparing these texts takes 50 ms at least, and handling a key does not.
-      observer.observe({ type: "longtask" });
-      return tasks;
-    });
-    await page.keyboard.type("twenty more letters.");
-    // Not at once: the browser reports a long task only after it.
-    await expect.poll(() => busy.evaluate((tasks) => tasks.length)).toBeGreaterThan(0);
-    expect(await busy.evaluate((tasks) => tasks.length)).toBeLessThan(10);
-  });
-
-  it("is found again by a page that opens the date later", async () => {
+  it("on today is reached at the address of today, not of its date", async ({ expect }) => {
     const context = await app.device();
-    await (await conflicted(context, "2026-02-06")).close();
-    const page = await visit(context, app, "/2026-02-06");
-    await page.getByRole("alert").waitFor();
-    expect(await text(page)).toBe("base mine");
-  });
-});
-
-describe("a reply that was lost", () => {
-  it("is no conflict with the writer's next save", async () => {
-    const context = await app.device();
-    let lose = true;
-    await context.route("**/api/entries/*", async (route) => {
-      return route.request().method() === "PUT" && lose ? loseReply(route) : route.continue();
-    });
-    await app.write("2026-02-07", "base");
-    const page = await visit(context, app, "/2026-02-07");
-    await page.keyboard.type(" one");
-    await expect.poll(() => app.body("2026-02-07")).toBe("base one");
-    await page.keyboard.type(" two");
-    lose = false;
-    await expect.poll(() => app.body("2026-02-07"), { timeout: 15_000 }).toBe("base one two");
-    await expect.poll(() => drafts(page)).toEqual([]);
-    expect(await page.getByRole("alert").count()).toBe(0);
-  });
-
-  it("is no conflict after the page was closed in between", async () => {
-    const context = await app.device();
-    await context.route("**/api/entries/*", async (route) => {
-      return route.request().method() === "PUT" ? loseReply(route) : route.continue();
-    });
-    await app.write("2026-02-08", "base");
-    const first = await visit(context, app, "/2026-02-08");
-    await first.keyboard.type(" one");
-    await expect.poll(() => app.body("2026-02-08")).toBe("base one");
-    expect(await drafts(first)).toEqual(["uta:draft:2026-02-08"]);
-    await first.close();
-    await context.unrouteAll();
-    const page = await visit(context, app, "/2026-02-08");
-    await expect.poll(() => drafts(page)).toEqual([]);
-    expect(await text(page)).toBe("base one");
-    expect(await page.getByRole("alert").count()).toBe(0);
-  });
-});
-
-describe("two tabs on one date", () => {
-  it("pass the text to each other without a question", async () => {
-    const context = await app.device();
-    await app.write("2026-02-09", "base");
-    const first = await visit(context, app, "/2026-02-09");
-    const second = await visit(context, app, "/2026-02-09");
-
-    await first.keyboard.type(", first");
-    await expect.poll(() => app.body("2026-02-09")).toBe("base, first");
-    await comeBack(second);
-    await expect.poll(() => text(second)).toBe("base, first");
-    await second.keyboard.press("ControlOrMeta+End");
-    await second.keyboard.type(", second");
-    await expect.poll(() => app.body("2026-02-09")).toBe("base, first, second");
-    await comeBack(first);
-    await expect.poll(() => text(first)).toBe("base, first, second");
-    expect(await first.getByRole("alert").count()).toBe(0);
-    expect(await second.getByRole("alert").count()).toBe(0);
+    await leaveDraft(context, "", "own");
+    await app.write("today", "other");
+    const page = await visit(context, "/2026-04-10");
+    await notice(page).getByRole("link").click();
+    await page.locator(".conflict-note").waitFor();
+    expect(new URL(page.url()).pathname).toBe("/");
   });
 });

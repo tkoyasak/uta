@@ -1,54 +1,32 @@
 import cloudflareLint from "@cloudflare/oxlint-config/vite-plus";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import solid from "@solidjs/vite-plugin";
+import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
+import solidLint from "eslint-plugin-solid/configs/v2";
 import { defineConfig, lazyPlugins } from "vite-plus";
-import type { OxlintOverride } from "vite-plus/lint";
+import { start } from "./start.config";
 
-const GENERATED = [".cloudflare/**"];
+const GENERATED = [".cloudflare/**", "src/routeTree.gen.ts"];
 
-function mayImport(files: Array<string>, ...outside: Array<string>): OxlintOverride {
-  return {
-    files,
-    rules: {
-      "typescript/no-restricted-imports": [
-        "error",
-        {
-          // Not a pattern: a place that the pattern below lets through is let through by all of them.
-          paths: [
-            {
-              name: "../../api/app",
-              allowTypeImports: true,
-              message: "Import only types from the Worker, or its code ends up in the page.",
-            },
-          ],
-          patterns: [
-            {
-              group: ["../**", ...outside.map((place) => `!${place}`)],
-              message:
-                "This folder may not import from there. Compose features in src/web/, and move what two places need to src/web/entries/ or src/lib/.",
-            },
-          ],
-        },
-      ],
-    },
-  };
-}
-
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: lazyPlugins(() => [
-    solid(),
-    // Not the local diary: the browser tests set their own folder. Not the inspector either: their
-    // servers start side by side, and would race for its port.
-    cloudflare(
-      process.env.DIARY_STATE
+    cloudflare({
+      viteEnvironment: { name: "ssr" },
+      // Not the local diary: the browser tests set their own folder. Not the inspector either: their
+      // servers start side by side, and would race for its port.
+      ...(process.env.DIARY_STATE
         ? { persistState: { path: process.env.DIARY_STATE }, inspectorPort: false }
-        : {},
-    ),
+        : null),
+    }),
+    tanstackStart(start),
+    solid({ ssr: true }),
   ]),
-  build: {
-    // WebKit keeps a preload that failed, also over a reload (its bug 270357). The part would then
-    // never load again.
-    modulePreload: false,
+  environments: {
+    ssr: {
+      // Not left to TanStack: it sets this for its own process, and the Worker that draws the shell
+      // does not see it. The shell would then hold the diary's entry of the day it was built.
+      define: command === "build" ? { "process.env.TSS_PRERENDERING": '"true"' } : {},
+    },
   },
   lint: {
     extends: [cloudflareLint],
@@ -56,25 +34,22 @@ export default defineConfig({
     ignorePatterns: [...cloudflareLint.ignorePatterns, ...GENERATED],
     jsPlugins: [
       { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-      { name: "uta", specifier: "./lint/uta.ts" },
+      { name: "solid", specifier: "eslint-plugin-solid" },
     ],
     rules: {
+      ...solidLint.rules,
       "vite-plus/prefer-vite-plus-imports": "error",
       "typescript/no-deprecated": "error",
-      // Not for Solid: it knows `className`, not `class`.
+      // Not for Solid: they know `className`, not `class`, and expect components that run again.
+      "react/immutability": "off",
       "react/no-unknown-property": "off",
-      // Valibot recommends `v`, fast-check has no default export, and cf/config takes the
-      // Worker's entry whole.
-      "import/no-namespace": ["error", { ignore: ["valibot", "fast-check", "./src/api/app"] }],
+      "react/refs": "off",
+      "react-hooks/rules-of-hooks": "off",
+      "import/no-namespace": ["error", { ignore: ["valibot", "fast-check", "./src/server"] }],
     },
     overrides: [
-      mayImport(["src/lib/**"]),
-      mayImport(["src/api/**"], "../lib/*"),
-      mayImport(["src/web/*"], "../lib/*"),
-      mayImport(["src/web/entries/**"], "../../lib/*", "../../api/app"),
-      mayImport(["src/web/session/**"], "../entries/*", "../../lib/*"),
-      mayImport(["src/web/features/**"], "../../entries/*", "../../../lib/*"),
-      { files: ["src/api/**"], rules: { "uta/status-in-response": "error" } },
+      // Not for the router: a loader throws a redirect to go elsewhere.
+      { files: ["src/routes/**"], rules: { "typescript/only-throw-error": "off" } },
     ],
     options: { typeAware: true, typeCheck: true },
   },
@@ -85,4 +60,4 @@ export default defineConfig({
       () => "betterleaks git --pre-commit --staged --redact --verbose --no-banner",
     ],
   },
-});
+}));
