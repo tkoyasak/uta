@@ -1,4 +1,4 @@
-export const NO_ANSWER = 10_000;
+export const ANSWER_TIMEOUT = 10_000;
 
 export const retryDelay = (failures: number) => Math.min(1000 * 2 ** (failures - 1), 8000);
 
@@ -26,7 +26,7 @@ export async function* asking<T>(
     let answer: T;
     try {
       // Not only until the request fails: a connection can die without closing.
-      answer = await ask(AbortSignal.any([signal, AbortSignal.timeout(NO_ANSWER)]));
+      answer = await ask(AbortSignal.any([signal, AbortSignal.timeout(ANSWER_TIMEOUT)]));
     } catch {
       signal.throwIfAborted();
       yield undefined;

@@ -1,4 +1,4 @@
-import { NO_ANSWER, retryDelay } from "../calls/ask";
+import { ANSWER_TIMEOUT, retryDelay } from "../calls/ask";
 import type { LoadedEntry } from "../diary/types";
 import { inTime } from "./device";
 import type { Device } from "./device";
@@ -136,7 +136,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       { body: next.text, replaces: next.replaces, sent: save.version },
       draftOf(state),
     );
-    wait(NO_ANSWER, () => void sendNow());
+    wait(ANSWER_TIMEOUT, () => void sendNow());
     become(next);
     cancelLate ??= device.later(LATE_AFTER, () => {
       late = true;
@@ -169,7 +169,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
     const from = state;
     const since = returns;
     const isOutdated = () => closed || state !== from || returns !== since;
-    wait(NO_ANSWER, ask);
+    wait(ANSWER_TIMEOUT, ask);
     device.load(date).then(
       function answered(loaded) {
         const next = refresh(state, loaded);
