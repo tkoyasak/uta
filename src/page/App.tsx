@@ -6,8 +6,6 @@ import { Header } from "./Header";
 import { createSession, SessionContext } from "./session";
 import "./app.css";
 
-const FORMAT_NOTICE = 6000;
-
 function keepFromSaveDialog(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "s") {
     event.preventDefault();
@@ -17,7 +15,6 @@ function keepFromSaveDialog(event: KeyboardEvent) {
 export function App() {
   const session = createSession();
   const [searching, setSearching] = createSignal(false);
-  const [formatFailed, setFormatFailed] = createSignal(false);
 
   function pick(target: string) {
     if (!session.go(target)) {
@@ -33,21 +30,6 @@ export function App() {
     }
   }
 
-  function format() {
-    session.editor.current?.format().then(
-      () => setFormatFailed(false),
-      () => setFormatFailed(true),
-    );
-  }
-
-  createEffect(formatFailed, (failed) => {
-    if (!failed) {
-      return undefined;
-    }
-    const timer = setTimeout(() => setFormatFailed(false), FORMAT_NOTICE);
-    return () => clearTimeout(timer);
-  });
-
   // Not left to the browser: the editor takes the focus with it when it goes, and WebKit then has
   // nowhere to Tab on from.
   createEffect(session.opened, (now, previous) => {
@@ -57,7 +39,7 @@ export function App() {
   });
 
   useShortcut("mod+k", openSearch);
-  useShortcut("mod+s", format);
+  useShortcut("mod+s", session.format);
   // Not left to `useShortcut`: it pauses under an open popup and runs once for a held key, and the
   // browser would then open its save dialog.
   onSettled(() => {
@@ -72,14 +54,14 @@ export function App() {
       shortcut: "mod+s",
       run() {
         session.editor.current?.focus();
-        format();
+        session.format();
       },
     },
   ];
 
   return (
     <SessionContext value={session}>
-      <Header onPick={pick} onSearch={openSearch} formatFailed={formatFailed()} />
+      <Header onPick={pick} onSearch={openSearch} />
       <main class="page">
         <Outlet />
       </main>

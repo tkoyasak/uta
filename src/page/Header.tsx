@@ -6,11 +6,7 @@ import { Notice } from "./Notice";
 import { SessionContext } from "./session";
 import "./header.css";
 
-export function Header(props: {
-  onPick: (target: string) => void;
-  onSearch: () => void;
-  formatFailed: boolean;
-}) {
+export function Header(props: { onPick: (target: string) => void; onSearch: () => void }) {
   const { date, today } = useContext(SessionContext);
   const keys = useShortcutHint("mod+k");
 
@@ -24,7 +20,7 @@ export function Header(props: {
           </Show>
         </ClientOnly>
       </div>
-      <Notice formatFailed={props.formatFailed} />
+      <Notice />
       <button
         type="button"
         class="bar-search"
