@@ -2,6 +2,7 @@ node_modules/
 dist/
 
 .cloudflare/
+.tanstack/
 .dev.vars
 .env*
 .playwright-mcp/
