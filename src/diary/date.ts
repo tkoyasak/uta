@@ -20,6 +20,7 @@ const longFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
 });
+const weekdayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short" });
 const shortFormat = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
   month: "short",
@@ -27,6 +28,8 @@ const shortFormat = new Intl.DateTimeFormat("en-US", {
 });
 
 export const formatDate = (date: string) => longFormat.format(midnight(date));
+
+export const formatIsoDate = (date: string) => `${date} ${weekdayFormat.format(midnight(date))}`;
 
 export function formatShortDate(date: string, today: string | undefined): string {
   const day = shortFormat.format(midnight(date));

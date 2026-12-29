@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
-import { dateInTokyo, formatDate, formatShortDate, isDate } from "../../src/diary/date";
+import {
+  dateInTokyo,
+  formatDate,
+  formatIsoDate,
+  formatShortDate,
+  isDate,
+} from "../../src/diary/date";
 
 describe("a date", () => {
   it("changes at midnight in Tokyo", () => {
@@ -15,6 +21,10 @@ describe("a date", () => {
     ["today", false],
   ])("%s is one: %s", (text, expected) => {
     expect(isDate(text)).toBe(expected);
+  });
+
+  it("is written in the ISO form with its weekday behind it", () => {
+    expect(formatIsoDate("2026-12-30")).toBe("2026-12-30 Wed");
   });
 
   it("is written with its weekday, and in short without the year if that is this one", () => {

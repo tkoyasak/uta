@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { dateInTokyo, formatDate } from "../../src/diary/date";
+import { dateInTokyo, formatIsoDate } from "../../src/diary/date";
 import {
   ALL,
   LOADS,
@@ -188,7 +188,7 @@ test.describe("the address", () => {
   test("names the date in the header before the server answers", async ({ page }) => {
     await page.route(LOADS, () => {});
     await page.goto("/2026-06-03");
-    await expect(dateButton(page)).toHaveText(formatDate("2026-06-03"));
+    await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-03"));
   });
 });
 
@@ -245,10 +245,10 @@ test.describe("a page that is left open over midnight", () => {
     await overMidnight(page, "2026-06-10", "2026-06-11");
     await page.keyboard.type("late");
     await expect.poll(() => app.body("2026-06-10")).toBe("late");
-    await expect(dateButton(page)).toHaveText(formatDate("2026-06-10"));
+    await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-10"));
     await dateButton(page).click();
     await page.getByRole("button", { name: "Today", exact: true }).click();
-    await expect(dateButton(page)).toHaveText(formatDate("2026-06-11"));
+    await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-11"));
     await expect.poll(() => text(page)).toBe("");
     await expect(page).toHaveURL("/");
   });
@@ -259,14 +259,14 @@ test.describe("a page that is left open over midnight", () => {
     await overMidnight(page, "2026-06-12", "2026-06-13", "/2026-06-01");
     await notice(page).getByRole("link").click();
     await expect(conflictNote(page)).toBeVisible();
-    await expect(dateButton(page)).toHaveText(formatDate("2026-06-12"));
+    await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-12"));
   });
 
   test("leads to the day before by the calendar", async ({ page }) => {
     await overMidnight(page, "2026-06-20", "2026-06-21");
     await dateButton(page).click();
     await day(page, "2026-06-19").click();
-    await expect(dateButton(page)).toHaveText(formatDate("2026-06-19"));
+    await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-19"));
     await expect(notice(page)).toBeEmpty();
   });
 });

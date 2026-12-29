@@ -14,7 +14,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { createDeferred, createSignal, flush, onCleanup } from "solid-js";
 import { asking } from "../calls/ask";
-import { formatDate } from "../diary/date";
+import { formatIsoDate } from "../diary/date";
 import { fetchDates } from "../diary/diary.functions";
 import "./calendar.css";
 
@@ -80,7 +80,7 @@ export function CalendarPopup(props: {
   return (
     <Popover open={isOpen()} onOpenChange={change}>
       <PopoverTrigger class="calendar-trigger" ref={trigger}>
-        {formatDate(props.date)}
+        {formatIsoDate(props.date)}
       </PopoverTrigger>
       <PopoverContent
         class="calendar"

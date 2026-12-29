@@ -72,7 +72,7 @@ export const editor = (page: Page) => page.getByRole("textbox", { name: "Entry" 
 export const notice = (page: Page) => page.getByRole("banner").getByRole("status");
 export const waiting = (page: Page) => page.getByRole("main").getByRole("status");
 export const dateButton = (page: Page) =>
-  page.getByRole("banner").getByRole("button", { name: /, \d{4}$/ });
+  page.getByRole("banner").getByRole("button", { name: /^\d{4}-\d{2}-\d{2} \w{3}$/ });
 export const searchButton = (page: Page) => page.getByRole("button", { name: "Search" });
 export const searchField = (page: Page) => page.getByRole("combobox", { name: /^Search entries/ });
 export const conflictNote = (page: Page) => page.getByRole("alert");
