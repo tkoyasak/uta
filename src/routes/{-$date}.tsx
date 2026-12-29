@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { formatDate, isDate } from "../diary/date";
+import { isDate } from "../diary/date";
 import { EntryPage } from "../page/EntryPage";
 import { redirectToToday } from "../page/redirect";
 
@@ -29,7 +29,7 @@ export const Route = createFileRoute("/{-$date}")({
   head({ params, loaderData }) {
     const date = loaderData?.date ?? params.date;
     return {
-      meta: [{ title: date !== undefined && isDate(date) ? `${formatDate(date)} · Uta` : "Uta" }],
+      meta: [{ title: date !== undefined && isDate(date) ? `${date} – Uta` : "Uta" }],
     };
   },
   gcTime: 0,

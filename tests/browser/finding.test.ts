@@ -47,7 +47,7 @@ test.describe("the calendar", () => {
     await expect(editor(page)).toBeFocused();
     await page.keyboard.type("found");
     await expect.poll(() => app.body("2026-05-02")).toBe("found");
-    await expect(page).toHaveTitle("Sat, May 2, 2026 · Uta");
+    await expect(page).toHaveTitle("2026-05-02 – Uta");
   });
 
   test("marks the days with an entry", async ({ app, page }) => {
