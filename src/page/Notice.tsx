@@ -10,7 +10,7 @@ export function Notice() {
 
   return (
     // Not drawn only with a message: screen readers hear what appears in an element that is there.
-    <div class="bar-notice" role="status">
+    <div class="header-notice" role="status">
       <Switch>
         <Match when={view()?.writing.kind === "conflict"}>
           <button type="button" onClick={showConflict}>
@@ -31,7 +31,7 @@ export function Notice() {
                 fallback={<span>{otherConflicts().length} conflicts</span>}
               >
                 <span>
-                  Conflict on <span class="bar-day">{formatShortDate(date(), today())}</span>
+                  Conflict on <span class="header-day">{formatShortDate(date(), today())}</span>
                 </span>
               </Show>
             </Link>
