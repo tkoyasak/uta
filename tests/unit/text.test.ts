@@ -47,14 +47,24 @@ describe("the server's text in the editor", () => {
     expect(view.cursor()).toBe("zeroth\nfirst\nsec".length);
   });
 
-  it("stays when the writer takes back what they typed", () => {
-    const view = editor("");
-    view.type(0, "mine");
-    view.showServer("mine\nfrom the Mac");
-    view.undo();
-    expect(view.text()).toBe("\nfrom the Mac");
-    view.redo();
-    expect(view.text()).toBe("mine\nfrom the Mac");
+  it("is out of reach of undo and redo, whatever was typed before", async () => {
+    await fc.assert(
+      fc.property(texts, texts, texts, (typed, undone, server) => {
+        const view = editor("");
+        view.type(0, typed);
+        view.type(0, undone);
+        view.undo();
+        view.showServer(server);
+        view.redo();
+        expect(view.text()).toBe(server);
+        view.undo();
+        view.undo();
+        expect(view.text()).toBe(server);
+        view.type(0, "!");
+        view.undo();
+        expect(view.text()).toBe(server);
+      }),
+    );
   });
 
   it("has the line breaks of the editor", () => {

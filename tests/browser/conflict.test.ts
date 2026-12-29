@@ -50,13 +50,16 @@ describe("a conflict", () => {
   });
 
   it("ends with the other text, which undo does not take away", async ({ expect }) => {
-    // Not a text that has a letter of "own": what the writer typed, undo may take away.
-    const page = await inConflict("2026-04-03", { own: "own", other: "他の本文" });
+    const other = "昨夜は雪が降っていた。傘は持っていた。";
+    const page = await inConflict("2026-04-03", { own: "今朝は雨が降った。傘を忘れた。", other });
     await page.getByRole("button", { name: "Use the other text" }).click();
-    await expect.poll(() => text(page)).toBe("他の本文");
+    await expect.poll(() => text(page)).toBe(other);
     expect(await focused(page)).toContain("cm-content");
-    await page.keyboard.press("ControlOrMeta+z");
-    expect(await text(page)).toBe("他の本文");
+    // More often than there is typing: how much one undo takes back depends on the speed.
+    for (let times = 0; times < 5; times++) {
+      await page.keyboard.press("ControlOrMeta+z");
+    }
+    expect(await text(page)).toBe(other);
     expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
   });
 
@@ -129,5 +132,15 @@ describe("a conflict", () => {
     await page.locator(".conflict-note").waitFor();
     expect(await text(page)).toBe("own");
     await editor(page).waitFor();
+  });
+
+  it("on today is reached at the address of today, not of its date", async ({ expect }) => {
+    const context = await app.device();
+    await leaveDraft(context, "", "own");
+    await app.write("today", "other");
+    const page = await visit(context, "/2026-04-10");
+    await notice(page).getByRole("link").click();
+    await page.locator(".conflict-note").waitFor();
+    expect(new URL(page.url()).pathname).toBe("/");
   });
 });

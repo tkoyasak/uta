@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 import { describe, it } from "vite-plus/test";
-import { formatDate } from "../../src/diary/date";
+import { dateInTokyo, formatDate } from "../../src/diary/date";
 import {
   ALL,
   LOADS,
@@ -177,6 +177,14 @@ describe("the address", () => {
       await expect.poll(() => page.url()).toBe(`${app.url}/`);
     },
   );
+
+  it("is that of today once the writer goes there, also from today's date", async ({ expect }) => {
+    const page = await visit(await app.device(), `/${dateInTokyo(new Date())}`);
+    await dateButton(page).click();
+    await page.getByRole("button", { name: "Today", exact: true }).click();
+    await expect.poll(() => page.url()).toBe(`${app.url}/`);
+    await editor(page).waitFor();
+  });
 
   it("names the date in the header before the server answers", async ({ expect }) => {
     const context = await app.device();

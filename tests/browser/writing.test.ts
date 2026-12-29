@@ -1,6 +1,7 @@
 import type { Page } from "playwright-core";
 import { describe, it } from "vite-plus/test";
 import {
+  LOADS,
   SAVES,
   comeBack,
   converter,
@@ -50,6 +51,36 @@ describe("typed text", () => {
     await expect.poll(() => app.body("2026-01-02")).toBe("last words");
   });
 
+  it.for(["Back", "the calendar"])(
+    "shows when %s leads to it again before the other date has loaded",
+    async (way, { expect }) => {
+      const date = way === "Back" ? "2026-01-20" : "2026-01-21";
+      const context = await app.device();
+      // The calendar leads to an address without the slash. The router then takes another way.
+      const page = await visit(context, way === "Back" ? `/${date}` : `/${date}/`);
+      await page.keyboard.type("typed");
+      await expect.poll(() => app.body(date)).toBe("typed");
+      await context.route(LOADS, (route) =>
+        route.request().url().includes("2026-01-10") ? undefined : route.continue(),
+      );
+      await dateButton(page).click();
+      await page.locator('.calendar-day:text-is("10")').click();
+      await page.waitForURL("**/2026-01-10");
+      await page.locator(".page-waiting").waitFor();
+      if (way === "Back") {
+        await page.goBack();
+      } else {
+        await dateButton(page).click();
+        await page.locator(`.calendar-day:text-is("${date.slice(-2)}")`).click();
+      }
+      await editor(page).waitFor();
+      expect(await text(page)).toBe("typed");
+      await page.keyboard.type(" on");
+      await expect.poll(() => app.body(date)).toBe("typed on");
+      expect(await notice(page).textContent()).toBe("");
+    },
+  );
+
   it("comes back from the device if its save never arrived", async ({ expect }) => {
     const context = await app.device();
     const page = await visit(context, "/2026-01-03");
@@ -70,6 +101,37 @@ describe("typed text", () => {
     await page.keyboard.type(" two");
     await expect.poll(() => app.body("2026-01-04")).toBe("one two");
     expect(await notice(page).textContent()).toBe("");
+  });
+
+  it("of a long entry is saved although an earlier save never got an answer", async ({
+    expect,
+  }) => {
+    const long = "あ".repeat(12_000);
+    await app.write("2026-01-11", long);
+    const context = await app.device();
+    await context.clock.install();
+    const page = await visit(context, "/2026-01-11");
+    await context.route(SAVES, () => {}, { times: 1 });
+    await page.keyboard.type("!");
+    await page.clock.runFor(1000);
+    await page.clock.runFor(11_000);
+    await expect.poll(() => app.body("2026-01-11")).toBe(`${long}!`);
+  });
+
+  it("of a long entry is saved when the tab closes while an earlier save is on its way", async ({
+    expect,
+  }) => {
+    const long = "あ".repeat(12_000);
+    await app.write("2026-01-12", long);
+    const context = await app.device();
+    const page = await visit(context, "/2026-01-12");
+    await context.route(SAVES, () => {}, { times: 1 });
+    const isSaving = page.waitForRequest(SAVES);
+    await page.keyboard.type("!");
+    await isSaving;
+    await page.keyboard.type("!");
+    await page.close({ runBeforeUnload: true });
+    await expect.poll(() => app.body("2026-01-12")).toBe(`${long}!!`);
   });
 
   it("goes from one tab to the other without a question", async ({ expect }) => {
@@ -140,14 +202,19 @@ describe("a text of the server", () => {
     const page = await visit(await app.device(), "/2026-02-01");
     await page.keyboard.type("two");
     await expect.poll(() => app.body("2026-02-01")).toBe("one\ntwo");
-    await app.write("2026-02-01", "zero\none\ntwo");
+    const other = "a tower, one more, and two words";
+    await app.write("2026-02-01", other);
     await comeBack(page);
-    await expect.poll(() => text(page)).toBe("zero\none\ntwo");
+    await expect.poll(() => text(page)).toBe(other);
     // More often than there is typing: how much one undo takes back depends on the speed.
     for (let times = 0; times < 5; times++) {
       await page.keyboard.press("ControlOrMeta+z");
     }
-    await expect.poll(() => app.body("2026-02-01")).toBe("zero\none\n");
+    expect(await text(page)).toBe(other);
+    await page.keyboard.type("!");
+    await expect.poll(() => app.body("2026-02-01")).toContain("!");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(() => app.body("2026-02-01")).toBe(other);
   });
 
   it("waits for the end of a conversion", async ({ expect }) => {
