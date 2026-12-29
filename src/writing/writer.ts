@@ -242,7 +242,13 @@ export function createWriter(entry: LoadedEntry, device: Device) {
     },
     keepOwn() {
       if (!closed && state.kind === "conflict") {
-        settle(keepOwn(state));
+        const next = keepOwn(state);
+        const draft = draftOf(next);
+        // Not left to `settle`: that spares what another tab has typed since, and the choice is newer.
+        if (draft !== undefined && !drafts.outlives(date, draft.body)) {
+          drafts.write(date, draft, draftOf(state));
+        }
+        settle(next);
         if (isUnsaved()) {
           void sendNow();
         }

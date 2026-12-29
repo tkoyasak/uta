@@ -25,6 +25,7 @@ years of entries, about 11,000. A search finds any text, even a single Japanese 
 - The server keeps no earlier text. The only way back is to restore the whole database.
 - The app needs a connection to open, but not to go on typing.
 - If two tabs hold unsaved text for one date and both close, only the text typed last is sure to survive.
+  Choosing a text in a conflict counts as typing it.
 - If the device's storage fails, text that was not saved goes with the page.
 - Safari may delete a draft after about a week without a visit.
 - A body over 1,000,000 bytes is never saved, and the app does not say why.

@@ -459,6 +459,39 @@ describe("of two tabs with the same date", () => {
     writer.type("");
     expect(machine.drafts.read(TODAY)?.body).toBe("last");
   });
+
+  it("the draft is the text chosen in a conflict, if the other was typed before that", async () => {
+    const { writer, machine } = await openWriter(world);
+    const other = await openWriter(world, { machine });
+    writer.type("a");
+    await pause();
+    other.writer.type("own");
+    await pause();
+    writer.type("ab");
+    writer.leave();
+    other.writer.keepOwn();
+    other.tab.close();
+    await world.settle();
+    expect(await bodyOf()).toBe("ab");
+    expect(machine.drafts.read(TODAY)?.body).toBe("own");
+  });
+
+  it("a choice does not ask again about what the other took back to the same text", async () => {
+    const { writer, tab, machine } = await inConflict();
+    const other = await openWriter(world, { machine });
+    other.writer.keepOwn();
+    await world.settle();
+    other.writer.type("own b");
+    other.writer.leave();
+    await world.deliver();
+    other.writer.type("own");
+    other.tab.kill();
+    writer.keepOwn();
+    tab.kill();
+    const next = await openWriter(world, { machine });
+    expect(next.writer.view().writing).toMatchObject({ kind: "saved", text: "own" });
+    expect(await bodyOf()).toBe("own");
+  });
 });
 
 describe("a storage that refuses", () => {
