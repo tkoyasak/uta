@@ -8,7 +8,10 @@ import type { Name } from "../support/calls";
 
 const TODAY = "2026-12-27";
 
-beforeEach(() => void vi.setSystemTime("2026-12-27T03:00:00Z"));
+beforeEach(async () => {
+  vi.setSystemTime("2026-12-27T03:00:00Z");
+  await env.DB.prepare("DELETE FROM entries").run();
+});
 
 const functions = { fetchEntry, saveEntry, fetchDates, findEntries };
 
@@ -20,6 +23,13 @@ function send(name: Name, data: object, headers?: Record<string, string>) {
   // Not the address of a build: TanStack makes another one under test.
   const at = functions[name].url.replace("/_serverFn/", "/_serverFn/data/");
   return fetchFrom(...request(name, data, { at, ...(headers && { headers }) }));
+}
+
+// Not without the body: Cloudflare asks to read each one, to keep the storage of test files apart.
+async function statusOf(answer: Promise<Response>) {
+  const response = await answer;
+  await response.text();
+  return response.status;
 }
 
 const version = () => crypto.randomUUID();
@@ -104,13 +114,13 @@ describe("a save", () => {
   it("may be for today in Tokyo, but not for tomorrow", async () => {
     vi.setSystemTime("2026-12-27T15:30:00Z");
     const input = { body: "one", version: version(), replaces: [] };
-    expect((await send("saveEntry", { ...input, date: "2026-12-28" })).status).toBe(200);
-    expect((await send("saveEntry", { ...input, date: "2026-12-29" })).status).toBe(422);
+    expect(await statusOf(send("saveEntry", { ...input, date: "2026-12-28" }))).toBe(200);
+    expect(await statusOf(send("saveEntry", { ...input, date: "2026-12-29" }))).toBe(422);
   });
 
   it("may have a body up to the limit, also one that is all line breaks", async () => {
     const input = { date: "2026-01-09", version: version(), replaces: [] };
-    const statusFor = async (body: string) => (await send("saveEntry", { ...input, body })).status;
+    const statusFor = (body: string) => statusOf(send("saveEntry", { ...input, body }));
     const lines = `${"\n".repeat(MAX_BODY_BYTES - 1)}.`;
     expect(await statusFor(lines)).toBe(200);
     expect(await statusFor(`${lines}.`)).toBe(413);
@@ -157,6 +167,15 @@ describe("a search", () => {
     expect(matches[1]?.snippet.length).toBeLessThanOrEqual(80);
   });
 
+  it("finds a single Japanese character", async () => {
+    await save("2024-03-01", "今日は雨だった", version());
+    await save("2024-03-02", "今日は晴れた", version());
+    expect(await find("雨")).toEqual({
+      matches: [{ date: "2024-03-01", snippet: "今日は雨だった" }],
+      more: false,
+    });
+  });
+
   it("takes signs that mean something in SQL as they are", async () => {
     await save("2024-02-01", "100% of it_all", version());
     await save("2024-02-02", "100 of it all", version());
@@ -197,18 +216,18 @@ describe("the server", () => {
     ["a search over 200 characters", "findEntries", { text: "a".repeat(201) }],
     ["a range without an end", "fetchDates", { from: "2026-03-01" }],
   ])("answers 400 to %s", async (_, name, data) => {
-    expect((await send(name, data)).status).toBe(400);
+    expect(await statusOf(send(name, data))).toBe(400);
   });
 
   // The status that tells a page from before a deploy to load itself again.
   it("answers 404 to a call of a function that is gone", async () => {
-    expect((await fetchFrom("/_serverFn/data/gone")).status).toBe(404);
+    expect(await statusOf(fetchFrom("/_serverFn/data/gone"))).toBe(404);
   });
 
   it("refuses calls from another website", async () => {
     const foreign = { "sec-fetch-site": "cross-site", origin: "https://other.test" };
-    expect((await send("saveEntry", input, foreign)).status).toBe(403);
-    expect((await send("fetchEntry", { date: "2026-03-01" }, foreign)).status).toBe(403);
+    expect(await statusOf(send("saveEntry", input, foreign))).toBe(403);
+    expect(await statusOf(send("fetchEntry", { date: "2026-03-01" }, foreign))).toBe(403);
   });
 
   it("lets nothing be stored in a cache", async () => {
@@ -217,8 +236,9 @@ describe("the server", () => {
       await send("fetchEntry", { date: "never" }),
       await fetchFrom("/_serverFn/data/gone"),
     ];
-    for (const { headers } of answers) {
-      expect(headers.get("cache-control")).toBe("no-store");
+    for (const answer of answers) {
+      await answer.text();
+      expect(answer.headers.get("cache-control")).toBe("no-store");
     }
   });
 });
