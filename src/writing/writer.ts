@@ -204,7 +204,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       return () => void listeners.delete(listener);
     },
     // Whether the text would survive the page.
-    isKept: () => state.kind === "saved" || drafts.outlives(date, state.text),
+    isKept: () => state.kind === "saved" || drafts.isStored(date, state.text),
     type(text: string) {
       if (closed || text === state.text) {
         return;
@@ -255,7 +255,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
         const next = keepOwn(state);
         const draft = draftOf(next);
         // Not left to `settle`: that spares what another tab has typed since, and the choice is newer.
-        if (draft !== undefined && !drafts.outlives(date, draft.body)) {
+        if (draft !== undefined && !drafts.isStored(date, draft.body)) {
           drafts.write(date, draft, draftOf(state));
         }
         settle(next);

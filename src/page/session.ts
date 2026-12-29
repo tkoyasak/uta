@@ -68,7 +68,7 @@ export function createSession() {
   });
   onSettled(() => {
     const stopReloading = reloadWhenOutdated(
-      () => device.drafts.outlive() && (opened()?.writer.isKept() ?? true),
+      () => device.drafts.areAllStored() && (opened()?.writer.isKept() ?? true),
     );
     const stopWatching = watchPresence({
       left: () => opened()?.writer.leave(),

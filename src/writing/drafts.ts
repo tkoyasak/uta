@@ -17,15 +17,15 @@ export interface Drafts {
   // tab can have gone back to this text after it sent a newer one.
   forget(date: string, body: string, lastVersion?: string | null): void;
   // Whether the text would survive the page.
-  outlives(date: string, body: string): boolean;
+  isStored(date: string, body: string): boolean;
   // Whether all of them would.
-  outlive(): boolean;
+  areAllStored(): boolean;
 }
 
 const PREFIX = "uta:draft:";
 
 // Drafts outlive a deploy: for another shape, add a format and go on reading this one.
-const Stored = v.object({
+const StoredDraftSchema = v.object({
   format: v.literal(1),
   body: v.string(),
   replaces: v.array(v.string()),
@@ -34,7 +34,7 @@ const Stored = v.object({
 
 function parse(value: string): Draft | undefined {
   try {
-    const { body, replaces, sent } = v.parse(Stored, JSON.parse(value));
+    const { body, replaces, sent } = v.parse(StoredDraftSchema, JSON.parse(value));
     return { body, replaces, sent };
   } catch {
     return undefined;
@@ -121,8 +121,8 @@ export function draftsIn(storage: () => DraftStorage): Drafts {
         attempt((store) => store.removeItem(PREFIX + date));
       }
     },
-    outlives: (date, body) => !memory.has(date) && stored(date)?.body === body,
-    outlive: () => memory.size === 0,
+    isStored: (date, body) => !memory.has(date) && stored(date)?.body === body,
+    areAllStored: () => memory.size === 0,
   };
   return drafts;
 }
