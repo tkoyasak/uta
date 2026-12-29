@@ -15,7 +15,7 @@ function keepFromSaveDialog(event: KeyboardEvent) {
 
 export function App() {
   const session = createSession();
-  const [searching, setSearching] = createSignal(false);
+  const [searchOpen, setSearchOpen] = createSignal(false);
 
   function pick(target: string) {
     if (!session.go(target)) {
@@ -25,7 +25,7 @@ export function App() {
 
   function openSearch() {
     if (session.today() !== undefined) {
-      setSearching(true);
+      setSearchOpen(true);
       // Not left to the next update: outside of the tap, iOS opens the dialog without a keyboard.
       flush();
     }
@@ -70,8 +70,8 @@ export function App() {
         <Show when={session.today()}>
           {(today) => (
             <SearchDialog
-              open={searching()}
-              onOpenChange={(open) => setSearching(open)}
+              open={searchOpen()}
+              onOpenChange={(open) => setSearchOpen(open)}
               today={today()}
               commands={commands}
               onPick={pick}

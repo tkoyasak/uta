@@ -5,7 +5,7 @@ import { formatShortDate } from "../diary/date";
 import { SessionContext } from "./session";
 
 export function Notice() {
-  const { opened, today, conflicts, formatFailed } = useContext(SessionContext);
+  const { opened, today, otherConflicts, formatFailed } = useContext(SessionContext);
   const view = () => opened()?.view();
 
   return (
@@ -23,12 +23,12 @@ export function Notice() {
         <Match when={formatFailed()}>
           <span>Couldn’t format.</span>
         </Match>
-        <Match when={conflicts().at(-1)}>
+        <Match when={otherConflicts().at(-1)}>
           {(date) => (
             <Link to="/{-$date}" params={{ date: date() }}>
               <Show
-                when={conflicts().length === 1}
-                fallback={<span>{conflicts().length} conflicts</span>}
+                when={otherConflicts().length === 1}
+                fallback={<span>{otherConflicts().length} conflicts</span>}
               >
                 <span>
                   Conflict on <span class="bar-day">{formatShortDate(date(), today())}</span>

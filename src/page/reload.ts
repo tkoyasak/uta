@@ -3,11 +3,11 @@ import { onOutdated } from "../calls/transport";
 const MARKER = "uta:reloaded";
 const QUIET = 2000;
 // Not each time: if a reload did not help, the next one would not either.
-const APART = 10 * 60_000;
+const RELOAD_COOLDOWN = 10 * 60_000;
 
 function reloadedLately() {
   try {
-    return Date.now() - Number(sessionStorage.getItem(MARKER)) < APART;
+    return Date.now() - Number(sessionStorage.getItem(MARKER)) < RELOAD_COOLDOWN;
   } catch {
     // Not `false`: without a place to remember, the page could reload again and again.
     return true;
@@ -31,7 +31,7 @@ async function isOutdated(): Promise<boolean | undefined> {
 export function reloadWhenOutdated(isKept: () => boolean): () => void {
   const watching = new AbortController();
   const { signal } = watching;
-  let checking: ReturnType<typeof setTimeout> | undefined;
+  let checkTimer: ReturnType<typeof setTimeout> | undefined;
   let typedAt = 0;
   let composing = false;
 
@@ -40,22 +40,22 @@ export function reloadWhenOutdated(isKept: () => boolean): () => void {
   async function check() {
     const outdated = isQuiet() ? await isOutdated() : undefined;
     if (signal.aborted || outdated === false) {
-      checking = undefined;
+      checkTimer = undefined;
     } else if (outdated === true && isQuiet()) {
       sessionStorage.setItem(MARKER, `${Date.now()}`);
       location.reload();
     } else {
-      checking = setTimeout(() => void check(), QUIET);
+      checkTimer = setTimeout(() => void check(), QUIET);
     }
   }
 
   onOutdated(() => {
-    if (checking === undefined && !reloadedLately()) {
-      checking = setTimeout(() => void check(), QUIET);
+    if (checkTimer === undefined && !reloadedLately()) {
+      checkTimer = setTimeout(() => void check(), QUIET);
     }
   }, signal);
 
-  const typed = (event: Event) => {
+  const noteTyping = (event: Event) => {
     typedAt = Date.now();
     if (event.type === "input") {
       // Not only `compositionend`: Safari can leave it out.
@@ -71,10 +71,10 @@ export function reloadWhenOutdated(isKept: () => boolean): () => void {
     "compositionupdate",
     "compositionend",
   ]) {
-    addEventListener(type, typed, { capture: true, signal });
+    addEventListener(type, noteTyping, { capture: true, signal });
   }
   return () => {
-    clearTimeout(checking);
+    clearTimeout(checkTimer);
     watching.abort();
   };
 }

@@ -1,4 +1,3 @@
-import { redirect } from "@tanstack/solid-router";
 import { createSignal } from "solid-js";
 import { asking } from "../calls/ask";
 import type { LoadedEntry } from "../diary/types";
@@ -26,6 +25,3 @@ export function createLoading(device: Device) {
 
   return { failing, load };
 }
-
-export const toToday = () =>
-  redirect({ to: "/{-$date}", params: { date: undefined }, replace: true });
