@@ -7,7 +7,7 @@ import { isSameBody } from "./state";
 type Outcome = "saved" | "conflict" | "later";
 
 // Sends the drafts of the dates that no page has open, until all are saved or in a conflict.
-export function createLeftovers(
+export function createLeftoverSender(
   device: Omit<Device, "load">,
   report: (conflicts: Array<string>) => void,
 ): () => void {
@@ -25,7 +25,7 @@ export function createLeftovers(
     const { body } = draft;
     const version = draft.sent ?? device.newVersion();
     const replaces = [...new Set([...draft.replaces, version])];
-    drafts.write(date, { body, replaces, sent: version });
+    drafts.overwrite(date, { body, replaces, sent: version });
     let refusal: Refusal | undefined;
     try {
       refusal = await inTime(

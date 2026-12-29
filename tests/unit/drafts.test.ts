@@ -6,7 +6,7 @@ const KEY = "uta:draft:2026-01-01";
 describe("a draft", () => {
   it("is stored under its date, in the format that earlier versions of the app wrote", () => {
     const { items, drafts } = createWorld().machine();
-    drafts.write("2026-01-01", { body: "a", replaces: ["v1"], sent: "v2" });
+    drafts.overwrite("2026-01-01", { body: "a", replaces: ["v1"], sent: "v2" });
     expect(JSON.parse(items.get(KEY) ?? "")).toEqual({
       format: 1,
       body: "a",
@@ -21,7 +21,7 @@ describe("a draft", () => {
     const { items, drafts } = createWorld().machine();
     const later = JSON.stringify({ format: 2, text: "a" });
     items.set(KEY, later);
-    drafts.write("2026-01-01", { body: "b", replaces: [] });
+    drafts.overwrite("2026-01-01", { body: "b", replaces: [] });
     expect(items.get(KEY)).toBe(later);
     expect(drafts.read("2026-01-01")?.body).toBe("b");
     expect(drafts.isStored("2026-01-01", "b")).toBe(false);
