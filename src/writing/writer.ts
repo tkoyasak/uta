@@ -41,7 +41,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
   // Set when the page comes back, until the server's text has been looked at again.
   let behind = false;
   let returns = 0;
-  let composing = false;
+  let converting = false;
   // An answer that would change the text under a conversion.
   let held: (() => void) | undefined;
   let cancelTimer: (() => void) | undefined;
@@ -64,7 +64,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
     stopTimer();
     cancelTimer = device.later(ms, () => {
       cancelTimer = undefined;
-      if (!composing) {
+      if (!converting) {
         run();
       }
     });
@@ -119,7 +119,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
   // Not under a conversion: the text must not change there. The answer is looked at again when the
   // conversion ends.
   function holdBack(next: Writing, again: () => void): boolean {
-    if (!composing || (next.text === state.text && next.kind !== "conflict")) {
+    if (!converting || (next.text === state.text && next.kind !== "conflict")) {
       return false;
     }
     stopTimer();
@@ -217,8 +217,8 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       }
       become(next);
     },
-    compose(active: boolean) {
-      composing = active;
+    setConverting(active: boolean) {
+      converting = active;
       if (active || closed) {
         return;
       }
@@ -245,7 +245,7 @@ export function createWriter(entry: LoadedEntry, device: Device) {
       behind = true;
       if (state.kind === "saved") {
         ask();
-      } else if (isUnsaved() && !composing) {
+      } else if (isUnsaved() && !converting) {
         void sendNow();
       }
     },
