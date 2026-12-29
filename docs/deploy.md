@@ -1,7 +1,6 @@
 # Deploy
 
-There is no CI. The owner takes or approves every step that writes to the Cloudflare account. The commands to
-roll back, copy and restore have never been run on it.
+There is no CI, so each step is run by hand. The commands to roll back, copy and restore have never been run.
 
 `<id>` is the id of the D1 database, as in `cloudflare.config.ts`.
 
