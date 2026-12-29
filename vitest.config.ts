@@ -30,7 +30,7 @@ export default defineConfig({
           include: ["tests/worker/**/*.test.ts"],
           setupFiles: ["tests/worker/migrate.ts"],
           // As a build sets it: the plugin's own way does not reach a Worker under test.
-          env: { TSS_SERVER_FN_BASE: "/api/" },
+          env: { TSS_SERVER_FN_BASE: "/_serverFn/" },
           // Not kept between runs: TanStack only knows the functions that it has compiled in this one,
           // and would refuse every call.
           fsModuleCache: false,

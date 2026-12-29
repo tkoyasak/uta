@@ -13,7 +13,7 @@ configureServerFunctionsServer({ bodySizeLimit: Infinity });
 const functions = new Set(
   // Not `url` as it is: that is the address for a form, and the page calls the one under `/data/`.
   [fetchEntry, saveEntry, fetchDates, findEntries].map(({ url }) =>
-    url.replace("/api/", "/api/data/"),
+    url.replace("/_serverFn/", "/_serverFn/data/"),
   ),
 );
 
@@ -22,7 +22,7 @@ export default createServerEntry({
     const { pathname } = new URL(request.url);
     // Not left to TanStack: it answers 500 for a function that is gone, as if the database had
     // failed, and a page from before a deploy would ask for it forever.
-    return pathname.startsWith("/api/") && !functions.has(pathname)
+    return pathname.startsWith("/_serverFn/") && !functions.has(pathname)
       ? new Response(null, { status: 404, headers: { "cache-control": "no-store" } })
       : handler.fetch(request);
   },

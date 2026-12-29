@@ -115,9 +115,9 @@ export function useApp() {
 
 export type App = ReturnType<typeof useApp>;
 
-export const LOADS = "**/api/data/fetchEntry*";
-export const SAVES = "**/api/data/saveEntry";
-export const ALL = "**/api/data/*";
+export const LOADS = "**/_serverFn/data/fetchEntry*";
+export const SAVES = "**/_serverFn/data/saveEntry";
+export const ALL = "**/_serverFn/data/*";
 
 export const editor = (page: Page) => page.locator(".cm-content");
 export const notice = (page: Page) => page.locator(".bar-notice");

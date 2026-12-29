@@ -9,7 +9,7 @@ export default defineConfig({
     // For `node:stream`, which TanStack Start imports.
     compatibilityFlags: ["nodejs_compat"],
     entrypoint,
-    assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/api/*"] },
+    assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/_serverFn/*"] },
     domains: ["uta.tkoyasak.dev"],
     workersDev: false,
     previewUrls: false,

@@ -68,7 +68,7 @@ describe("the calendar", () => {
     const context = await app.device();
     const page = await visit(context, "/2025-03-10");
     let isDown = true;
-    await context.route("**/api/data/fetchDates*", (route) =>
+    await context.route("**/_serverFn/data/fetchDates*", (route) =>
       isDown ? route.abort() : route.continue(),
     );
     await dateButton(page).click();
@@ -137,7 +137,7 @@ describe("the search", () => {
     const context = await app.device();
     const page = await visit(context, "/2026-05-25");
     let isDown = true;
-    await context.route("**/api/data/findEntries", (route) =>
+    await context.route("**/_serverFn/data/findEntries", (route) =>
       isDown ? route.abort() : route.continue(),
     );
     await search(page, "nothing like this");

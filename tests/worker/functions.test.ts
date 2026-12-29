@@ -18,7 +18,7 @@ const fetchFrom = (path: string, init?: RequestInit) =>
 // Not by calling the functions: only a request passes the checks in front of them, and gets a status.
 function send(name: Name, data: object, headers?: Record<string, string>) {
   // Not the address of a build: TanStack makes another one under test.
-  const at = functions[name].url.replace("/api/", "/api/data/");
+  const at = functions[name].url.replace("/_serverFn/", "/_serverFn/data/");
   return fetchFrom(...request(name, data, { at, ...(headers && { headers }) }));
 }
 
@@ -200,13 +200,10 @@ describe("the server", () => {
     expect((await send(name, data)).status).toBe(400);
   });
 
-  // The statuses that tell a page from before a deploy to load itself again.
-  it.each(["/api/entries/today", "/api/gone", "/api/data/gone"])(
-    "answers 404 to %s, which is gone",
-    async (path) => {
-      expect((await fetchFrom(path)).status).toBe(404);
-    },
-  );
+  // The status that tells a page from before a deploy to load itself again.
+  it("answers 404 to a call of a function that is gone", async () => {
+    expect((await fetchFrom("/_serverFn/data/gone")).status).toBe(404);
+  });
 
   it("refuses calls from another website", async () => {
     const foreign = { "sec-fetch-site": "cross-site", origin: "https://other.test" };
@@ -218,7 +215,7 @@ describe("the server", () => {
     const answers = [
       await send("fetchEntry", { date: "2026-03-01" }),
       await send("fetchEntry", { date: "never" }),
-      await fetchFrom("/api/gone"),
+      await fetchFrom("/_serverFn/data/gone"),
     ];
     for (const { headers } of answers) {
       expect(headers.get("cache-control")).toBe("no-store");

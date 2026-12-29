@@ -20,7 +20,7 @@ export type Answer<N extends Name> = Awaited<ReturnType<Calls[N]>>;
 
 const OWN_PAGE = { "sec-fetch-site": "same-origin" };
 
-export const addressOf = (name: Name) => `/api/data/${name}`;
+export const addressOf = (name: Name) => `/_serverFn/data/${name}`;
 
 export function request<N extends Name>(
   name: N,
