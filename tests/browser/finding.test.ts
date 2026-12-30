@@ -60,6 +60,13 @@ test.describe("the calendar", () => {
     await expect(daysWithEntry(page)).toHaveCount(0);
   });
 
+  test("marks today and no other day", async ({ page }) => {
+    await visit(page);
+    await dateButton(page).click();
+    await expect(day(page, todayInTokyo())).toHaveAttribute("aria-current", "date");
+    await expect(calendar(page).locator('[aria-current="date"]')).toHaveCount(1);
+  });
+
   test("goes back to the editor when the open day is picked", async ({ page }) => {
     await visit(page, "/2026-05-11");
     await dateButton(page).click();
