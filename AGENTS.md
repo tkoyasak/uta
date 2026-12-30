@@ -23,7 +23,7 @@ The code, the tests and the issues use each of these words for one thing only. D
 Run the checks yourself. There is no CI, and the hook before a push runs `vp check` and a scan for secrets, but no tests. `jj git push` runs that hook only through [juke](https://github.com/tkoyasak/juke). Without it, jj skips the hook without a word. In a new checkout or worktree, run `mise install` and `vp install` first.
 
 - After every change, run `vpr check`. Unless you changed only docs, run `vpr test` too.
-- After a change that reaches the page or a server function, run `vpr test:browser`. It needs Google Chrome.
+- After a change that reaches the page or the Worker, run `vpr test:browser`. It needs Google Chrome.
 - After a change in `src/saving/`, `src/shared/text.ts` or `src/server/entries.ts`, run the property test for longer, which takes over a minute: `UTA_RUNS=2000 vp test run --project unit saving.property`. Keep its whole output. The steps are random, and only the printed seed brings a failure back.
 - After a change to the editor or the header, ask the owner to go through the [list for Safari](docs/deploy.md#on-the-devices). The layout is made for Safari, and no test runs there.
 
@@ -36,5 +36,4 @@ Run the checks yourself. There is no CI, and the hook before a push runs `vp che
 
 ## Libraries
 
-- Before you use an API of Solid, TanStack or ui-sdk, read the skill of its package in `.claude/skills`. `vp install` links them there. Most examples elsewhere are written for other versions.
-- TanStack Start is a release candidate. After you upgrade it, take out each workaround and run the tests to see whether it is still needed. The reasons are in comments in `*.config.ts`, `src/calls/transport.ts` and the files that import from `@tanstack`.
+- Before you use an API of Solid or ui-sdk, read the skill of its package in `.claude/skills`. `vp install` links them there. Most examples elsewhere are written for other versions.

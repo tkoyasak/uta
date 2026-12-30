@@ -34,7 +34,7 @@ Then:
 vpr deploy
 ```
 
-Without a login, `/`, a file under `/assets/` and `/_serverFn/data/loadText` must all redirect to the login.
+Without a login, `/`, a file under `/assets/` and `/api/loadText` must all redirect to the login.
 
 ## On the devices
 
@@ -44,6 +44,7 @@ In Safari on the iPhone and on the Mac:
 - Japanese stays as converted while you type for a minute with pauses in a conversion, and after a reload.
 - The date and the search stay in sight above the iPhone's keyboard.
 - The search opens with the keyboard and finds one Japanese character. The calendar marks today.
+- Back and Forward lead through the dates that were open, also with a swipe on the iPhone.
 - "Format entry" on the iPhone and Cmd-S on the Mac format the text, and undo takes it back.
 - After 30 seconds in airplane mode, a message says that the text is not saved. It goes away with the connection
   back.
@@ -64,7 +65,8 @@ This [changes neither the database nor the devices](https://developers.cloudflar
 
 A version from before `0002_texts.sql` goes on with the table `entries` and with drafts in another shape. It shows
 nothing of what was saved or typed since. What it saves stays in `entries`: after the next deploy, copy it into
-`texts` by hand. A page that is open does not notice such a rollback, so load it again by hand.
+`texts` by hand. A page that is open does not notice a rollback to a version with TanStack Start, so load it again
+by hand.
 
 ## Copy the diary
 
