@@ -148,6 +148,12 @@ test("the page can call no other server", async ({ page }) => {
   expect(called).toEqual([]);
 });
 
+test("a script that is written into the page does not run", async ({ page }) => {
+  await visit(page);
+  await expect(page.addScriptTag({ content: "document.title = 'It ran'" })).rejects.toThrow();
+  await expect(page).not.toHaveTitle("It ran");
+});
+
 function visitsOf(page: Page) {
   const visits: Array<string> = [];
   // Not `framenavigated`: it also comes when the page intercepts a reload, and then stays as it is.
