@@ -13,6 +13,8 @@ const MAY_IMPORT = {
   // Not left out: a new folder could import from anywhere until it is listed.
   "*": [],
   shared: [],
+  saving: ["shared", "calls"],
+  server: ["shared"],
   diary: ["shared"],
   calls: [],
   writing: ["shared", "diary", "calls"],
