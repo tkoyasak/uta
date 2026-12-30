@@ -186,7 +186,7 @@ describe("a search", () => {
 
   it("gives 50 at a time, and says whether there are more", async () => {
     const days = Array.from({ length: 51 }, (_, day) =>
-      new Date(Date.UTC(2023, 0, day + 1)).toISOString().slice(0, 10),
+      Temporal.PlainDate.from("2023-01-01").add({ days: day }).toString(),
     );
     await env.DB.batch(
       days.map((date) =>

@@ -1,16 +1,22 @@
-import { describe, expect, it } from "vite-plus/test";
-import { dateInTokyo, formatIsoDate, formatShortDate, isDate } from "../../src/diary/date";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { formatIsoDate, formatShortDate, isDate, todayInTokyo } from "../../src/diary/date";
 
 describe("a date", () => {
+  afterEach(() => void vi.useRealTimers());
+
   it("changes at midnight in Tokyo", () => {
-    expect(dateInTokyo(new Date("2026-01-01T14:59:59Z"))).toBe("2026-01-01");
-    expect(dateInTokyo(new Date("2026-01-01T15:00:00Z"))).toBe("2026-01-02");
+    vi.useFakeTimers({ now: Temporal.Instant.from("2026-01-01T14:59:59Z") });
+    expect(todayInTokyo()).toBe("2026-01-01");
+    vi.advanceTimersByTime(1000);
+    expect(todayInTokyo()).toBe("2026-01-02");
   });
 
   it.each([
     ["2024-02-29", true],
     ["2026-02-29", false],
     ["2026-1-1", false],
+    ["20260101", false],
+    ["2026-01-01[u-ca=japanese]", false],
     ["2026-01-01T00:00:00Z", false],
     ["today", false],
   ])("%s is one: %s", (text, expected) => {

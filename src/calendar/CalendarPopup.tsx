@@ -1,4 +1,3 @@
-import { endOfMonth } from "@ui-sdk/core/date";
 import {
   Calendar,
   CalendarDay,
@@ -29,8 +28,8 @@ interface Marks {
 const NO_MARKS: Marks = { dates: new Set(), failed: false };
 
 async function* loadMarks(month: string, signal: AbortSignal): AsyncGenerator<Marks, void> {
-  const from = `${month}-01`;
-  const data = { from, to: endOfMonth(from) };
+  const { daysInMonth } = Temporal.PlainYearMonth.from(month);
+  const data = { from: `${month}-01`, to: `${month}-${daysInMonth}` };
   for await (const dates of asking((attempt) => fetchDates({ data, signal: attempt }), signal)) {
     yield { dates: new Set(dates), failed: dates === undefined };
   }

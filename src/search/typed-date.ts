@@ -1,4 +1,3 @@
-import { addDays } from "@ui-sdk/core/date";
 import { isDate } from "../diary/date";
 
 // Not 4: the last 29th of February can be eight years back, as in 2104.
@@ -12,7 +11,7 @@ export function typedDate(text: string, today: string): string | undefined {
     return today;
   }
   if (typed === "yesterday") {
-    return addDays(today, -1);
+    return Temporal.PlainDate.from(today).subtract({ days: 1 }).toString();
   }
   const { year, month, day } =
     /^(?:(?<year>\d{4})[-/])?(?<month>\d{1,2})[-/](?<day>\d{1,2})$/.exec(typed)?.groups ?? {};

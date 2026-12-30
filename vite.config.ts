@@ -46,6 +46,8 @@ export default defineConfig(({ command }) => ({
     tanstackStart(start),
     solid({ ssr: true }),
   ]),
+  // Not the default, which is older: nothing replaces `Temporal` in a browser without it.
+  build: { target: ["chrome144", "edge144", "firefox139", "safari27.3", "ios27.3"] },
   environments: {
     ssr: {
       // Not left to TanStack: it sets this for its own process, and the Worker that draws the shell

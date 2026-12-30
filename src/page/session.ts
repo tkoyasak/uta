@@ -8,7 +8,7 @@ import {
   onSettled,
 } from "solid-js";
 import type { Accessor } from "solid-js";
-import { dateInTokyo, isDate } from "../diary/date";
+import { isDate, todayInTokyo } from "../diary/date";
 import type { EditorHandle } from "../editor/Editor";
 import { createLeftoverSender } from "../writing/leftovers";
 import { createWriter } from "../writing/writer";
@@ -23,7 +23,7 @@ interface Opened {
 }
 
 // The device's clock can end a day, but not name the next one: only the server does.
-const isStillToday = (today: string | undefined) => today === dateInTokyo(new Date());
+const isStillToday = (today: string | undefined) => today === todayInTokyo();
 
 export function createSession() {
   const router = useRouter();

@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { dateInTokyo, formatIsoDate } from "../../src/diary/date";
+import { formatIsoDate, todayInTokyo } from "../../src/diary/date";
 import {
   ALL,
   LOADS,
@@ -125,7 +125,7 @@ test.describe("the search", () => {
 
   test("goes on with older matches at the end of the list", async ({ app, page }) => {
     const dates = Array.from({ length: 55 }, (_, index) =>
-      new Date(Date.UTC(2024, 0, index + 1)).toISOString().slice(0, 10),
+      Temporal.PlainDate.from("2024-01-01").add({ days: index }).toString(),
     );
     await Promise.all(dates.map((date) => app.write(date, "かもめ")));
     await visit(page, "/2026-05-24");
@@ -173,7 +173,7 @@ test.describe("the address", () => {
   });
 
   for (const [what, at] of [
-    ["today's date", `/${dateInTokyo(new Date())}`],
+    ["today's date", `/${todayInTokyo()}`],
     ["a later date", "/2999-01-01"],
     ["a date that is none", "/2026-02-30"],
     ["a word", "/nonsense"],

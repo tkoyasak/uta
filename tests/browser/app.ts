@@ -77,10 +77,10 @@ export const searchButton = (page: Page) => page.getByRole("button", { name: "Se
 export const searchField = (page: Page) => page.getByRole("combobox", { name: /^Search entries/ });
 export const conflictNote = (page: Page) => page.getByRole("alert");
 
-const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "full", timeZone: "UTC" });
+const longDate = new Intl.DateTimeFormat("en-US", { dateStyle: "full" });
 
 export const day = (page: Page, date: string) =>
-  page.getByRole("gridcell", { name: longDate.format(new Date(date)) });
+  page.getByRole("gridcell", { name: longDate.format(Temporal.PlainDate.from(date)) });
 export const daysWithEntry = (page: Page) =>
   page.getByRole("gridcell", { description: "Has an entry" });
 

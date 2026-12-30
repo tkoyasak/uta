@@ -2,13 +2,11 @@ import { createServerFn } from "@tanstack/solid-start";
 import { setResponseStatus } from "@tanstack/solid-start/server";
 import { env } from "cloudflare:workers";
 import * as v from "valibot";
-import { dateInTokyo, isDate } from "./date";
+import { isDate, todayInTokyo } from "./date";
 import { datesWithText, isTooLong, readEntry, searchEntries, writeEntry } from "./diary.server";
 
 const DateSchema = v.pipe(v.string(), v.check(isDate, "Not a date"));
 const VersionSchema = v.pipe(v.string(), v.uuid());
-
-const todayInTokyo = () => dateInTokyo(new Date());
 
 function failWith(status: number, reason: string): never {
   setResponseStatus(status);
