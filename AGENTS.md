@@ -1,6 +1,6 @@
 # Uta
 
-A diary web app for one user, its owner: TanStack Start for Solid 2 in SPA mode, CodeMirror, and a Cloudflare Worker with one D1 table.
+A diary web app for one user, its owner.
 
 - Before you change what the app does, or give up one quality for another, read the [requirements](docs/requirements.md). The first one wins over all others: text the user typed is not lost.
 - Before you deploy, or touch Cloudflare Access or the database, read [deploy](docs/deploy.md).
@@ -18,7 +18,7 @@ A diary web app for one user, its owner: TanStack Start for Solid 2 in SPA mode,
 ## Checks
 
 - After a change, run `vpr check`, and `vpr test` too unless only docs changed.
-- If the change reaches the page or a server function, also run `vpr test:browser`, which builds first and drives an installed Google Chrome.
+- If the change reaches the page or a server function, also run `vpr test:browser`. It needs Google Chrome installed.
 - After changing `src/writing/` or `src/diary/diary.server.ts`, run the property test for longer, about 80 seconds: `UTA_RUNS=2000 vp test run --project unit saving.property`. Keep its whole output: the steps are random, and only the printed seed brings a failure back.
 - No test runs in Safari, which the layout is made for. After a change to the editor or the header, ask the owner to go through the list in [deploy](docs/deploy.md#on-the-devices).
 
