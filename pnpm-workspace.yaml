@@ -78,7 +78,3 @@ savePrefix: ""
 registries:
   https://npm.flatt.tech/:
     scopes: ["@"]
-
-runtimeOnFail: warn
-
-pmOnFail: warn

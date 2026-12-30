@@ -45,15 +45,5 @@
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
-  },
-  "devEngines": {
-    "packageManager": {
-      "name": "pnpm",
-      "version": "12"
-    },
-    "runtime": {
-      "name": "node",
-      "version": "26"
-    }
   }
 }
