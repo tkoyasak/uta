@@ -1,16 +1,9 @@
-import type {
-  fetchDates,
-  fetchEntry,
-  findEntries,
-  saveEntry,
-} from "../../src/diary/diary.functions";
+import type { findDates, findEntries, loadText, saveText } from "../../src/calls/functions";
 
-// What a page of this version sends. Written out, not left to TanStack: a tab from before a deploy
-// goes on sending it.
 interface Calls {
-  fetchEntry: typeof fetchEntry;
-  saveEntry: typeof saveEntry;
-  fetchDates: typeof fetchDates;
+  loadText: typeof loadText;
+  saveText: typeof saveText;
+  findDates: typeof findDates;
   findEntries: typeof findEntries;
 }
 
@@ -30,7 +23,7 @@ export function request<N extends Name>(
     headers = OWN_PAGE,
   }: { at?: string; headers?: Record<string, string> } = {},
 ): [string, RequestInit] {
-  if (name === "fetchEntry" || name === "fetchDates") {
+  if (name === "loadText" || name === "findDates") {
     const args = encodeURIComponent(JSON.stringify([{ method: "GET", data }]));
     return [`${at}?args=${args}`, { headers }];
   }

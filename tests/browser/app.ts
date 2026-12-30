@@ -2,16 +2,19 @@ import { createTestServer } from "@cloudflare/test-server";
 import type { TestServer } from "@cloudflare/test-server";
 import { test as base } from "@playwright/test";
 import type { BrowserContext, Page, Route } from "@playwright/test";
+import { todayInTokyo } from "../../src/shared/date";
 import { answerOf, request } from "../support/calls";
 import type { Name } from "../support/calls";
 
 export { expect } from "@playwright/test";
 
 interface App {
-  body(date: string): Promise<string>;
+  body(on: string): Promise<string>;
   // As another device does.
-  write(date: string, body: string): Promise<void>;
+  write(on: string, body: string): Promise<void>;
 }
+
+const dateOf = (on: string) => (on === "today" ? todayInTokyo() : on);
 
 export const test = base.extend<{ app: App }, { server: TestServer }>({
   // The build behind a server of its own.
@@ -35,7 +38,7 @@ export const test = base.extend<{ app: App }, { server: TestServer }>({
     async ({ server }, use, testInfo) => {
       // Not `server.reset()`: it takes a second, and there is no other state than this table.
       const { DB } = await server.getWorker().getEnv<{ DB: D1Database }>();
-      await DB.prepare("DELETE FROM entries").run();
+      await DB.prepare("DELETE FROM texts").run();
 
       const { url } = await server.listen();
       async function call<N extends Name>(name: N, data: object) {
@@ -44,13 +47,14 @@ export const test = base.extend<{ app: App }, { server: TestServer }>({
       }
 
       await use({
-        body: async (date) => (await call("fetchEntry", { date })).body,
-        async write(date, body) {
-          const { date: day, version } = await call("fetchEntry", { date });
-          const replaces = version === null ? [] : [version];
-          const save = { date: day, body, version: crypto.randomUUID(), replaces };
-          const { saved } = await call("saveEntry", save);
-          if (!saved) {
+        body: async (on) => (await call("loadText", { date: dateOf(on) })).body,
+        async write(on, body) {
+          const date = dateOf(on);
+          const { version } = await call("loadText", { date });
+          const writer = crypto.randomUUID();
+          const text = { body, version: { ...version, [writer]: 1 } };
+          const now = await call("saveText", { date, text });
+          if (now.version[writer] !== 1) {
             throw new Error("The page was faster");
           }
         },
@@ -64,8 +68,10 @@ export const test = base.extend<{ app: App }, { server: TestServer }>({
   ],
 });
 
-export const LOADS = "**/_serverFn/data/fetchEntry*";
-export const SAVES = "**/_serverFn/data/saveEntry";
+export const LOADS = "**/_serverFn/data/loadText*";
+export const SAVES = "**/_serverFn/data/saveText";
+export const DATES = "**/_serverFn/data/findDates*";
+export const SEARCHES = "**/_serverFn/data/findEntries";
 export const ALL = "**/_serverFn/data/*";
 
 export const editor = (page: Page) => page.getByRole("textbox", { name: "Entry" });

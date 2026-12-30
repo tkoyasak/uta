@@ -1,37 +1,35 @@
 import { Link } from "@tanstack/solid-router";
-import { Match, Show, Switch, useContext } from "solid-js";
+import { Match, Show, Switch } from "solid-js";
 import { showConflict } from "../conflict/Conflict";
-import { formatShortDate } from "../shared/date";
-import { SessionContext } from "./session";
+import type { View } from "../saving/desk";
+import { formatShortDate, todayInTokyo } from "../shared/date";
 
-export function Notice() {
-  const { opened, today, otherConflicts, formatFailed } = useContext(SessionContext);
-  const view = () => opened()?.view();
-
+export function Notice(props: { view: View; formatFailed: boolean }) {
   return (
     // Not drawn only with a message: screen readers hear what appears in an element that is there.
     <div class="header-notice" role="status">
       <Switch>
-        <Match when={view()?.writing.kind === "conflict"}>
+        <Match when={props.view.state === "conflict"}>
           <button type="button" onClick={showConflict}>
             <span>Not saved: conflict</span>
           </button>
         </Match>
-        <Match when={view()?.late}>
+        <Match when={props.view.isLate}>
           <span>Not saved. Retrying…</span>
         </Match>
-        <Match when={formatFailed()}>
+        <Match when={props.formatFailed}>
           <span>Couldn’t format.</span>
         </Match>
-        <Match when={otherConflicts().at(-1)}>
+        <Match when={props.view.conflicts.at(-1)}>
           {(date) => (
             <Link to="/{-$date}" params={{ date: date() }}>
               <Show
-                when={otherConflicts().length === 1}
-                fallback={<span>{otherConflicts().length} conflicts</span>}
+                when={props.view.conflicts.length === 1}
+                fallback={<span>{props.view.conflicts.length} conflicts</span>}
               >
                 <span>
-                  Conflict on <span class="header-day">{formatShortDate(date(), today())}</span>
+                  Conflict on{" "}
+                  <span class="header-day">{formatShortDate(date(), todayInTokyo())}</span>
                 </span>
               </Show>
             </Link>

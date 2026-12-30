@@ -1,9 +1,11 @@
 import type { Page } from "@playwright/test";
 import {
+  ALL,
   LOADS,
   SAVES,
   comeBack,
   converter,
+  cutOff,
   dateButton,
   day,
   editor,
@@ -52,6 +54,18 @@ test.describe("typed text", () => {
     await page.keyboard.type("last words");
     await become(page, "hidden");
     await expect.poll(() => app.body("2026-01-14")).toBe("last words");
+  });
+
+  test("of a very long entry is saved at once too", async ({ app, page }) => {
+    // Not shorter: up to 64 KiB, a request may outlive its page, and takes another way.
+    const long = "あ".repeat(30_000);
+    await app.write("2026-01-19", long);
+    await page.clock.install();
+    await visit(page, "/2026-01-19");
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await page.keyboard.type("!");
+    await become(page, "hidden");
+    await expect.poll(() => app.body("2026-01-19")).toBe(`${long}!`);
   });
 
   test("is saved when the tab closes right after it", async ({ app, page }) => {
@@ -207,6 +221,33 @@ test.describe("typed text", () => {
     await expect(notice(other)).toBeEmpty();
   });
 
+  test("in another tab shows as soon as the user comes back, before the server answers", async ({
+    app,
+    context,
+    page,
+  }) => {
+    await visit(page, "/2026-01-15");
+    const other = await context.newPage();
+    await visit(other, "/2026-01-15");
+    await cutOff(other);
+    await other.keyboard.type("one ");
+    let answer!: () => void;
+    const isAnswered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await page.route(ALL, async (route) => {
+      await isAnswered;
+      await route.continue();
+    });
+    await comeBack(page);
+    await expect.poll(() => text(page)).toBe("one ");
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.type("two");
+    answer();
+    await expect.poll(() => app.body("2026-01-15")).toBe("one two");
+    await expect(notice(page)).toBeEmpty();
+  });
+
   test("stays through a lost connection, which the page tells after 30 seconds", async ({
     app,
     page,
@@ -228,6 +269,28 @@ test.describe("typed text", () => {
       .poll(async () => {
         await page.clock.runFor(5000);
         return app.body("2026-01-06");
+      })
+      .toBe("without a connection");
+    await expect(notice(page)).toBeEmpty();
+  });
+
+  test("is told as not saved also if its date is closed again", async ({ app, page }) => {
+    await page.clock.install();
+    await visit(page, "/2026-01-16");
+    let isDown = true;
+    await page.route(SAVES, (route) => (isDown ? route.abort() : route.continue()));
+    await page.keyboard.type("without a connection");
+    await dateButton(page).click();
+    await day(page, "2026-01-17").click();
+    await expect(dateButton(page)).toHaveText(/^2026-01-17/);
+    await expect(notice(page)).toBeEmpty();
+    await page.clock.runFor(35_000);
+    await expect(notice(page)).toHaveText("Not saved. Retrying…");
+    isDown = false;
+    await expect
+      .poll(async () => {
+        await page.clock.runFor(5000);
+        return app.body("2026-01-16");
       })
       .toBe("without a connection");
     await expect(notice(page)).toBeEmpty();
@@ -278,7 +341,7 @@ test.describe("a text of the server", () => {
   test("waits for the end of a conversion", async ({ app, page }) => {
     await page.clock.install();
     await visit(page, "/2026-02-02");
-    const saves = requestsTo(page, "saveEntry");
+    const saves = requestsTo(page, "saveText");
     const convert = await converter(page);
     await convert.show("か");
     await app.write("2026-02-02", "from the Mac");
@@ -287,7 +350,8 @@ test.describe("a text of the server", () => {
     expect(await text(page)).toBe("か");
     await convert.show("");
     await expect.poll(() => text(page)).toBe("from the Mac");
-    expect(saves).toEqual([]);
+    expect(await app.body("2026-02-02")).toBe("from the Mac");
+    expect(saves.join()).not.toContain("か");
   });
 });
 
@@ -295,7 +359,7 @@ test.describe("a conversion", () => {
   test("is saved only once it has ended", async ({ app, page }) => {
     await page.clock.install();
     await visit(page, "/2026-02-03");
-    const saves = requestsTo(page, "saveEntry");
+    const saves = requestsTo(page, "saveText");
     const convert = await converter(page);
     await convert.show("にほん");
     await page.clock.runFor(60_000);

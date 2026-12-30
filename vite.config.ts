@@ -9,21 +9,24 @@ import { start } from "./start.config";
 
 const GENERATED = [".cloudflare/**", "src/routeTree.gen.ts"];
 
+// Not a new one each time: this file is read more than once for one build.
+const buildId = (process.env["UTA_BUILD_ID"] ??= crypto.randomUUID());
+
 const MAY_IMPORT = {
   // Not left out: a new folder could import from anywhere until it is listed.
   "*": [],
   shared: [],
-  saving: ["shared", "calls"],
   server: ["shared"],
+  calls: ["server"],
+  saving: ["shared", "calls"],
   diary: ["shared"],
-  calls: [],
   writing: ["shared", "diary", "calls"],
-  calendar: ["shared", "diary", "calls"],
+  calendar: ["shared", "calls"],
   conflict: ["calls"],
-  search: ["shared", "diary", "calls"],
-  editor: ["calls", "writing"],
-  page: ["shared", "diary", "calls", "writing", "calendar", "conflict", "search", "editor"],
-  routes: ["shared", "diary", "writing", "page"],
+  search: ["shared", "calls"],
+  editor: [],
+  page: ["shared", "calls", "saving", "calendar", "conflict", "search", "editor"],
+  routes: ["shared", "page"],
 };
 
 const folderRules = Object.entries(MAY_IMPORT).map(([folder, others]): OxlintOverride => ({
@@ -49,6 +52,7 @@ export default defineConfig(({ command }) => ({
     tanstackStart(start),
     solid({ ssr: true }),
   ]),
+  define: { BUILD_ID: JSON.stringify(buildId) },
   // Not the default, which is older: nothing replaces `Temporal` in a browser without it.
   build: { target: ["chrome144", "edge144", "firefox139", "safari27.3", "ios27.3"] },
   environments: {

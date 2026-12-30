@@ -1,9 +1,7 @@
 // Not each event: a tab that is shown fires several.
 const SAME_RETURN = 1000;
 
-export function watchPresence(page: { left(): void; returned(): void }): () => void {
-  const watching = new AbortController();
-  const { signal } = watching;
+export function watchPresence(page: { left(): void; returned(): void }, signal: AbortSignal) {
   let returnedAt = Date.now();
 
   const away = () => {
@@ -31,5 +29,4 @@ export function watchPresence(page: { left(): void; returned(): void }): () => v
     () => (document.visibilityState === "visible" ? comeBack() : leave()),
     { signal },
   );
-  return () => watching.abort();
 }

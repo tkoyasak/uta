@@ -1,8 +1,9 @@
 import type { Page } from "@playwright/test";
 import { formatIsoDate, todayInTokyo } from "../../src/shared/date";
 import {
-  ALL,
+  DATES,
   LOADS,
+  SEARCHES,
   conflictNote,
   converter,
   dateButton,
@@ -84,9 +85,7 @@ test.describe("the calendar", () => {
     await app.write("2025-03-03", "text");
     await visit(page, "/2025-03-10");
     let isDown = true;
-    await page.route("**/_serverFn/data/fetchDates*", (route) =>
-      isDown ? route.abort() : route.continue(),
-    );
+    await page.route(DATES, (route) => (isDown ? route.abort() : route.continue()));
     await dateButton(page).click();
     const status = calendar(page).getByRole("status");
     await expect(status).toContainText("Trying again");
@@ -145,9 +144,7 @@ test.describe("the search", () => {
   test("says that it found nothing, or failed, and tries again", async ({ page }) => {
     await visit(page, "/2026-05-25");
     let isDown = true;
-    await page.route("**/_serverFn/data/findEntries", (route) =>
-      isDown ? route.abort() : route.continue(),
-    );
+    await page.route(SEARCHES, (route) => (isDown ? route.abort() : route.continue()));
     await search(page, "nothing like this");
     const status = searchDialog(page).getByRole("status");
     await expect(status).toHaveText("Search failed. Trying again…");
@@ -196,6 +193,8 @@ test.describe("the address", () => {
     await page.route(LOADS, () => {});
     await page.goto("/2026-06-03");
     await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-03"));
+    await expect(waiting(page)).toBeVisible();
+    await expect(dateButton(page)).not.toBeFocused();
   });
 });
 
@@ -222,34 +221,15 @@ test.describe("while another date loads slowly", () => {
   });
 });
 
-async function overMidnight(page: Page, today: string, tomorrow: string, at?: string) {
-  let isTomorrow = false;
+async function overMidnight(page: Page, today: string, at?: string) {
   await page.clock.setFixedTime(new Date(`${today}T14:59:00Z`));
-  await page.route(ALL, async (route) => {
-    const url = new URL(route.request().url());
-    const args = url.searchParams.get("args");
-    const now = isTomorrow ? tomorrow : today;
-    if (args !== null) {
-      url.searchParams.set("args", args.replace('"today"', `"${now}"`));
-    }
-    const response = await route.fetch({
-      url: url.href,
-      headers: { ...route.request().headers(), "sec-fetch-site": "same-origin" },
-    });
-    const body = (await response.text()).replaceAll(/"today":"[^"]+"/g, `"today":"${now}"`);
-    await route.fulfill({ response, body });
-  });
   await visit(page, at);
-  isTomorrow = true;
   await page.clock.setFixedTime(new Date(`${today}T15:01:00Z`));
 }
 
 test.describe("a page that is left open over midnight", () => {
-  // Otherwise an answer that is still being changed when a test ends fails the run.
-  test.afterEach(({ page }) => page.unrouteAll({ behavior: "ignoreErrors" }));
-
   test("stays on its day until the user goes to today", async ({ app, page }) => {
-    await overMidnight(page, "2026-06-10", "2026-06-11");
+    await overMidnight(page, "2026-06-10");
     await page.keyboard.type("late");
     await expect.poll(() => app.body("2026-06-10")).toBe("late");
     await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-10"));
@@ -258,19 +238,20 @@ test.describe("a page that is left open over midnight", () => {
     await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-11"));
     await expect.poll(() => text(page)).toBe("");
     await expect(page).toHaveURL("/");
+    await expect(page).toHaveTitle("2026-06-11 – Uta");
   });
 
   test("leads to a conflict on the day that has ended", async ({ app, context, page }) => {
     await leaveDraft(context, "2026-06-12", "own");
     await app.write("2026-06-12", "other");
-    await overMidnight(page, "2026-06-12", "2026-06-13", "/2026-06-01");
+    await overMidnight(page, "2026-06-12", "/2026-06-01");
     await notice(page).getByRole("link").click();
     await expect(conflictNote(page)).toBeVisible();
     await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-12"));
   });
 
   test("leads to the day before by the calendar", async ({ page }) => {
-    await overMidnight(page, "2026-06-20", "2026-06-21");
+    await overMidnight(page, "2026-06-20");
     await dateButton(page).click();
     await day(page, "2026-06-19").click();
     await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-19"));

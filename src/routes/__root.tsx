@@ -1,14 +1,8 @@
 import { HydrationScript, useHead } from "@solidjs/web";
-import { createRootRouteWithContext, Scripts, useTags } from "@tanstack/solid-router";
+import { createRootRoute, Scripts, useTags } from "@tanstack/solid-router";
 import type { Element } from "solid-js";
-import { App } from "../page/App";
-import type { createLoading } from "../page/loading";
-import type { Device } from "../writing/device";
 
-export const Route = createRootRouteWithContext<{
-  device: Device;
-  loading: ReturnType<typeof createLoading>;
-}>()({
+export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charset: "utf8" },
@@ -24,7 +18,6 @@ export const Route = createRootRouteWithContext<{
     ],
   }),
   shellComponent: RootDocument,
-  component: App,
 });
 
 // Not `HeadContent`: it preloads the scripts. WebKit keeps a preload that failed, also over a reload
