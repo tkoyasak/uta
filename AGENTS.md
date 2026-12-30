@@ -1,31 +1,41 @@
 # Uta
 
-A diary web app for one user, its owner.
+Uta is a diary web app for one user, its owner. Text that the user typed must not be lost. That comes before every other quality.
 
-- Before you change what the app does, or give up one quality for another, read the [requirements](docs/requirements.md). The first one wins over all others: text the user typed is not lost.
-- Before you deploy, or touch Cloudflare Access or the database, read [deploy](docs/deploy.md).
+The [requirements](docs/requirements.md) rank the other qualities and list what the owner accepts. Read them before you change what the app does, or give up one quality for another.
 
-## How text is saved
+## What several files rely on
 
-`src/writing/state.ts` is the model, and `src/diary/diary.server.ts` decides on the server. The code and the issues use these words:
+- **Saving.** Every change goes into `localStorage` first, and to the server once the typing pauses. The server refuses a save that would replace a text it does not build on. Before you change any of this, read `src/writing/state.ts` and `writeEntry` in `src/diary/diary.server.ts`.
+- **Deploys.** Open tabs and stored drafts outlive a deploy. An old tab goes on calling the server, and does not notice an answer in a new shape. If you change what a server function answers, give the function a new name. If you change the shape of a draft, go on reading the old one.
+- **Conversion.** Japanese typed with an input method is in conversion until the user confirms it. Until then, nothing else may change the text in the editor, and the page must not reload itself. Safari can end a conversion without `compositionend`.
 
-- **Draft**: text that the server has not confirmed, in `localStorage`. There is one for each date, not one for each tab. Every change is written there first, and sent once the typing pauses.
-- **Version**: the id of one save, made by the device. A save also names every version its text builds on, in `replaces`. The server stores it if the date was never saved, or if the version it holds is one of them or the save's own, so a save without an answer is sent again under the same version.
-- **Refusal**: the server's answer to a save that it does not store, with the text it holds. It is a **conflict**, and the user chooses, if that text is news to the device. The exception is a text that builds on this save when nothing was typed since: the device takes it over without asking.
-- **Leftover**: a draft of a date that no tab has open. It is sent in the background.
-- **Conversion**: Japanese typed with an input method and not yet confirmed. Until it ends, nothing else may change the text in the editor.
+The code, the tests and the issues use each of these words for one thing only. Do the same, and add no synonyms.
+
+- **Draft**: text of one date that the server has not confirmed, in `localStorage`. All tabs share it.
+- **Leftover**: a draft of a date that no tab has open.
+- **Version**: the id of one save.
+- **Refusal**: the server's answer to a save that it does not store.
+- **Conflict**: a refusal after which the user has to choose between two texts.
+- **Outdated**: said of a page that has to be loaded again, after a deploy or the end of a login.
 
 ## Checks
 
-- After a change, run `vpr check`, and `vpr test` too unless only docs changed.
-- If the change reaches the page or a server function, also run `vpr test:browser`. It needs Google Chrome installed.
-- After changing `src/writing/` or `src/diary/diary.server.ts`, run the property test for longer, about 80 seconds: `UTA_RUNS=2000 vp test run --project unit saving.property`. Keep its whole output: the steps are random, and only the printed seed brings a failure back.
-- No test runs in Safari, which the layout is made for. After a change to the editor or the header, ask the owner to go through the list in [deploy](docs/deploy.md#on-the-devices).
+Nothing runs the checks for you. There is no CI, and a new checkout has no commit hook. In a new checkout or worktree, run `vp install` first.
 
-## Rules
+- After every change, run `vpr check`. Unless you changed only docs, run `vpr test` too.
+- After a change that reaches the page or a server function, run `vpr test:browser`. It needs Google Chrome.
+- After a change in `src/writing/` or `src/diary/diary.server.ts`, run the property test for longer, which takes over a minute: `UTA_RUNS=2000 vp test run --project unit saving.property`. Keep its whole output. The steps are random, and only the printed seed brings a failure back.
+- After a change to the editor or the header, ask the owner to go through the [list for Safari](docs/deploy.md#on-the-devices). The layout is made for Safari, and no test runs there.
 
-- The repository is public. Never commit a copy of the diary. `.cloudflare/state/` in the owner's checkout can hold one, so leave it in place.
-- Deploying and any `cf` command that writes to the Cloudflare account need the owner's approval.
-- `cloudflare.config.ts` is the only Cloudflare config, and `cf` is the CLI for it. Don't add a Wrangler config.
-- Before you use an API of Solid, TanStack or ui-sdk, read the skill of its package. `vp install` links the skills to `.claude/skills`. These versions differ from the ones most examples are written for.
-- TanStack Start is a release candidate. After an upgrade, check whether each workaround is still needed: take it out and run the tests. Each has its reason in a comment. Most name TanStack or the release candidate, but not all: look also in `src/routes/`, `src/diary/diary.functions.ts` and `vitest.config.ts`.
+## Diary and Cloudflare
+
+- The repository, its issues and its pull requests are public. Keep the text of the diary out of them.
+- Leave `.cloudflare/state/` in place. In the owner's checkout it can hold a copy of the diary.
+- Ask the owner before you deploy or run a `cf` command that writes to the Cloudflare account. Read [deploy](docs/deploy.md) before that, and before you touch Cloudflare Access or the database.
+- Configure Cloudflare in `cloudflare.config.ts` and use `cf`, the CLI for it. Don't add a Wrangler config.
+
+## Libraries
+
+- Before you use an API of Solid, TanStack or ui-sdk, read the skill of its package in `.claude/skills`. `vp install` links them there. Most examples elsewhere are written for other versions.
+- TanStack Start is a release candidate. After you upgrade it, take out each workaround and run the tests to see whether it is still needed. The reasons are in comments in `*.config.ts`, `src/calls/transport.ts` and the files that import from `@tanstack`.
