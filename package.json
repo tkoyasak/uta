@@ -47,10 +47,13 @@
     "vitest": "catalog:"
   },
   "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12"
+    },
     "runtime": {
       "name": "node",
-      "version": "26.15.1"
+      "version": "26"
     }
-  },
-  "packageManager": "pnpm@12.30.1"
+  }
 }
