@@ -10,8 +10,7 @@ There is no CI, so each step is run by hand. The commands to roll back, copy and
   [covers every domain of it](https://developers.cloudflare.com/workers/configuration/cloudflare-access/). Its
   policy lets in the members of the account, for 1 week. It goes away with the Worker: a new Worker needs Access
   before it holds a diary.
-- **Rocket Loader is off** for `tkoyasak.dev`. It rewrites script tags, and the page compares its own to
-  notice a new version.
+- **Rocket Loader is off** for `tkoyasak.dev`. It rewrites script tags, and no test runs with that.
 - **The database runs in Osaka.** To create one again, leave out `--primary-location-hint`: with `apac` it ran
   in Singapore.
 
@@ -25,13 +24,17 @@ vpx cf d1 migrations list <id>
 vpx cf d1 migrations apply <id>
 ```
 
+`0002_texts.sql` is the exception: apply it right after the deploy. The version before it saves into `entries`,
+and what it saves after the migration would not be copied. Until the migration is through, the app says that it
+couldn't load, and then it opens by itself.
+
 Then:
 
 ```sh
 vpr deploy
 ```
 
-Without a login, `/`, a file under `/assets/` and `/_serverFn/data/fetchEntry` must all redirect to the login.
+Without a login, `/`, a file under `/assets/` and `/_serverFn/data/loadText` must all redirect to the login.
 
 ## On the devices
 
@@ -44,7 +47,8 @@ In Safari on the iPhone and on the Mac:
 - "Format entry" on the iPhone and Cmd-S on the Mac format the text, and undo takes it back.
 - After 30 seconds in airplane mode, a message says that the text is not saved. It goes away with the connection
   back.
-- Text typed just before switching to another app on the iPhone shows on the Mac.
+- Text typed just before switching to another app on the iPhone shows on the Mac. Text typed just before closing
+  the tab on the Mac shows on the iPhone.
 - Type into one date on the iPhone in airplane mode and on the Mac. With the connection back, the iPhone asks which
   text to keep.
 
@@ -58,12 +62,16 @@ vpx cf workers deployments create --worker uta --strategy percentage \
 
 This [changes neither the database nor the devices](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/).
 
+A version from before `0002_texts.sql` goes on with the table `entries` and with drafts in another shape. It shows
+nothing of what was saved or typed since. What it saves stays in `entries`: after the next deploy, copy it into
+`texts` by hand. A page that is open does not notice such a rollback, so load it again by hand.
+
 ## Copy the diary
 
 Keep the file outside the repository, which is public.
 
 ```sh
-vpx cf d1 query <id> --sql "SELECT date, body FROM entries WHERE body <> '' ORDER BY date" > ~/uta.json
+vpx cf d1 query <id> --sql "SELECT date, body FROM texts WHERE body <> '' ORDER BY date" > ~/uta.json
 ```
 
 One answer holds at most [50 MB](https://developers.cloudflare.com/d1/platform/limits/). For more, ask for a few
