@@ -9,7 +9,6 @@
 
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "noEmit": true,
 

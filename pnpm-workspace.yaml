@@ -42,8 +42,6 @@ ignoreScripts: false
 
 allowBuilds:
   esbuild: true
-  lightningcss: true
-  sharp: true
   workerd: true
 
 permissions:
