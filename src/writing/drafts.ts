@@ -1,5 +1,5 @@
 import * as v from "valibot";
-import { isDate } from "../diary/date";
+import { isDate } from "../shared/date";
 import { lastVersionOf } from "./state";
 import type { Draft } from "./state";
 

@@ -13,7 +13,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { createDeferred, createSignal, flush, onCleanup } from "solid-js";
 import { asking } from "../calls/ask";
-import { formatIsoDate } from "../diary/date";
+import { formatIsoDate } from "../shared/date";
 import { fetchDates } from "../diary/diary.functions";
 import "./calendar.css";
 

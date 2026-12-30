@@ -1,4 +1,4 @@
-import { isDate } from "../diary/date";
+import { isDate } from "../shared/date";
 
 // Not 4: the last 29th of February can be eight years back, as in 2104.
 const YEARS_BACK = 8;

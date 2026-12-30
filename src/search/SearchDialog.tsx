@@ -22,7 +22,7 @@ import {
   onCleanup,
   Show,
 } from "solid-js";
-import { formatIsoDate } from "../diary/date";
+import { formatIsoDate } from "../shared/date";
 import { findEntries } from "../diary/diary.functions";
 import { emphasize } from "./emphasis";
 import { NO_SEARCH, search } from "./search";

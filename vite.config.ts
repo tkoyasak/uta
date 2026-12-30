@@ -12,15 +12,16 @@ const GENERATED = [".cloudflare/**", "src/routeTree.gen.ts"];
 const MAY_IMPORT = {
   // Not left out: a new folder could import from anywhere until it is listed.
   "*": [],
-  diary: [],
+  shared: [],
+  diary: ["shared"],
   calls: [],
-  writing: ["diary", "calls"],
-  calendar: ["diary", "calls"],
+  writing: ["shared", "diary", "calls"],
+  calendar: ["shared", "diary", "calls"],
   conflict: ["calls"],
-  search: ["diary", "calls"],
+  search: ["shared", "diary", "calls"],
   editor: ["calls", "writing"],
-  page: ["diary", "calls", "writing", "calendar", "conflict", "search", "editor"],
-  routes: ["diary", "writing", "page"],
+  page: ["shared", "diary", "calls", "writing", "calendar", "conflict", "search", "editor"],
+  routes: ["shared", "diary", "writing", "page"],
 };
 
 const folderRules = Object.entries(MAY_IMPORT).map(([folder, others]): OxlintOverride => ({
