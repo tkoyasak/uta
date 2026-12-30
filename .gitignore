@@ -8,7 +8,7 @@ test-results/
 .playwright-mcp/
 
 # local agent skills
-.claude/skills
+.claude/skills/
 
 # left by Void in older checkouts: holds a local diary database and a token
 .void/
