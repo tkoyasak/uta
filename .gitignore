@@ -6,7 +6,6 @@ test-results/
 .dev.vars
 .env*
 .playwright-mcp/
-.vite-hooks/
 
 # local agent skills
 .claude/skills
