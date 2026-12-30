@@ -16,8 +16,6 @@ catalog:
     "@playwright/test": 1.66.1
     "@solidjs/vite-plugin": 3.0.1
     "@solidjs/web": 2.0.6
-    "@tanstack/solid-router": 2.0.0-rc.12
-    "@tanstack/solid-start": 2.0.0-rc.12
     "@tkoyasak/bmd": 0.20261229.1
     "@types/node": 26.6.12
     "@ui-sdk/core": 0.1.0-beta.26
@@ -48,10 +46,6 @@ permissions:
   "@cloudflare/oxlint-config":
     skills: false
   "@solidjs/web":
-    skills: true
-  "@tanstack/solid-router":
-    skills: true
-  "@tanstack/solid-start":
     skills: true
   "@ui-sdk/core":
     skills: true

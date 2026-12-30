@@ -22,8 +22,6 @@
     "@codemirror/view": "catalog:",
     "@lezer/highlight": "catalog:",
     "@solidjs/web": "catalog:",
-    "@tanstack/solid-router": "catalog:",
-    "@tanstack/solid-start": "catalog:",
     "@tkoyasak/bmd": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/solid": "catalog:",
