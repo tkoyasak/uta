@@ -19,8 +19,6 @@ const MAY_IMPORT = {
   server: ["shared"],
   calls: ["server"],
   saving: ["shared", "calls"],
-  diary: ["shared"],
-  writing: ["shared", "diary", "calls"],
   calendar: ["shared", "calls"],
   conflict: ["calls"],
   search: ["shared", "calls"],
