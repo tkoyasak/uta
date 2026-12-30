@@ -111,6 +111,24 @@ test.describe("the device", () => {
   });
 });
 
+test("the page can call no other server", async ({ page }) => {
+  await visit(page);
+  const called: Array<string> = [];
+  await page.route("https://elsewhere.test/**", (route) => {
+    called.push(route.request().url());
+    return route.fulfill();
+  });
+  await page.evaluate(async () => {
+    const image = new Image();
+    image.src = "https://elsewhere.test/image";
+    await Promise.allSettled([
+      fetch("https://elsewhere.test/fetch", { mode: "no-cors" }),
+      image.decode(),
+    ]);
+  });
+  expect(called).toEqual([]);
+});
+
 function visitsOf(page: Page) {
   const visits: Array<string> = [];
   page.on("framenavigated", (frame) => visits.push(frame.url()));
