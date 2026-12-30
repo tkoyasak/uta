@@ -1,22 +1,19 @@
-import { createServerFn } from "@tanstack/solid-start";
-import { env } from "cloudflare:workers";
 import * as v from "valibot";
-import { DateSchema, load, save, SaveSchema } from "../server/entries";
-import { datesWithText, MonthSchema, searchEntries, SearchSchema } from "../server/finding";
+import { MatchesSchema } from "../shared/match";
+import { TextSchema } from "../shared/text";
+import type { Text } from "../shared/text";
+import { call } from "./transport";
+import type { Options } from "./transport";
 
-export const loadText = createServerFn({ method: "GET" })
-  .validator(v.object({ date: DateSchema }))
-  .handler(({ data }) => load(env.DB, data.date));
+export const loadText = (input: { date: string }) => call("loadText", input, TextSchema);
 
-export const saveText = createServerFn({ method: "POST" })
-  .validator(SaveSchema)
-  .handler(({ data }) => save(env.DB, data.date, data.text));
+export const saveText = (input: { date: string; text: Text }, options: Options) =>
+  call("saveText", input, TextSchema, options);
 
-export const findDates = createServerFn({ method: "GET" })
-  .validator(v.object({ month: MonthSchema }))
-  .handler(({ data }) => datesWithText(env.DB, data.month));
+export const findDates = (input: { month: string }, options: Options) =>
+  call("findDates", input, v.array(v.string()), options);
 
-// Not GET: the searched text would end up in logs with the URL.
-export const findEntries = createServerFn({ method: "POST" })
-  .validator(SearchSchema)
-  .handler(({ data }) => searchEntries(env.DB, data));
+export const findEntries = (
+  input: { text: string; before?: string | undefined },
+  options: Options,
+) => call("findEntries", input, MatchesSchema, options);

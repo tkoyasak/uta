@@ -67,7 +67,7 @@ export function SearchDialog(props: {
       const superseded = new AbortController();
       onCleanup(() => superseded.abort());
       return search(
-        (before, signal) => findEntries({ data: { text: searched, before }, signal }),
+        (before, signal) => findEntries({ text: searched, before }, { signal }),
         (signal) =>
           new Promise((resolve, reject) => {
             wantMore = resolve;

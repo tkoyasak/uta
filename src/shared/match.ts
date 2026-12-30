@@ -1,9 +1,7 @@
-export interface Match {
-  date: string;
-  snippet: string;
-}
+import * as v from "valibot";
 
-export interface Matches {
-  matches: Array<Match>;
-  more: boolean;
-}
+const MatchSchema = v.object({ date: v.string(), snippet: v.string() });
+export type Match = v.InferOutput<typeof MatchSchema>;
+
+export const MatchesSchema = v.object({ matches: v.array(MatchSchema), more: v.boolean() });
+export type Matches = v.InferOutput<typeof MatchesSchema>;

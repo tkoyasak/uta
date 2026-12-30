@@ -1,4 +1,5 @@
 import type { BrowserContext, Page } from "@playwright/test";
+import { OWN_PAGE } from "../support/calls";
 import {
   ALL,
   LOADS,
@@ -37,6 +38,24 @@ test.describe("the first page", () => {
     await page.clock.pauseAt(Date.now() + 60_000);
     await page.goto("/2026-07-05");
     await expect(dateButton(page)).toBeVisible();
+  });
+
+  test("does not move when the app starts", async ({ page }) => {
+    const script = Promise.withResolvers<void>();
+    await page.route("**/assets/*.js", async (route) => {
+      await script.promise;
+      await route.continue();
+    });
+    await page.route(LOADS, () => undefined);
+    await page.goto("/2026-07-17", { waitUntil: "commit" });
+    const icon = searchButton(page).locator("svg");
+    const places = async () => [await icon.boundingBox(), await waiting(page).boundingBox()];
+    await expect(page.getByRole("banner")).toHaveCSS("position", "sticky");
+    await expect(searchButton(page)).toBeDisabled();
+    const before = await places();
+    script.resolve();
+    await expect(searchButton(page)).toBeEnabled();
+    expect(await places()).toEqual(before);
   });
 
   test("says that it is loading, and that it failed, until the entry is there", async ({
@@ -131,7 +150,12 @@ test("the page can call no other server", async ({ page }) => {
 
 function visitsOf(page: Page) {
   const visits: Array<string> = [];
-  page.on("framenavigated", (frame) => visits.push(frame.url()));
+  // Not `framenavigated`: it also comes when the page intercepts a reload, and then stays as it is.
+  page.on("request", (request) => {
+    if (request.isNavigationRequest()) {
+      visits.push(request.url());
+    }
+  });
   return visits;
 }
 
@@ -278,6 +302,18 @@ test.describe("a page that a deploy, or the end of a login, has outdated", () =>
     await unreachable;
     expect(visits).toEqual([]);
   });
+});
+
+test("the calls of a tab that still has TanStack Start are answered with 404", async ({
+  request,
+}) => {
+  // Not sent to the Worker itself: the settings decide which addresses reach it.
+  const answers = await Promise.all([
+    request.get("/_serverFn/data/fetchEntry", { headers: OWN_PAGE }),
+    request.post("/_serverFn/data/saveEntry", { headers: OWN_PAGE }),
+    request.get("/_serverFn/data/loadText", { headers: OWN_PAGE }),
+  ]);
+  expect(answers.map((answer) => answer.status())).toEqual([404, 404, 404]);
 });
 
 async function fits(page: Page, message: string) {

@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- `interactive-widget` keeps the header in sight over the keyboard of iOS. Moving the header by
+         `visualViewport.offsetTop` instead came late, and it shook while scrolling. -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta name="color-scheme" content="light dark" />
+    <title>Uta</title>
+    <script type="module" src="/src/main.tsx"></script>
+  </head>
+  <body>
+    <!-- Not left out, although the app replaces it: the page would stay empty until the script has
+         loaded. -->
+    <header class="header">
+      <div class="header-date"></div>
+      <div class="header-notice"></div>
+      <button type="button" class="header-search" aria-label="Search" disabled>
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
+          <circle cx="8.5" cy="8.5" r="5.5" />
+          <path d="m12.8 12.8 4.2 4.2" />
+        </svg>
+      </button>
+    </header>
+    <main class="page">
+      <p class="page-waiting" role="status">Loading…</p>
+    </main>
+  </body>
+</html>

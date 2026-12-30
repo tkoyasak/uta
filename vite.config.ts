@@ -1,13 +1,11 @@
 import cloudflareLint from "@cloudflare/oxlint-config/vite-plus";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import solid from "@solidjs/vite-plugin";
-import { tanstackStart } from "@tanstack/solid-start/plugin/vite";
 import solidLint from "eslint-plugin-solid/configs/v2";
 import { defineConfig, lazyPlugins } from "vite-plus";
 import type { OxlintOverride } from "vite-plus/lint";
-import { start } from "./start.config";
 
-const GENERATED = [".cloudflare/**", "src/routeTree.gen.ts"];
+const GENERATED = [".cloudflare/**"];
 
 // Not a new one each time: this file is read more than once for one build.
 const buildId = (process.env["UTA_BUILD_ID"] ??= crypto.randomUUID());
@@ -17,14 +15,13 @@ const MAY_IMPORT = {
   "*": [],
   shared: [],
   server: ["shared"],
-  calls: ["server"],
+  calls: ["shared"],
   saving: ["shared", "calls"],
   calendar: ["shared", "calls"],
   conflict: ["calls"],
   search: ["shared", "calls"],
   editor: [],
   page: ["shared", "calls", "saving", "calendar", "conflict", "search", "editor"],
-  routes: ["shared", "page"],
 };
 
 const folderRules = Object.entries(MAY_IMPORT).map(([folder, others]): OxlintOverride => ({
@@ -44,21 +41,16 @@ const folderRules = Object.entries(MAY_IMPORT).map(([folder, others]): OxlintOve
   },
 }));
 
-export default defineConfig(({ command }) => ({
-  plugins: lazyPlugins(() => [
-    cloudflare({ viteEnvironment: { name: "ssr" } }),
-    tanstackStart(start),
-    solid({ ssr: true }),
-  ]),
+export default defineConfig({
+  plugins: lazyPlugins(() => [cloudflare(), solid()]),
   define: { BUILD_ID: JSON.stringify(buildId) },
-  // Not the default, which is older: nothing replaces `Temporal` in a browser without it.
-  build: { target: ["chrome144", "edge144", "firefox139", "safari27.3", "ios27.3"] },
-  environments: {
-    ssr: {
-      // Not left to TanStack: it sets this for its own process, and the Worker that draws the shell
-      // does not see it. The shell would then hold the diary's entry of the day it was built.
-      define: command === "build" ? { "process.env.TSS_PRERENDERING": '"true"' } : {},
-    },
+  build: {
+    // Not the default, which is older: nothing replaces `Temporal` and `navigation` in a browser without
+    // them.
+    target: ["chrome144", "edge144", "firefox147", "safari27.3", "ios27.3"],
+    // Not left out, although the page is one script: WebKit keeps a preload that failed, also over a
+    // reload (its bug 270357), and the page would then never start again.
+    modulePreload: false,
   },
   lint: {
     extends: [cloudflareLint],
@@ -77,16 +69,17 @@ export default defineConfig(({ command }) => ({
       "react/no-unknown-property": "off",
       "react/refs": "off",
       "react-hooks/rules-of-hooks": "off",
-      "import/no-namespace": ["error", { ignore: ["valibot", "fast-check", "./src/server"] }],
+      "import/no-namespace": [
+        "error",
+        { ignore: ["valibot", "fast-check", "./src/server/worker"] },
+      ],
     },
     overrides: [
       ...folderRules,
-      // Not for the router: a loader throws a redirect to go elsewhere.
-      { files: ["src/routes/**"], rules: { "typescript/only-throw-error": "off" } },
       // Not for Playwright: it reads from the pattern which fixtures to start, also if there are none.
       { files: ["tests/browser/**"], rules: { "eslint/no-empty-pattern": "off" } },
     ],
     options: { typeAware: true, typeCheck: true },
   },
   fmt: { ignorePatterns: GENERATED },
-}));
+});

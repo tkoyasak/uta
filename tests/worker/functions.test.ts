@@ -1,10 +1,9 @@
 import { env, exports } from "cloudflare:workers";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { findDates, findEntries, loadText, saveText } from "../../src/calls/functions";
 import { MAX_BODY_BYTES } from "../../src/server/entries";
 import { NOTHING } from "../../src/shared/text";
 import type { Text, Version } from "../../src/shared/text";
-import { answerOf, request } from "../support/calls";
+import { answerOf, OWN_PAGE, request } from "../support/calls";
 import type { Name } from "../support/calls";
 
 beforeEach(async () => {
@@ -12,17 +11,11 @@ beforeEach(async () => {
   await env.DB.prepare("DELETE FROM texts").run();
 });
 
-const functions = { loadText, saveText, findDates, findEntries };
-
 const fetchFrom = (path: string, init?: RequestInit) =>
   exports.default.fetch(new Request(`https://uta.test${path}`, init));
 
-// Not by calling the functions: only a request passes the checks in front of them.
-function send(name: Name, data: object, headers?: Record<string, string>) {
-  // Not the address of a build: TanStack makes another one under test.
-  const at = functions[name].url.replace("/_serverFn/", "/_serverFn/data/");
-  return fetchFrom(...request(name, data, { at, ...(headers && { headers }) }));
-}
+const send = (name: Name, input: object, headers?: Record<string, string>) =>
+  fetchFrom(...request(name, input, headers));
 
 const [phone, mac] = [crypto.randomUUID(), crypto.randomUUID()];
 
@@ -183,18 +176,12 @@ describe("the server", () => {
       await send("loadText", { date: "2026-03-01" }),
       await send("loadText", { date: "never" }),
       await send("loadText", { date: "2026-03-01" }, foreign),
-      await fetchFrom("/_serverFn/data/gone"),
+      await fetchFrom("/api/gone", { headers: OWN_PAGE }),
     ];
     for (const answer of answers) {
       await answer.text();
       expect(answer.headers.get("uta-build")).toBe("a build");
       expect(answer.headers.get("cache-control")).toBe("no-store");
     }
-  });
-
-  // The status that tells a page from before `uta-build` to load itself again.
-  it.each(["fetchEntry", "saveEntry", "fetchDates"])("answers 404 to %s", async (name) => {
-    const answer = await fetchFrom(`/_serverFn/data/${name}`);
-    expect(answer.status).toBe(404);
   });
 });

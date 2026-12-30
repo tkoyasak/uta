@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/solid-router";
 import { Match, Show, Switch } from "solid-js";
 import { showConflict } from "../conflict/Conflict";
 import type { View } from "../saving/desk";
@@ -22,7 +21,8 @@ export function Notice(props: { view: View; formatFailed: boolean }) {
         </Match>
         <Match when={props.view.conflicts.at(-1)}>
           {(date) => (
-            <Link to="/{-$date}" params={{ date: date() }}>
+            // Not `addressOf`: after midnight, `/` would lead to the next day.
+            <a href={`/${date()}`}>
               <Show
                 when={props.view.conflicts.length === 1}
                 fallback={<span>{props.view.conflicts.length} conflicts</span>}
@@ -32,7 +32,7 @@ export function Notice(props: { view: View; formatFailed: boolean }) {
                   <span class="header-day">{formatShortDate(date(), todayInTokyo())}</span>
                 </span>
               </Show>
-            </Link>
+            </a>
           )}
         </Match>
       </Switch>

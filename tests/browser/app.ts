@@ -68,11 +68,11 @@ export const test = base.extend<{ app: App }, { server: TestServer }>({
   ],
 });
 
-export const LOADS = "**/_serverFn/data/loadText*";
-export const SAVES = "**/_serverFn/data/saveText";
-export const DATES = "**/_serverFn/data/findDates*";
-export const SEARCHES = "**/_serverFn/data/findEntries";
-export const ALL = "**/_serverFn/data/*";
+export const LOADS = "**/api/loadText";
+export const SAVES = "**/api/saveText";
+export const DATES = "**/api/findDates";
+export const SEARCHES = "**/api/findEntries";
+export const ALL = "**/api/*";
 
 export const editor = (page: Page) => page.getByRole("textbox", { name: "Entry" });
 export const notice = (page: Page) => page.getByRole("banner").getByRole("status");
@@ -103,7 +103,7 @@ export function requestsTo(from: BrowserContext | Page, name: Name) {
   const requests: Array<string> = [];
   from.on("request", (sent) => {
     if (sent.url().includes(`/${name}`)) {
-      requests.push(sent.postData() ?? sent.url());
+      requests.push(sent.postData() ?? "");
     }
   });
   return requests;

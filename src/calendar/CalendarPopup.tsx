@@ -28,7 +28,7 @@ interface Marks {
 const NO_MARKS: Marks = { dates: new Set(), failed: false };
 
 async function* loadMarks(month: string, signal: AbortSignal): AsyncGenerator<Marks, void> {
-  for await (const dates of asking(() => findDates({ data: { month }, signal }), signal)) {
+  for await (const dates of asking(() => findDates({ month }, { signal }), signal)) {
     yield { dates: new Set(dates), failed: dates === undefined };
   }
 }

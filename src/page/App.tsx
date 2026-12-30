@@ -1,11 +1,11 @@
-import { useNavigate, useRouteContext } from "@tanstack/solid-router";
 import { useShortcut } from "@ui-sdk/solid/shortcuts";
-import { createEffect, createMemo, createSignal, flush, onSettled, untrack } from "solid-js";
+import { createEffect, createMemo, createSignal, flush, onSettled } from "solid-js";
 import type { EditorHandle } from "../editor/Editor";
 import { createDesk } from "../saving/desk";
 import { createDevice } from "../saving/device";
 import { SearchDialog } from "../search/SearchDialog";
 import { todayInTokyo } from "../shared/date";
+import { addressOf, resolveAddress, followAddress } from "./address";
 import { Entry } from "./Entry";
 import { createFormatting } from "./formatting";
 import { Header } from "./Header";
@@ -20,10 +20,7 @@ function keepFromSaveDialog(event: KeyboardEvent) {
 }
 
 export function App() {
-  const context = useRouteContext({ from: "/{-$date}" });
-  const navigate = useNavigate();
-  const dateInAddress = createMemo(() => context().date);
-  const desk = createDesk(createDevice(), untrack(dateInAddress), () => setView(desk.view()));
+  const desk = createDesk(createDevice(), resolveAddress(), () => setView(desk.view()));
   const [view, setView] = createSignal(desk.view());
   const [searchOpen, setSearchOpen] = createSignal(false);
   const editor = { current: undefined as EditorHandle | undefined };
@@ -44,8 +41,7 @@ export function App() {
     if (date === view().date) {
       editor.current?.focus();
     } else {
-      const address = date === todayInTokyo() ? undefined : date;
-      void navigate({ to: "/{-$date}", params: { date: address } });
+      navigation.navigate(addressOf(date));
     }
   }
 
@@ -55,11 +51,18 @@ export function App() {
     flush();
   }
 
-  createEffect(dateInAddress, (date) => {
+  function open(date: string) {
     if (date !== desk.view().date) {
       desk.go(date);
     }
-  });
+  }
+
+  createEffect(
+    () => view().date,
+    (date) => {
+      document.title = `${date} – Uta`;
+    },
+  );
 
   const isLoading = createMemo(() => view().state === "loading");
   // Not left to the browser: the editor takes the focus with it when it goes, and WebKit then has
@@ -73,6 +76,7 @@ export function App() {
   onSettled(() => {
     const closing = new AbortController();
     const { signal } = closing;
+    followAddress(open, signal);
     watchPresence({ left: () => desk.leave(), returned: () => desk.sync() }, signal);
     reloadWhenOutdated(() => desk.mayEnd(), signal);
     // Not left to `useShortcut`: it pauses under an open popup and runs once for a held key, and the

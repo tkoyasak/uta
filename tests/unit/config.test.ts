@@ -1,9 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import config from "../../cloudflare.config";
-
-// Only named in the config: it does not load without TanStack's plugin.
-vi.mock("../../src/server", () => ({}));
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 

@@ -209,6 +209,11 @@ test.describe("the address", () => {
     });
   }
 
+  test("may have a slash behind the date", async ({ page }) => {
+    await visit(page, "/2026-06-06/");
+    await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-06"));
+  });
+
   test("names the date in the header before the server answers", async ({ page }) => {
     await page.route(LOADS, () => {});
     await page.goto("/2026-06-03");
@@ -237,6 +242,9 @@ test.describe("while another date loads slowly", () => {
     await expect(editor(page)).toBeFocused();
     await page.goBack();
     await waiting(page).waitFor();
+    await expect(dateButton(page)).toBeFocused();
+    await page.goForward();
+    await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-05"));
     await expect(dateButton(page)).toBeFocused();
   });
 });

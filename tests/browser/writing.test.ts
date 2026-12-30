@@ -113,12 +113,11 @@ test.describe("typed text", () => {
       page,
     }) => {
       const date = "2026-01-20";
-      // The calendar leads to an address without the slash. The router then takes another way.
-      await visit(page, way === "Back" ? `/${date}` : `/${date}/`);
+      await visit(page, `/${date}`);
       await page.keyboard.type("typed");
       await expect.poll(() => app.body(date)).toBe("typed");
       await page.route(LOADS, (route) =>
-        route.request().url().includes("2026-01-10") ? undefined : route.continue(),
+        route.request().postData()?.includes("2026-01-10") ? undefined : route.continue(),
       );
       await dateButton(page).click();
       await day(page, "2026-01-10").click();

@@ -1,5 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
-import * as entrypoint from "./src/server" with { type: "cf-worker" };
+import * as entrypoint from "./src/server/worker" with { type: "cf-worker" };
 
 export default defineConfig({
   accountId: "38035c548aec8b9f948bc536e211c678",
@@ -8,7 +8,11 @@ export default defineConfig({
     // Not earlier: the Worker would have no `Temporal`.
     compatibilityDate: "2026-12-01",
     entrypoint,
-    assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/_serverFn/*"] },
+    assets: {
+      notFoundHandling: "single-page-application",
+      // Not only `/api/`: a tab from before it has to get a 404 to notice that it is outdated.
+      runWorkerFirst: ["/api/*", "/_serverFn/*"],
+    },
     domains: ["uta.tkoyasak.dev"],
     workersDev: false,
     previewUrls: false,
