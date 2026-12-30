@@ -10,16 +10,8 @@ test-results/
 # local agent skills
 .claude/skills/
 
-# left by Void in older checkouts: holds a local diary database and a token
-.void/
-.void-wrangler.jsonc
-.wrangler/
-
 # a copy of the diary
 /uta*.json
-*.sqlite
-*.sql
-!/migrations/*.sql
 
 # misc
 .DS_Store
