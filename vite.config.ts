@@ -84,7 +84,4 @@ export default defineConfig(({ command }) => ({
     options: { typeAware: true, typeCheck: true },
   },
   fmt: { ignorePatterns: GENERATED },
-  staged: {
-    "*": ["vp check --fix", "betterleaks filesystem --redact --no-banner"],
-  },
 }));

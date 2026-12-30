@@ -21,7 +21,7 @@ The code, the tests and the issues use each of these words for one thing only. D
 
 ## Checks
 
-Run the checks yourself. There is no CI, the commit hook runs no tests, and `jj` skips the hook. In a new checkout or worktree, run `mise install` and `vp install` first.
+Run the checks yourself. There is no CI, and the hook before a push runs `vp check` and a scan for secrets, but no tests. `jj git push` runs that hook only through [juke](https://github.com/tkoyasak/juke). Without it, jj skips the hook without a word. In a new checkout or worktree, run `mise install` and `vp install` first.
 
 - After every change, run `vpr check`. Unless you changed only docs, run `vpr test` too.
 - After a change that reaches the page or a server function, run `vpr test:browser`. It needs Google Chrome.

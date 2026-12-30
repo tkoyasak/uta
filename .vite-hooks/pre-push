@@ -1,0 +1,14 @@
+# Not `vp staged`: nothing is staged at a push. Not `--fix`: the pushed commits would not have it.
+if ! report=$(vp check 2>&1 </dev/null); then
+  # Not printed as it is: `jj git push` drops the output from a line that starts with `error:`.
+  echo "$report" | sed 's/^/  /'
+  exit 1
+fi
+
+while read -r _ new _ _; do
+  # A push that deletes a branch sends only zeros.
+  case $new in *[!0]*) ;; *) continue ;; esac
+  # Not piped from `git rev-list`: if that failed, the scan would pass with no commits to read.
+  commits=$(git rev-list "$new" --not --remotes="$1")
+  echo "$commits" | betterleaks git --commit-list-file=- --redact --no-banner
+done
