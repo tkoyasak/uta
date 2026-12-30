@@ -21,7 +21,7 @@ The code, the tests and the issues use each of these words for one thing only. D
 
 ## Checks
 
-Nothing runs the checks for you. There is no CI, and a new checkout has no commit hook. In a new checkout or worktree, run `vp install` first.
+Run the checks yourself. There is no CI, the commit hook runs no tests, and `jj` skips the hook. In a new checkout or worktree, run `mise install` and `vp install` first.
 
 - After every change, run `vpr check`. Unless you changed only docs, run `vpr test` too.
 - After a change that reaches the page or a server function, run `vpr test:browser`. It needs Google Chrome.
