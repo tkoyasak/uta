@@ -5,9 +5,8 @@ export default defineConfig({
   accountId: "38035c548aec8b9f948bc536e211c678",
   worker: {
     name: "uta",
-    compatibilityDate: "2026-02-24",
-    // For `node:stream`, which TanStack Start imports.
-    compatibilityFlags: ["nodejs_compat"],
+    // Not earlier: the Worker would have no `Temporal`.
+    compatibilityDate: "2026-12-01",
     entrypoint,
     assets: { notFoundHandling: "single-page-application", runWorkerFirst: ["/_serverFn/*"] },
     domains: ["uta.tkoyasak.dev"],
