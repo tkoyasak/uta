@@ -10,7 +10,7 @@ import {
 } from "@ui-sdk/solid/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { Select, SelectContent, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
-import { createDeferred, createSignal, flush, onCleanup, onSettled } from "solid-js";
+import { createDeferred, createSignal, flush, For, onCleanup, onSettled } from "solid-js";
 import { asking } from "../calls/ask";
 import { formatIsoDate, todayInTokyo } from "../lib/date";
 import { findDates } from "./calendar.functions";
@@ -107,8 +107,13 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
 
   return (
     <Popover open={isOpen()} onOpenChange={change}>
-      <PopoverTrigger class="calendar-trigger" ref={trigger}>
-        {formatIsoDate(props.date)}
+      {/* Not named by its text: a screen reader would spell the date. */}
+      <PopoverTrigger class="calendar-trigger" ref={trigger} aria-label={formatIsoDate(props.date)}>
+        <span class="calendar-characters">
+          <For each={Array.from(formatIsoDate(props.date))} keyed={false}>
+            {(character) => <span>{character()}</span>}
+          </For>
+        </span>
       </PopoverTrigger>
       <PopoverContent
         class="calendar"
