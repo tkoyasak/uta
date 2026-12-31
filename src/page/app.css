@@ -1,7 +1,7 @@
 @import "@ui-sdk/core/layer.css";
 /* Not `variable.css`: the page would load about four times as much for the same text. */
-@import "gen-interface-jp/400.css";
-@import "gen-interface-jp/700.css";
+@import "gen-interface-jp/300.css";
+@import "gen-interface-jp/600.css";
 
 :root {
   color-scheme: light dark;
@@ -33,6 +33,7 @@
   background: var(--paper);
   color: var(--ink);
   font-family: "Gen Interface JP", system-ui, "Hiragino Sans", sans-serif;
+  font-weight: 300;
   line-height: 1.8;
   /* No `overscroll-behavior`: it holds the header while the page is pulled, but scrolling felt stiff
      on the iPhone, and pulling down no longer reloaded. */

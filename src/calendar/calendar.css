@@ -118,7 +118,7 @@
     padding: 4px 0;
     color: var(--faint);
     font-size: 12px;
-    font-weight: normal;
+    font-weight: inherit;
   }
 
   td {

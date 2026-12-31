@@ -4,7 +4,7 @@ import { EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 
 const highlights = HighlightStyle.define([
-  { tag: tags.strong, fontWeight: "700" },
+  { tag: tags.strong, fontWeight: "600" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
   { tag: tags.link, textDecoration: "underline" },
@@ -26,7 +26,7 @@ const highlights = HighlightStyle.define([
     color: "var(--faint)",
   },
   // Not further up: the marks of a heading are faint too, and the later color wins.
-  { tag: tags.heading, color: "var(--ink)", fontWeight: "700" },
+  { tag: tags.heading, color: "var(--ink)", fontWeight: "600" },
 ]);
 
 const theme = EditorView.theme({

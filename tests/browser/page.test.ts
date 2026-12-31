@@ -165,7 +165,7 @@ test.describe("the device", () => {
   });
 });
 
-test("the entry has the app's own font, in regular and in bold", async ({ app, page }) => {
+test("the entry has the app's own font, in light and in bold", async ({ app, page }) => {
   await app.write("2026-07-06", "日記 **太字**");
   await visit(page, "/2026-07-06");
   const loaded = () =>
@@ -174,7 +174,7 @@ test("the entry has the app's own font, in regular and in bold", async ({ app, p
         .filter(({ family, status }) => family.includes("Gen Interface JP") && status === "loaded")
         .map(({ weight }) => weight),
     );
-  await expect.poll(loaded).toEqual(expect.arrayContaining(["400", "700"]));
+  await expect.poll(loaded).toEqual(expect.arrayContaining(["300", "600"]));
 });
 
 test("the page can call no other server", async ({ page }) => {
