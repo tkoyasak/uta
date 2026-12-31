@@ -27,6 +27,7 @@
     "@tkoyasak/bmd": "catalog:",
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/solid": "catalog:",
+    "gen-interface-jp": "catalog:",
     "solid-js": "catalog:",
     "valibot": "catalog:"
   },

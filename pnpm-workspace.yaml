@@ -25,6 +25,7 @@ catalog:
     cf: 1.4.0
     eslint-plugin-solid: 0.20.1
     fast-check: 5.0.1
+    gen-interface-jp: 0.8.1
     solid-js: 2.0.6
     typescript: 7.1.2
     valibot: 1.6.0

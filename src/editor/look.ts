@@ -10,7 +10,9 @@ const highlights = HighlightStyle.define([
   { tag: tags.link, textDecoration: "underline" },
   {
     tag: tags.monospace,
-    fontFamily: 'ui-monospace, Menlo, "Hiragino Sans", monospace',
+    fontFamily: 'ui-monospace, Menlo, "Gen Interface JP", "Hiragino Sans", monospace',
+    // Not inherited: in WebKit, a line with code would be higher than a row, and drift off the dots.
+    lineHeight: "1",
   },
   {
     tag: [
