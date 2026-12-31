@@ -1,3 +1,5 @@
+import * as v from "valibot";
+
 export const todayInTokyo = () => Temporal.Now.plainDateISO("Asia/Tokyo").toString();
 
 export function isDate(text: string): boolean {
@@ -12,6 +14,8 @@ export function isDate(text: string): boolean {
     return false;
   }
 }
+
+export const DateSchema = v.pipe(v.string(), v.check(isDate));
 
 const weekdayFormat = new Intl.DateTimeFormat("en-US", { weekday: "short" });
 const shortFormat = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
