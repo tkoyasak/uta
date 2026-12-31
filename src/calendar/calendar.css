@@ -130,6 +130,7 @@
 }
 
 .calendar-day {
+  position: relative;
   border-radius: var(--radius);
   color: var(--faint);
   cursor: pointer;
@@ -149,13 +150,15 @@
     color: var(--ink);
   }
 
-  &[data-today] {
-    color: var(--ink);
-    font-weight: 700;
-  }
-
-  &[data-selected] {
-    box-shadow: inset 0 0 0 1px var(--ink);
+  &[data-selected]::after {
+    content: "";
+    position: absolute;
+    bottom: 6px;
+    left: calc(50% - 2px);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ink);
   }
 
   &[data-disabled] {

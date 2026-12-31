@@ -40,7 +40,7 @@ In Safari on the iPhone and on the Mac:
 - Today can be typed in at once on the Mac, and after one tap on the iPhone.
 - Japanese stays as converted while you type for a minute with pauses in a conversion, and after a reload.
 - The date and the search stay in sight above the iPhone's keyboard.
-- The search opens with the keyboard and finds one Japanese character. The calendar marks today.
+- The search opens with the keyboard and finds one Japanese character. The calendar marks the open date.
 - "Format entry" on the iPhone and Cmd-S on the Mac format the text, and undo takes it back.
 - After 30 seconds in airplane mode, a message says that the text is not saved. It goes away with the connection
   back.
