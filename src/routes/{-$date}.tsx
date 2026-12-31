@@ -1,6 +1,6 @@
 import { ClientOnly, createFileRoute } from "@tanstack/solid-router";
 import { isDate, todayInTokyo } from "../lib/date";
-import { App } from "../page/App";
+import { App } from "../page/App.client";
 import { redirectToToday } from "./-redirect";
 
 export const Route = createFileRoute("/{-$date}")({
