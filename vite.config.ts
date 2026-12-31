@@ -17,8 +17,6 @@ const MAY_IMPORT = {
   "*": [],
   calls: [],
   saving: ["calls"],
-  diary: [],
-  writing: ["diary", "calls"],
   calendar: ["calls"],
   conflict: ["calls"],
   search: ["calls"],
