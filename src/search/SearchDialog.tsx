@@ -46,7 +46,7 @@ const STATUS = {
 export function SearchDialog(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  finalFocus: string;
+  finalFocus: string | undefined;
   commands: Array<SearchCommand>;
   onPick: (date: string) => void;
 }) {
@@ -54,6 +54,7 @@ export function SearchDialog(props: {
   // Not read during a conversion: the text is not final. Not left as it was either: what is listed
   // would belong to an older text.
   const [composing, setComposing] = createSignal(false);
+  const [chosen, setChosen] = createSignal(false);
   const text = createMemo(() => (composing() ? "" : typed()));
   let wantMore: (() => void) | undefined;
 
@@ -93,7 +94,9 @@ export function SearchDialog(props: {
   createEffect(
     () => props.open,
     (open) => {
-      if (!open) {
+      if (open) {
+        setChosen(false);
+      } else {
         setTyped("");
         setComposing(false);
       }
@@ -102,9 +105,10 @@ export function SearchDialog(props: {
 
   function act(value: string) {
     const command = props.commands.find(({ label }) => label === value);
+    // Not left to the dialog: it gives the focus back a moment after closing, over what the action
+    // focused.
+    setChosen(true);
     props.onOpenChange(false);
-    // Not after the action: closing gives the focus back, and would take it from where the action
-    // moves it.
     flush();
     if (command === undefined) {
       props.onPick(value.slice(value.indexOf(":") + 1));
@@ -120,7 +124,7 @@ export function SearchDialog(props: {
         class="search"
         // Not the default: after a touch, the dialog would open without a keyboard.
         initialFocus=".search-input"
-        finalFocus={props.finalFocus}
+        finalFocus={props.finalFocus ?? (chosen() ? "none" : "trigger")}
       >
         <DialogTitle class="visually-hidden">Search</DialogTitle>
         <Command

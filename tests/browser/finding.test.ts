@@ -152,9 +152,18 @@ test.describe("the search", () => {
     await expect(status).toHaveText("No entries contain this text.");
   });
 
+  test("goes back to the editor when the open date is chosen", async ({ page }) => {
+    await visit(page, "/2026-05-27");
+    await dateButton(page).focus();
+    await search(page, "2026-05-27");
+    await page.keyboard.press("Enter");
+    await expect(editor(page)).toBeFocused();
+  });
+
   test("formats the entry, with the cursor back in the editor", async ({ app, page }) => {
     await app.write("2026-05-26", "*  one");
     await visit(page, "/2026-05-26");
+    await dateButton(page).focus();
     await search(page, "format");
     await page.keyboard.press("Enter");
     await expect.poll(() => text(page)).toBe("* one\n");
