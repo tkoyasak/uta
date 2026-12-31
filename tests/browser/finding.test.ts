@@ -29,7 +29,7 @@ async function search(page: Page, typed: string) {
 
 const calendar = (page: Page) => page.getByRole("dialog", { name: "Choose a date" });
 const monthSelect = (page: Page) => calendar(page).getByRole("combobox", { name: "Month" });
-const shownMonth = (page: Page) => monthSelect(page).getByRole("option", { selected: true });
+const months = (page: Page) => page.getByRole("listbox", { name: "Month" }).getByRole("option");
 const searchDialog = (page: Page) => page.getByRole("dialog", { name: "Search" });
 const matches = (page: Page) => searchDialog(page).getByRole("option");
 
@@ -67,38 +67,60 @@ test.describe("the calendar", () => {
     await app.write("2024-02-03", "text");
     await visit(page, "/2026-05-10");
     await dateButton(page).click();
-    await expect(shownMonth(page)).toHaveText("May 2026");
-    await monthSelect(page).selectOption("February 2024");
+    await expect(monthSelect(page)).toHaveText("May 2026");
+    await monthSelect(page).click();
+    await months(page).filter({ hasText: "February 2024" }).click();
     await expect(daysWithEntry(page)).toHaveText(["3"]);
     await page.getByRole("button", { name: "Previous month" }).click();
-    await expect(shownMonth(page)).toHaveText("January 2024");
+    await expect(monthSelect(page)).toHaveText("January 2024");
   });
 
   test("offers the months up to the one of today", async ({ page }) => {
     await page.clock.setFixedTime("2026-05-31T12:00:00+09:00");
     await visit(page, "/2025-08-10");
     await dateButton(page).click();
-    const months = monthSelect(page).getByRole("option");
-    await expect(months.first()).toHaveText("January 2020");
-    await expect(months.last()).toHaveText("May 2026");
+    await monthSelect(page).click();
+    await expect(months(page).first()).toHaveText("January 2020");
+    await expect(months(page).last()).toHaveText("May 2026");
   });
 
   test("starts at its first month for a date from before it", async ({ page }) => {
     await visit(page, "/2019-05-10");
     await dateButton(page).click();
-    await expect(shownMonth(page)).toHaveText("January 2020");
+    await expect(monthSelect(page)).toHaveText("January 2020");
     await expect(day(page, "2020-01-01")).toBeFocused();
+  });
+
+  test.describe("on a touch screen", () => {
+    test.use({ hasTouch: true });
+
+    test("opens the list of months at the one it shows", async ({ page }) => {
+      await visit(page, "/2026-05-10");
+      await dateButton(page).tap();
+      await monthSelect(page).tap();
+      await expect(months(page).filter({ hasText: "May 2026" })).toBeInViewport({ ratio: 1 });
+    });
   });
 
   test("closes only the list of months with Escape", async ({ page }) => {
     await visit(page, "/2026-05-10");
     await dateButton(page).click();
     await monthSelect(page).click();
-    const march = monthSelect(page).getByRole("option", { name: "March 2026" });
-    await expect(march).toBeVisible();
+    await expect(months(page).filter({ hasText: "May 2026" })).toBeFocused();
     await page.keyboard.press("Escape");
-    await expect(march).toBeHidden();
+    await expect(months(page)).toHaveCount(0);
     await expect(calendar(page)).toBeVisible();
+  });
+
+  test("leads to another month by keyboard", async ({ page }) => {
+    await visit(page, "/2026-05-10");
+    await dateButton(page).press("Enter");
+    await monthSelect(page).press("Enter");
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Enter");
+    await expect(monthSelect(page)).toHaveText("April 2026");
+    await expect(monthSelect(page)).toBeFocused();
+    await expect(day(page, "2026-04-01")).toBeVisible();
   });
 
   test("marks today and no other day", async ({ page }) => {

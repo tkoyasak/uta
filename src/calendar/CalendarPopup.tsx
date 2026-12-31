@@ -9,7 +9,8 @@ import {
   CalendarWeeks,
 } from "@ui-sdk/solid/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
-import { createDeferred, createSignal, flush, For, onCleanup } from "solid-js";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
+import { createDeferred, createSignal, flush, onCleanup } from "solid-js";
 import { asking } from "../calls/ask";
 import { formatIsoDate, todayInTokyo } from "../lib/date";
 import { findDates } from "./calendar.functions";
@@ -25,15 +26,6 @@ function monthsUntil(latest: string) {
   return Array.from({ length: months + 1 }, (_, index) => {
     const start = first.add({ months: index });
     return { value: start.toString().slice(0, 7), label: monthFormat.format(start) };
-  });
-}
-
-function keepEscape(select: HTMLSelectElement) {
-  // Not `onKeyDown`: Solid calls it from the document, where the popover has already heard the key.
-  select.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && select.matches(":open")) {
-      event.stopPropagation();
-    }
   });
 }
 
@@ -123,17 +115,26 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
           <div class="calendar-bar">
             <CalendarPrevious class="calendar-step" aria-label="Previous month" />
             <CalendarHeading class="visually-hidden" />
-            <select
-              class="calendar-select"
-              aria-label="Month"
+            <Select
+              items={monthsUntil(todayInTokyo())}
               value={month()}
-              onChange={(event) => setShownMonth(event.currentTarget.value)}
-              ref={keepEscape}
+              onValueChange={(next) => {
+                if (next !== null) {
+                  setShownMonth(next);
+                }
+              }}
             >
-              <For each={monthsUntil(todayInTokyo())}>
-                {({ value, label }) => <option value={value}>{label}</option>}
-              </For>
-            </select>
+              <SelectTrigger class="calendar-select" aria-label="Month">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent
+                class="calendar-months"
+                collisionPadding={8}
+                sideOffset={4}
+                // Not left to the select: after a tap, it would show the list from its first month.
+                initialFocus="[data-selected]"
+              />
+            </Select>
             <CalendarNext class="calendar-step" aria-label="Next month" />
           </div>
           <CalendarGrid class="calendar-grid">
