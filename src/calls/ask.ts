@@ -1,5 +1,3 @@
-export { ANSWER_TIMEOUT } from "./transport";
-
 export const retryDelay = (failures: number) => Math.min(1000 * 2 ** (failures - 1), 8000);
 
 export function pause(ms: number, signal: AbortSignal): Promise<void> {
