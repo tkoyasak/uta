@@ -14,6 +14,6 @@ export default defineConfig({
     previewUrls: false,
     observability: { enabled: true, issues: { enabled: true } },
     // `migrate:local` in package.json names the same id.
-    env: { DB: bindings.d1({ name: "uta", id: "aa1e0cbd-5e4a-40c3-8da3-bb5cc51bb443" }) },
+    env: { DB: bindings.d1({ name: "uta", id: "19671ae6-4563-439b-8466-0a0e3e208c23" }) },
   },
 });
