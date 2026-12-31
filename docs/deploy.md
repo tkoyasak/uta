@@ -10,8 +10,7 @@ There is no CI, so each step is run by hand. The commands to roll back, copy and
   [covers every domain of it](https://developers.cloudflare.com/workers/configuration/cloudflare-access/). Its
   policy lets in the members of the account, for 1 week. It goes away with the Worker: a new Worker needs Access
   before it holds a diary.
-- **Rocket Loader is off** for `tkoyasak.dev`. It rewrites script tags, and the page compares its own to
-  notice a new version.
+- **Rocket Loader is off** for `tkoyasak.dev`. It rewrites script tags, and no test runs with that.
 - **The database runs in Osaka.** To create one again, leave out `--primary-location-hint`: with `apac` it ran
   in Singapore. Without a hint, some ran in Tokyo. `vpx cf d1 query <id> --sql "SELECT 1"` says where, as
   `served_by_colo`. If that is not `KIX`, delete the new database while it is empty, and try again.
@@ -32,7 +31,7 @@ Then:
 vpr deploy
 ```
 
-Without a login, `/`, a file under `/assets/` and `/_serverFn/data/fetchEntry` must all redirect to the login.
+Without a login, `/`, a file under `/assets/` and `/_serverFn/data/loadText` must all redirect to the login.
 
 ## On the devices
 
@@ -45,7 +44,8 @@ In Safari on the iPhone and on the Mac:
 - "Format entry" on the iPhone and Cmd-S on the Mac format the text, and undo takes it back.
 - After 30 seconds in airplane mode, a message says that the text is not saved. It goes away with the connection
   back.
-- Text typed just before switching to another app on the iPhone shows on the Mac.
+- Text typed just before switching to another app on the iPhone shows on the Mac. Text typed just before closing
+  the tab on the Mac shows on the iPhone.
 - Type into one date on the iPhone in airplane mode and on the Mac. With the connection back, the iPhone asks which
   text to keep.
 
