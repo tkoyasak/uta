@@ -12,6 +12,7 @@ const GENERATED = [".cloudflare/**", "src/routeTree.gen.ts"];
 const MAY_IMPORT = {
   // Not left out: a new folder could import from anywhere until it is listed.
   "*": [],
+  saving: ["calls"],
   diary: [],
   calls: [],
   writing: ["diary", "calls"],
