@@ -55,8 +55,8 @@ catalogs:
       specifier: 2.0.0-rc.12
       version: 2.0.0-rc.12
     '@tkoyasak/bmd':
-      specifier: 0.20261229.1
-      version: 0.20261229.1
+      specifier: 0.20261230.2
+      version: 0.20261230.2
     '@types/node':
       specifier: 26.6.12
       version: 26.6.12
@@ -131,7 +131,7 @@ importers:
         version: 2.0.0-rc.12(@solidjs/web@2.0.6(solid-js@2.0.6))(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(typescript@7.1.2))(esbuild@0.28.2)(solid-js@2.0.6)(supports-color@10.2.2)
       '@tkoyasak/bmd':
         specifier: 'catalog:'
-        version: 0.20261229.1
+        version: 0.20261230.2
       '@ui-sdk/core':
         specifier: 'catalog:'
         version: 0.1.0-beta.26
@@ -1357,9 +1357,9 @@ packages:
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
 
-  '@tkoyasak/bmd@0.20261229.1':
-    resolution: {integrity: sha512-/bS3JupkQtkzDm1hrDcpbsB75nb4VriL3h4mTLxtzu0man50lKSL67BYWu5dR5q4PXvMNWYwHsu3EBwmjCQh0A==}
-    engines: {node: '>=22.3'}
+  '@tkoyasak/bmd@0.20261230.2':
+    resolution: {integrity: sha512-KvlZ+RuXaVjiyfFl9KA+OA2I6rjycNtYyiyYL5mTtoVBIIO7DM6vjrNYahMjaAFKOfb77GqzHa6eWd7VWhZa+A==}
+    engines: {node: '>=24'}
 
   '@tsrs/darwin-arm64@7.1.0':
     resolution: {integrity: sha512-n+Wyajwi6dKXjlyUS7Qh3LVUbJTgUEi1y6C+/s0hMt+zzq/E5F0gtqC8WhUHbxhJeYFR7XFD3TzZVO/hC6n3Qg==}
@@ -3581,7 +3581,7 @@ snapshots:
     dependencies:
       '@testing-library/dom': 10.4.2
 
-  '@tkoyasak/bmd@0.20261229.1': {}
+  '@tkoyasak/bmd@0.20261230.2': {}
 
   '@tsrs/darwin-arm64@7.1.0':
     optional: true
