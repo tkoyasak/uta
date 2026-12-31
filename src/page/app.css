@@ -13,7 +13,9 @@
   --dot: light-dark(#dedbd6, #33322f);
 
   --radius: 10px;
-  --shadow: 0 8px 30px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.5));
+  --shadow:
+    0 0 0 0.5px light-dark(rgb(0 0 0 / 0.16), rgb(255 255 255 / 0.18)),
+    0 6px 40px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.6));
   /* The smallest that a finger hits. */
   --touch: 44px;
 
@@ -130,6 +132,21 @@ body:has(.page-waiting) {
   &.page-failing {
     visibility: visible;
     color: var(--warning);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .calendar,
+  .calendar-months,
+  .search,
+  .search-backdrop {
+    animation: fade-in 160ms ease-out;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
   }
 }
 

@@ -73,7 +73,6 @@
 .header-hint {
   margin: 0;
   padding: 4px 10px;
-  border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--raised);
   box-shadow: var(--shadow);

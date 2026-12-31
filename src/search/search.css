@@ -18,8 +18,7 @@
   margin: 0 auto;
   padding: 0;
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: calc(var(--radius) + 4px);
   background: var(--raised);
   box-shadow: var(--shadow);
   color: var(--ink);

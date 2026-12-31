@@ -31,8 +31,7 @@
   margin: 0;
   padding: 8px;
   overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: calc(var(--radius) + 6px);
   background: var(--raised);
   box-shadow: var(--shadow);
   color: var(--ink);
@@ -80,8 +79,7 @@
   padding: 4px;
   overflow: auto;
   scroll-padding-block: calc(1.5 * var(--touch));
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  border-radius: calc(var(--radius) + 4px);
   background: var(--raised);
   box-shadow: var(--shadow);
   color: var(--ink);
