@@ -1,29 +1,27 @@
 import { configureServerFunctionsServer } from "@solidjs/web/server-functions/server";
 import handler, { createServerEntry } from "@tanstack/solid-start/server-entry";
-import { fetchDates, fetchEntry, findEntries, saveEntry } from "./diary/diary.functions";
 // Not left to TanStack, which loads the whole app during the first request, also for a function. The
 // free plan gives a request 10 ms, and the start of a Worker 1 second.
 import "./router";
 import "./start";
 
 // Not the default of 1 MiB: a line break counts twice in JSON, so that a text within the limit of
-// `saveEntry` could be refused.
+// `saveText` could be refused.
 configureServerFunctionsServer({ bodySizeLimit: Infinity });
 
-const functionPaths = new Set(
-  // Not `url` as it is: that is the address for a form, and the page calls the one under `/data/`.
-  [fetchEntry, saveEntry, fetchDates, findEntries].map(({ url }) =>
-    url.replace("/_serverFn/", "/_serverFn/data/"),
-  ),
+// Not left to TanStack: it answers 500, as if the database had failed, and a page from before `uta-build`
+// then does not notice that it is outdated.
+const GONE = new Set(
+  ["fetchEntry", "saveEntry", "fetchDates"].map((name) => `/_serverFn/data/${name}`),
 );
 
 export default createServerEntry({
-  fetch(request) {
-    const { pathname } = new URL(request.url);
-    // Not left to TanStack: it answers 500 for a function that is gone, as if the database had
-    // failed, and a page from before a deploy would ask for it forever.
-    return pathname.startsWith("/_serverFn/") && !functionPaths.has(pathname)
-      ? new Response(null, { status: 404, headers: { "cache-control": "no-store" } })
-      : handler.fetch(request);
+  async fetch(request) {
+    const response = GONE.has(new URL(request.url).pathname)
+      ? new Response(null, { status: 404 })
+      : await handler.fetch(request);
+    response.headers.set("cache-control", "no-store");
+    response.headers.set("uta-build", BUILD_ID);
+    return response;
   },
 });

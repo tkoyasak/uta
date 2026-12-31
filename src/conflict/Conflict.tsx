@@ -1,10 +1,10 @@
 import {
   createDeferred,
   createEffect,
+  createMemo,
   createSignal,
   For,
   onCleanup,
-  onSettled,
   Show,
 } from "solid-js";
 import { pause } from "../calls/ask";
@@ -22,14 +22,24 @@ export function showConflict() {
   scrollTo({ top: 0 });
 }
 
-function Side(props: { id?: string; title: string; choose: string; onChoose: () => void }) {
+function Side(props: {
+  id?: string;
+  title: string;
+  other: string;
+  choose: string;
+  onChoose: () => void;
+}) {
   const [armed, setArmed] = createSignal(false);
   // Not at once: the conflict can appear while the user types, and a button must not take a tap
-  // meant for the text.
-  onSettled(() => {
-    const timer = setTimeout(() => setArmed(true), ARM_AFTER);
-    return () => clearTimeout(timer);
-  });
+  // meant for the text. Nor may it give up another text than the one that the user has read.
+  createEffect(
+    createMemo(() => props.other),
+    () => {
+      setArmed(false);
+      const timer = setTimeout(() => setArmed(true), ARM_AFTER);
+      return () => clearTimeout(timer);
+    },
+  );
   return (
     <div class="conflict-side">
       <h2 id={props.id}>{props.title}</h2>
@@ -40,8 +50,10 @@ function Side(props: { id?: string; title: string; choose: string; onChoose: () 
   );
 }
 
-export function OwnChoice(props: { onKeep: () => void }) {
-  return <Side title="Your text" choose="Keep my text" onChoose={props.onKeep} />;
+export function OwnChoice(props: { other: string; onKeep: () => void }) {
+  return (
+    <Side title="Your text" other={props.other} choose="Keep my text" onChoose={props.onKeep} />
+  );
 }
 
 export function OtherText(props: { own: string; other: string; onUse: () => void }) {
@@ -82,6 +94,7 @@ export function OtherText(props: { own: string; other: string; onUse: () => void
         <Side
           id="conflict-other-title"
           title="The other text"
+          other={props.other}
           choose="Use the other text"
           onChoose={props.onUse}
         />

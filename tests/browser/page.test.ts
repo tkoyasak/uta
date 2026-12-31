@@ -32,6 +32,13 @@ test.describe("the first page", () => {
     expect(shell).not.toContain("modulepreload");
   });
 
+  test("gives way to the app without a delay", async ({ page }) => {
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await page.goto("/2026-07-05");
+    await expect(dateButton(page)).toBeVisible();
+  });
+
   test("says that it is loading, and that it failed, until the entry is there", async ({
     page,
   }) => {
@@ -56,7 +63,7 @@ test.describe("the first page", () => {
 
 test.describe("the entry", () => {
   test("is asked for once, and again when the page comes back", async ({ app, page }) => {
-    const loads = requestsTo(page, "fetchEntry");
+    const loads = requestsTo(page, "loadText");
     await visit(page, "/2026-07-02");
     expect(loads).toHaveLength(1);
     await app.write("2026-07-02", "written since");
@@ -67,7 +74,7 @@ test.describe("the entry", () => {
 
   test("is not asked for again when the focus moves within the page", async ({ page }) => {
     await page.clock.install();
-    const loads = requestsTo(page, "fetchEntry");
+    const loads = requestsTo(page, "loadText");
     await visit(page, "/2026-07-03");
     await page.clock.runFor(60_000);
     await dateButton(page).click();
@@ -100,7 +107,7 @@ test.describe("the device", () => {
     await cutOff(page);
     await editor(page).focus();
     await page.keyboard.type("x");
-    expect((await stored()).local).toEqual(["uta:draft:2026-07-04"]);
+    expect((await stored()).local).toEqual([expect.stringMatching(/^uta:draft:/)]);
   });
 });
 
@@ -110,13 +117,10 @@ function visitsOf(page: Page) {
   return visits;
 }
 
-// `fetch` asks for it, to compare the scripts. The page itself is loaded from its own address.
-const BUILD = "/";
+const ANOTHER_BUILD = { headers: { "uta-build": "another" } };
 
-const gone = (context: BrowserContext, answer: object = { status: 404 }) =>
-  context.route(ALL, (route) => route.fulfill(answer));
 const deploy = (context: BrowserContext) =>
-  context.route(BUILD, (route) => route.fulfill({ body: "<html>another build</html>" }));
+  context.route(ALL, (route) => route.fulfill(ANOTHER_BUILD));
 
 // Not one long `runFor`: it ends before the page has the answers to what it fetches meanwhile.
 async function pass(page: Page, seconds: number) {
@@ -133,19 +137,15 @@ test.describe("a page that a deploy, or the end of a login, has outdated", () =>
   test("loads itself again, once", async ({ app, context, page }) => {
     await visit(page, "/2026-07-10");
     const visits = visitsOf(page);
-    await gone(context);
     await deploy(context);
     await page.keyboard.type("typed");
-    await page.clock.runFor(1000);
+    await pass(page, 5);
     await expect.poll(() => visits).toHaveLength(1);
-    await expect(waiting(page)).toHaveText("Couldn’t load. Trying again…");
-    const builds: Array<string> = [];
-    page.on("request", (sent) => new URL(sent.url()).pathname === BUILD && builds.push(sent.url()));
-    await page.clock.runFor(60_000);
+    await expect(editor(page)).toHaveText("typed");
+    await pass(page, 30);
     await context.unroute(ALL);
-    await expect.poll(() => text(page)).toBe("typed");
+    await pass(page, 10);
     await expect.poll(() => app.body("2026-07-10")).toBe("typed");
-    expect(builds).toEqual([]);
     expect(visits).toHaveLength(1);
   });
 
@@ -153,8 +153,7 @@ test.describe("a page that a deploy, or the end of a login, has outdated", () =>
     await visit(page, "/2026-07-11");
     const visits = visitsOf(page);
     const login = { status: 302, headers: { location: "https://login.test/" } };
-    await gone(context, login);
-    await context.route(BUILD, (route) => route.fulfill(login));
+    await context.route(ALL, (route) => route.fulfill(login));
     await comeBack(page);
     await expect.poll(() => visits).toHaveLength(1);
   });
@@ -162,7 +161,6 @@ test.describe("a page that a deploy, or the end of a login, has outdated", () =>
   test("waits for a pause in the typing", async ({ context, page }) => {
     await visit(page, "/2026-07-12");
     const visits = visitsOf(page);
-    await gone(context);
     await deploy(context);
     const refused = page.waitForResponse(SAVES);
     for (let second = 0; second < 10; second++) {
@@ -171,25 +169,53 @@ test.describe("a page that a deploy, or the end of a login, has outdated", () =>
       await refused;
     }
     expect(visits).toEqual([]);
-    await page.clock.runFor(4000);
+    await pass(page, 5);
     await expect.poll(() => visits).toHaveLength(1);
   });
 
   test("waits for the end of a conversion", async ({ context, page }) => {
     await visit(page, "/2026-07-14");
     const visits = visitsOf(page);
-    await gone(context);
-    await deploy(context);
-    await page.clock.pauseAt(Date.now() + 60_000);
-    const refused = page.waitForResponse(LOADS);
+    let answer!: () => void;
+    const isAnswered = new Promise<void>((resolve) => {
+      answer = resolve;
+    });
+    await context.route(ALL, async (route) => {
+      await isAnswered;
+      await route.fulfill(ANOTHER_BUILD);
+    });
+    const isAsking = page.waitForRequest(LOADS);
     await comeBack(page);
-    await refused;
+    await isAsking;
     const convert = await converter(page);
     await convert.show("にほん");
+    await pass(page, 5);
+    const refused = page.waitForResponse(LOADS);
+    answer();
+    await refused;
     await pass(page, 10);
     expect(visits).toEqual([]);
     await convert.accept("日本");
-    await page.clock.runFor(4000);
+    await pass(page, 5);
+    await expect.poll(() => visits).toHaveLength(1);
+  });
+
+  test("waits for the end of a conversion in the search field too", async ({ context, page }) => {
+    await visit(page, "/2026-07-16");
+    const visits = visitsOf(page);
+    await searchButton(page).click();
+    await expect(searchField(page)).toBeFocused();
+    const convert = await converter(page);
+    await convert.show("にほん");
+    await pass(page, 5);
+    await deploy(context);
+    const refused = page.waitForResponse(LOADS);
+    await comeBack(page);
+    await refused;
+    await pass(page, 10);
+    expect(visits).toEqual([]);
+    await convert.accept("日本");
+    await pass(page, 5);
     await expect.poll(() => visits).toHaveLength(1);
   });
 
@@ -203,7 +229,6 @@ test.describe("a page that a deploy, or the end of a login, has outdated", () =>
     });
     await visit(page, "/2026-07-15");
     const visits = visitsOf(page);
-    await gone(context);
     await deploy(context);
     const refused = page.waitForResponse(SAVES);
     await page.keyboard.type("typed");
@@ -213,28 +238,26 @@ test.describe("a page that a deploy, or the end of a login, has outdated", () =>
     expect(visits).toEqual([]);
     expect(await text(page)).toBe("typed");
     await context.unroute(ALL);
-    await page.clock.runFor(10_000);
+    await pass(page, 10);
     await expect.poll(() => app.body("2026-07-15")).toBe("typed");
-    await page.clock.runFor(4000);
+    await deploy(context);
+    await comeBack(page);
     await expect.poll(() => visits).toHaveLength(1);
   });
 
-  test("stays as it is while the build is the same, or cannot be reached", async ({
-    context,
-    page,
-  }) => {
+  test("is not one whose server fails, or cannot be reached", async ({ context, page }) => {
     await visit(page, "/2026-07-13");
     const visits = visitsOf(page);
-    await gone(context);
-    const same = page.waitForResponse(BUILD);
+    await context.route(ALL, (route) => route.fulfill({ status: 503 }));
+    const failed = page.waitForResponse(SAVES);
     await page.keyboard.type("a");
-    await same;
-    await context.route(BUILD, (route) => route.abort());
-    for (let times = 0; times < 2; times++) {
-      const unreachable = page.waitForEvent("requestfailed");
-      await page.keyboard.type("b");
-      await unreachable;
-    }
+    await pass(page, 5);
+    await failed;
+    await context.unroute(ALL);
+    await context.route(ALL, (route) => route.abort());
+    const unreachable = page.waitForEvent("requestfailed");
+    await pass(page, 10);
+    await unreachable;
     expect(visits).toEqual([]);
   });
 });

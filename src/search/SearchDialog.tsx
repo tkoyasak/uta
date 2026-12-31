@@ -22,11 +22,11 @@ import {
   onCleanup,
   Show,
 } from "solid-js";
-import { findEntries } from "../diary/diary.functions";
-import { formatIsoDate } from "../lib/date";
+import { formatIsoDate, todayInTokyo } from "../lib/date";
 import { emphasize } from "./emphasis";
 import { NO_SEARCH, search } from "./search";
 import type { Results } from "./search";
+import { findEntries } from "./search.functions";
 import { typedDate } from "./typed-date";
 import "./search.css";
 
@@ -46,7 +46,7 @@ const STATUS = {
 export function SearchDialog(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  today: string;
+  finalFocus: string;
   commands: Array<SearchCommand>;
   onPick: (date: string) => void;
 }) {
@@ -66,8 +66,7 @@ export function SearchDialog(props: {
       const superseded = new AbortController();
       onCleanup(() => superseded.abort());
       return search(
-        (before, signal) =>
-          findEntries({ data: { text: searched, ...(before && { before }) }, signal }),
+        (before, signal) => findEntries({ data: { text: searched, before }, signal }),
         (signal) =>
           new Promise((resolve, reject) => {
             wantMore = resolve;
@@ -89,7 +88,7 @@ export function SearchDialog(props: {
       ? []
       : props.commands.filter(({ label }) => label.toLowerCase().includes(wanted));
   });
-  const date = createMemo(() => typedDate(text(), props.today));
+  const date = createMemo(() => typedDate(text(), todayInTokyo()));
 
   createEffect(
     () => props.open,
@@ -121,6 +120,7 @@ export function SearchDialog(props: {
         class="search"
         // Not the default: after a touch, the dialog would open without a keyboard.
         initialFocus=".search-input"
+        finalFocus={props.finalFocus}
       >
         <DialogTitle class="visually-hidden">Search</DialogTitle>
         <Command

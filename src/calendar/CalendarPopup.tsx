@@ -13,8 +13,8 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { createDeferred, createSignal, flush, onCleanup } from "solid-js";
 import { asking } from "../calls/ask";
-import { fetchDates } from "../diary/diary.functions";
-import { formatIsoDate } from "../lib/date";
+import { formatIsoDate, todayInTokyo } from "../lib/date";
+import { findDates } from "./calendar.functions";
 import "./calendar.css";
 
 // Not the first entry: the year list must never stand between the owner and a day.
@@ -28,18 +28,12 @@ interface Marks {
 const NO_MARKS: Marks = { dates: new Set(), failed: false };
 
 async function* loadMarks(month: string, signal: AbortSignal): AsyncGenerator<Marks, void> {
-  const { daysInMonth } = Temporal.PlainYearMonth.from(month);
-  const data = { from: `${month}-01`, to: `${month}-${daysInMonth}` };
-  for await (const dates of asking((attempt) => fetchDates({ data, signal: attempt }), signal)) {
+  for await (const dates of asking(() => findDates({ data: { month }, signal }), signal)) {
     yield { dates: new Set(dates), failed: dates === undefined };
   }
 }
 
-export function CalendarPopup(props: {
-  date: string;
-  today: string;
-  onPick: (target: string) => void;
-}) {
+export function CalendarPopup(props: { date: string; onPick: (date: string) => void }) {
   const [shownMonth, setShownMonth] = createSignal<string>();
   const [picked, setPicked] = createSignal(false);
   let trigger!: HTMLButtonElement;
@@ -67,13 +61,13 @@ export function CalendarPopup(props: {
     setShownMonth(open ? props.date.slice(0, 7) : undefined);
   }
 
-  function pick(target: string) {
+  function pick(date: string) {
     // Not left to the popover: it gives focus back a moment after closing, over what `onPick` focused.
     setPicked(true);
     setShownMonth(undefined);
     flush();
     trigger.focus();
-    props.onPick(target);
+    props.onPick(date);
   }
 
   return (
@@ -99,8 +93,8 @@ export function CalendarPopup(props: {
           month={month()}
           onMonthChange={(next) => setShownMonth(next)}
           min={EARLIEST}
-          max={props.today}
-          today={props.today}
+          max={todayInTokyo()}
+          today={todayInTokyo()}
           weekStartsOn={0}
           locale="en-US"
           monthFormat="short"
@@ -144,7 +138,7 @@ export function CalendarPopup(props: {
             </CalendarWeeks>
           </CalendarGrid>
         </Calendar>
-        <button type="button" class="calendar-today" onClick={() => pick("today")}>
+        <button type="button" class="calendar-today" onClick={() => pick(todayInTokyo())}>
           Today
         </button>
         <div class="calendar-status" role="status">

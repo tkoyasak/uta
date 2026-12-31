@@ -1,15 +1,6 @@
 import init, { format } from "@tkoyasak/bmd/wasm";
-import { reportOutdated } from "../calls/transport";
 
-export async function loadFormatter(): Promise<void> {
-  try {
-    await init();
-  } catch (error) {
-    // The file of an earlier deploy is gone, and the page answers in its place.
-    reportOutdated();
-    throw error;
-  }
-}
+export const loadFormatter = async () => void (await init());
 
 // What the text says, without what a formatter may change: white space, table lines, and the case of
 // a checked box.

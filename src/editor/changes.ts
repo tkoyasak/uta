@@ -3,7 +3,7 @@ import { diff } from "@codemirror/merge";
 import { Annotation, Compartment } from "@codemirror/state";
 import type { EditorState, TransactionSpec } from "@codemirror/state";
 
-export const fromServer = Annotation.define<boolean>();
+export const fromElsewhere = Annotation.define<boolean>();
 
 // Not without a limit: two long texts with little in common take seconds.
 const LIMIT = { timeout: 50 };
@@ -27,10 +27,10 @@ export const undoable = past.of(history());
 
 // Not only left out of the history: the letters that the user had typed before and that are in this
 // text too would still count as typed, and undo would take them out of it.
-export const showServerText = (state: EditorState, text: string): Array<TransactionSpec> => [
+export const showFromElsewhere = (state: EditorState, text: string): Array<TransactionSpec> => [
   {
     changes: changesTo(state, text),
-    annotations: fromServer.of(true),
+    annotations: fromElsewhere.of(true),
     effects: past.reconfigure([]),
   },
   { effects: past.reconfigure(history()) },

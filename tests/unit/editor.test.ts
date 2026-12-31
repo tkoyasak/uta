@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 import {
   normalizeLineBreaks,
   showFormatted,
-  showServerText,
+  showFromElsewhere,
   undoable,
 } from "../../src/editor/changes";
 import { formatted, loadFormatter } from "../../src/editor/format";
@@ -24,8 +24,8 @@ function editor(doc: string, cursor = doc.length) {
     type: (from: number, insert: string) =>
       dispatch({ changes: { from, insert }, userEvent: "input.type" }),
     pause: () => dispatch({ annotations: isolateHistory.of("full") }),
-    showServer(text: string) {
-      for (const spec of showServerText(state, text)) {
+    showFromElsewhere(text: string) {
+      for (const spec of showFromElsewhere(state, text)) {
         dispatch(spec);
       }
     },
@@ -42,7 +42,7 @@ const texts = fc
 describe("the server's text in the editor", () => {
   it("leaves the cursor at its place in the text", () => {
     const view = editor("first\nsecond", "first\nsec".length);
-    view.showServer("zeroth\nfirst\nsecond");
+    view.showFromElsewhere("zeroth\nfirst\nsecond");
     expect(view.cursor()).toBe("zeroth\nfirst\nsec".length);
   });
 
@@ -54,7 +54,7 @@ describe("the server's text in the editor", () => {
         view.pause();
         view.type(0, undone);
         view.undo();
-        view.showServer(server);
+        view.showFromElsewhere(server);
         view.redo();
         expect(view.text()).toBe(server);
         view.undo();
