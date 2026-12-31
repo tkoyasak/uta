@@ -137,16 +137,6 @@
   }
 }
 
-.calendar-today {
-  width: 100%;
-  min-height: var(--touch);
-  color: var(--accent);
-
-  &:hover {
-    background: var(--selected);
-  }
-}
-
 /* Not hidden while empty: screen readers hear what appears in an element that is there. */
 .calendar-status {
   padding: 0 8px;

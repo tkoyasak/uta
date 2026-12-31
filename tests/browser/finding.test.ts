@@ -254,7 +254,7 @@ test.describe("a page that is left open over midnight", () => {
     await expect.poll(() => app.body("2026-06-10")).toBe("late");
     await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-10"));
     await dateButton(page).click();
-    await page.getByRole("button", { name: "Today", exact: true }).click();
+    await day(page, "2026-06-11").click();
     await expect(dateButton(page)).toHaveText(formatIsoDate("2026-06-11"));
     await expect.poll(() => text(page)).toBe("");
     await expect(page).toHaveURL("/");

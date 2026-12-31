@@ -103,7 +103,7 @@ test.describe("typed text", () => {
     await visit(page, "/2026-01-02");
     await page.keyboard.type("last words");
     await dateButton(page).click();
-    await page.getByRole("button", { name: "Today", exact: true }).click();
+    await day(page, "2026-01-01").click();
     await expect.poll(() => app.body("2026-01-02")).toBe("last words");
   });
 

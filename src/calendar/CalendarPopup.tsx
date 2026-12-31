@@ -138,9 +138,6 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
             </CalendarWeeks>
           </CalendarGrid>
         </Calendar>
-        <button type="button" class="calendar-today" onClick={() => pick(todayInTokyo())}>
-          Today
-        </button>
         <div class="calendar-status" role="status">
           {marks().failed ? "Couldn’t load the marks. Trying again…" : ""}
         </div>
