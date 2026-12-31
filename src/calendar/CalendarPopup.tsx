@@ -10,7 +10,7 @@ import {
 } from "@ui-sdk/solid/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { Select, SelectContent, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
-import { createDeferred, createSignal, flush, onCleanup } from "solid-js";
+import { createDeferred, createSignal, flush, onCleanup, onSettled } from "solid-js";
 import { asking } from "../calls/ask";
 import { formatIsoDate, todayInTokyo } from "../lib/date";
 import { findDates } from "./calendar.functions";
@@ -50,6 +50,7 @@ async function* loadMarks(month: string, signal: AbortSignal): AsyncGenerator<Ma
 export function CalendarPopup(props: { date: string; onPick: (date: string) => void }) {
   const [shownMonth, setShownMonth] = createSignal<string>();
   const [picked, setPicked] = createSignal(false);
+  const [isBuiltAhead, setBuiltAhead] = createSignal(false);
   let trigger!: HTMLButtonElement;
 
   const isOpen = () => shownMonth() !== undefined;
@@ -68,8 +69,17 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
   );
   const hasEntry = (date: string) => marks().dates.has(date);
 
+  // Not left to the first opening: its code runs for the first time then, and the page stood still
+  // for a tenth of a second.
+  onSettled(() => {
+    const timer = setTimeout(() => setBuiltAhead(!isOpen()));
+    return () => clearTimeout(timer);
+  });
+
   function change(open: boolean) {
     if (open) {
+      // Not kept for later openings: the calendar would go on from the day that had the focus.
+      setBuiltAhead(false);
       setPicked(false);
     }
     const from = props.date < EARLIEST ? EARLIEST : props.date;
@@ -93,6 +103,7 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
       <PopoverContent
         class="calendar"
         aria-label="Choose a date"
+        keepMounted={isBuiltAhead()}
         collisionPadding={8}
         sideOffset={6}
         finalFocus={picked() ? "none" : "trigger"}

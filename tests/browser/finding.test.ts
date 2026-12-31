@@ -53,6 +53,29 @@ test.describe("the calendar", () => {
     await expect(page).toHaveTitle("2026-05-02 – Uta");
   });
 
+  test("starts at the open date, whatever date the page had first", async ({ page }) => {
+    await visit(page, "/2026-05-10");
+    await search(page, "2025-08-20");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL("/2025-08-20");
+    await expect(editor(page)).toBeFocused();
+    await dateButton(page).click();
+    await expect(monthSelect(page)).toHaveText("August 2025");
+    await expect(day(page, "2025-08-20")).toBeFocused();
+  });
+
+  test("starts at the open date again after the focus was on another day", async ({ page }) => {
+    await visit(page, "/2026-05-10");
+    await dateButton(page).click();
+    await expect(day(page, "2026-05-10")).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(day(page, "2026-05-03")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(calendar(page)).toBeHidden();
+    await dateButton(page).click();
+    await expect(day(page, "2026-05-10")).toBeFocused();
+  });
+
   test("marks the days with an entry", async ({ app, page }) => {
     await app.write("2025-02-03", "text");
     await visit(page, "/2025-02-10");
