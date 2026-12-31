@@ -35,10 +35,6 @@
      on the iPhone, and pulling down no longer reloaded. */
   scroll-padding-top: var(--header-height);
 
-  @media (min-width: 600px) {
-    --text-top: calc(2.5 * var(--row) - 26px);
-  }
-
   &:has(.conflict-other) {
     --text-top: 12px;
   }
