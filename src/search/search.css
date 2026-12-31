@@ -1,7 +1,7 @@
 .search-backdrop {
   position: fixed;
   inset: 0;
-  background: light-dark(rgb(43 40 51 / 0.25), rgb(0 0 0 / 0.5));
+  background: light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.5));
 }
 
 .search {
@@ -68,7 +68,7 @@
 .search-close {
   min-height: var(--touch);
   padding: 0 10px;
-  color: var(--accent);
+  color: var(--faint);
 }
 
 .search-list {
@@ -124,7 +124,6 @@
   overflow-wrap: anywhere;
 
   mark {
-    color: var(--accent);
     font-weight: 700;
   }
 }

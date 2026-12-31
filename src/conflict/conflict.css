@@ -59,7 +59,7 @@
 
     &:empty {
       margin: 0 1px;
-      border-left: 2px solid var(--accent);
+      border-left: 2px solid var(--ink);
     }
   }
 }

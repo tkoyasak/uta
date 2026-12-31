@@ -38,11 +38,10 @@ describe.each([
     ),
   );
   const pairs = [
-    ...["--ink", "--faint", "--accent"].flatMap((text) =>
+    ...["--ink", "--faint"].flatMap((text) =>
       ["--paper", "--raised", "--selected"].map((background) => [text, background] as const),
     ),
     ["--warning", "--paper"] as const,
-    ["--code", "--paper"] as const,
   ];
 
   it.each(pairs)("%s can be read on %s", (text, background) => {

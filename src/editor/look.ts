@@ -7,10 +7,9 @@ const highlights = HighlightStyle.define([
   { tag: [tags.heading, tags.strong], fontWeight: "700" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
-  { tag: tags.link, color: "var(--accent)" },
+  { tag: tags.link, textDecoration: "underline" },
   {
     tag: tags.monospace,
-    color: "var(--code)",
     fontFamily: 'ui-monospace, Menlo, "Hiragino Sans", monospace',
   },
   {
