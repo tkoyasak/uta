@@ -36,8 +36,9 @@ const theme = EditorView.theme({
     // Not by `alignItems`: CodeMirror's own is !important. A tap below the text must hit this.
     alignSelf: "stretch",
     minWidth: "0",
-    padding: "12px 16px 48px",
+    padding: "var(--text-top) 16px 48px",
     fontSize: "1.0625rem",
+    lineHeight: "var(--row)",
     lineBreak: "strict",
     caretColor: "var(--ink)",
     outline: "none",

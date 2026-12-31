@@ -8,11 +8,11 @@
   align-items: center;
   gap: 4px;
   width: 100%;
-  max-width: var(--column);
   height: var(--header-height);
-  margin: 0 auto;
-  padding: calc(4px + env(safe-area-inset-top)) max(4px, env(safe-area-inset-right)) 4px
-    max(4px, env(safe-area-inset-left));
+  /* Not a `max-width`: the dots beside it would leave a hole where the header is. */
+  --beside: calc(50% - var(--column) / 2 + 4px);
+  padding: calc(4px + env(safe-area-inset-top)) max(4px, env(safe-area-inset-right), var(--beside))
+    4px max(4px, env(safe-area-inset-left), var(--beside));
   background: var(--paper);
   line-height: 1.4;
 }

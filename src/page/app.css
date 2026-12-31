@@ -10,6 +10,7 @@
   --line: light-dark(#e6e3df, #383735);
   --selected: light-dark(#efedea, #31302e);
   --warning: light-dark(#9a4a12, #f0ab74);
+  --dot: light-dark(#dedbd6, #33322f);
 
   --radius: 10px;
   --shadow: 0 8px 30px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.5));
@@ -17,15 +18,32 @@
   --touch: 44px;
 
   --column: 44rem;
+  /* Not a ratio: the lines would drift away from the dots. */
+  --row: 1.875rem;
+  --text-top: 12px;
   --header-height: calc(53px + env(safe-area-inset-top));
 
-  background: var(--paper);
+  /* Half a row up and left of the text: a dot is in the middle of its tile, and has to be between two lines. */
+  background: radial-gradient(circle, var(--dot) 1px, transparent 1.4px)
+    max(16px - var(--row) / 2, 50% - var(--column) / 2 + 16px)
+    calc(var(--header-height) + var(--text-top) - var(--row) / 2) / var(--row) var(--row)
+    var(--paper);
   color: var(--ink);
   font-family: system-ui, "Hiragino Sans", sans-serif;
   line-height: 1.8;
   /* No `overscroll-behavior`: it holds the header while the page is pulled, but scrolling felt stiff
      on the iPhone, and pulling down no longer reloaded. */
   scroll-padding-top: var(--header-height);
+
+  @media (min-width: 600px) {
+    --text-top: var(--row);
+  }
+
+  /* The choice above the texts moves them off the dots. */
+  &:has(.conflict-other) {
+    --text-top: 12px;
+    background-image: none;
+  }
 }
 
 *,
@@ -106,7 +124,7 @@ body:has(.page-waiting) {
 .page-waiting {
   visibility: var(--waiting-visibility);
   margin: 0;
-  padding: 12px 16px;
+  padding: var(--text-top) 16px 12px;
   color: var(--faint);
 
   &.page-failing {
