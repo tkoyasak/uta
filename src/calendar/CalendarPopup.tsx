@@ -41,9 +41,21 @@ interface Marks {
 
 const NO_MARKS: Marks = { dates: new Set(), failed: false };
 
-async function* loadMarks(month: string, signal: AbortSignal): AsyncGenerator<Marks, void> {
+async function* loadMarks(
+  month: string,
+  before: Marks,
+  isOpen: boolean,
+  signal: AbortSignal,
+): AsyncGenerator<Marks, void> {
   for await (const dates of asking(() => findDates({ data: { month }, signal }), signal)) {
-    yield { dates: new Set(dates), failed: dates === undefined };
+    yield {
+      dates: dates === undefined ? before.dates : new Set(dates),
+      failed: dates === undefined && isOpen,
+    };
+    // Not tried again while it is closed: opening it asks once more.
+    if (!isOpen) {
+      return;
+    }
   }
 }
 
@@ -56,14 +68,12 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
   const [isBuiltAhead, setBuiltAhead] = createSignal(false);
   let trigger!: HTMLButtonElement;
 
+  // Not only while it is open: the days would change their color when the answer arrives.
   const marks = createDeferred<Marks>(
-    () => {
-      if (!isOpen()) {
-        return NO_MARKS;
-      }
-      const closed = new AbortController();
-      onCleanup(() => closed.abort());
-      return loadMarks(month(), closed.signal);
+    (before = NO_MARKS) => {
+      const replaced = new AbortController();
+      onCleanup(() => replaced.abort());
+      return loadMarks(month(), before, isOpen(), replaced.signal);
     },
     { loadingValue: NO_MARKS },
   );

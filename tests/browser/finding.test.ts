@@ -86,6 +86,16 @@ test.describe("the calendar", () => {
     await expect(daysWithEntry(page)).toHaveCount(0);
   });
 
+  test("has the marks of the open month from the start", async ({ app, page }) => {
+    await app.write("2025-02-03", "text");
+    const answered = page.waitForResponse(DATES);
+    await visit(page, "/2025-02-10");
+    await (await answered).finished();
+    await page.route(DATES, () => {});
+    await dateButton(page).click();
+    await expect(daysWithEntry(page)).toHaveText(["3"]);
+  });
+
   test("closes for good when a day of another month is picked", async ({ page }) => {
     await visit(page, "/2026-05-10");
     await dateButton(page).click();
@@ -197,9 +207,9 @@ test.describe("the calendar", () => {
     page,
   }) => {
     await app.write("2025-03-03", "text");
-    await visit(page, "/2025-03-10");
     let isDown = true;
     await page.route(DATES, (route) => (isDown ? route.abort() : route.continue()));
+    await visit(page, "/2025-03-10");
     await dateButton(page).click();
     const status = calendar(page).getByRole("status");
     await expect(status).toContainText("Trying again");
