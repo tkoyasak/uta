@@ -106,7 +106,7 @@ export function App() {
       <SearchDialog
         open={searchOpen()}
         onOpenChange={(open) => setSearchOpen(open)}
-        finalFocus={isLoading() ? ".calendar-trigger" : "trigger"}
+        finalFocus={isLoading() ? ".calendar-trigger" : undefined}
         commands={commands}
         onPick={pick}
       />
