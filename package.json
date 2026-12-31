@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "migrate:local": "cf d1 migrations apply aa1e0cbd-5e4a-40c3-8da3-bb5cc51bb443 --local",
+    "migrate:local": "cf d1 migrations apply 19671ae6-4563-439b-8466-0a0e3e208c23 --local",
     "dev": "vpr migrate:local && vp dev",
     "build": "vp build",
     "preview": "vp preview",

@@ -13,7 +13,8 @@ There is no CI, so each step is run by hand. The commands to roll back, copy and
 - **Rocket Loader is off** for `tkoyasak.dev`. It rewrites script tags, and the page compares its own to
   notice a new version.
 - **The database runs in Osaka.** To create one again, leave out `--primary-location-hint`: with `apac` it ran
-  in Singapore.
+  in Singapore. Without a hint, some ran in Tokyo. `vpx cf d1 query <id> --sql "SELECT 1"` says where, as
+  `served_by_colo`. If that is not `KIX`, delete the new database while it is empty, and try again.
 
 ## Deploy
 
@@ -57,6 +58,9 @@ vpx cf workers deployments create --worker uta --strategy percentage \
 ```
 
 This [changes neither the database nor the devices](https://developers.cloudflare.com/workers/versions-and-deployments/rollbacks/).
+
+There is no way back to a version from before 2026-12-31. It uses an older database, also named `uta`, that was
+deleted on that day.
 
 ## Copy the diary
 
