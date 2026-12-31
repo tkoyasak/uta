@@ -1,2 +1,7 @@
+# Not without 'wasm-unsafe-eval': the formatter is WebAssembly.
+# Not a hash in place of 'unsafe-inline' for scripts: TanStack writes other ones into each build.
+# Not without 'unsafe-inline' for styles: CodeMirror adds its own to the page.
+# Not `immutable` for the files in /assets/: a missing one is answered with the page itself, and a
+# device that asks for it in the middle of a deploy would keep that in place of the script.
 /*
-  Content-Security-Policy: frame-ancestors 'none'
+  Content-Security-Policy: default-src 'none'; connect-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
