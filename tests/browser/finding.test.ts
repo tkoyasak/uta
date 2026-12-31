@@ -102,6 +102,25 @@ test.describe("the calendar", () => {
     });
   });
 
+  test("moves the list of months by the wheel, and not by pointing at its ends", async ({
+    page,
+  }) => {
+    await visit(page, "/2025-05-10");
+    await dateButton(page).click();
+    await monthSelect(page).click();
+    await expect(months(page).filter({ hasText: "May 2025" })).toBeFocused();
+    const list = page.getByRole("listbox", { name: "Month" });
+    const scrolled = () => list.evaluate((element) => element.scrollTop);
+    const { x, y, width, height } = (await list.boundingBox())!;
+    const before = await scrolled();
+    for (const at of [y + height - 8, y + 8]) {
+      await page.mouse.move(x + width / 2, at, { steps: 5 });
+      expect(await scrolled()).toBe(before);
+    }
+    await page.mouse.wheel(0, 200);
+    await expect.poll(scrolled).toBeGreaterThan(before);
+  });
+
   test("closes only the list of months with Escape", async ({ page }) => {
     await visit(page, "/2026-05-10");
     await dateButton(page).click();

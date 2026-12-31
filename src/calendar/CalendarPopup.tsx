@@ -29,6 +29,11 @@ function monthsUntil(latest: string) {
   });
 }
 
+// Not left to the select: it scrolls each month that the pointer reaches fully into view.
+function ignorePointing(list: HTMLElement) {
+  list.addEventListener("pointermove", (event) => event.stopPropagation(), { capture: true });
+}
+
 interface Marks {
   dates: ReadonlySet<string>;
   failed: boolean;
@@ -128,6 +133,7 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
                 <SelectValue />
               </SelectTrigger>
               <SelectContent
+                ref={ignorePointing}
                 class="calendar-months"
                 collisionPadding={8}
                 sideOffset={4}

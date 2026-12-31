@@ -85,6 +85,11 @@
   box-shadow: var(--shadow);
   color: var(--ink);
 
+  &[data-modality="pointer"] [data-slot="select-item"]:hover,
+  &[data-modality="keyboard"] [data-highlighted] {
+    background: var(--selected);
+  }
+
   [data-slot="select-item"] {
     display: grid;
     place-items: center;
@@ -94,10 +99,6 @@
 
     &:focus-visible {
       outline-offset: -2px;
-    }
-
-    &[data-highlighted] {
-      background: var(--selected);
     }
 
     &[data-selected] {
