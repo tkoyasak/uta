@@ -26,6 +26,7 @@ export function App() {
   const desk = createDesk(createDevice(), untrack(dateInAddress), () => setView(desk.view()));
   const [view, setView] = createSignal(desk.view());
   const [searchOpen, setSearchOpen] = createSignal(false);
+  const [isTyping, setTyping] = createSignal(false);
   const editor = { current: undefined as EditorHandle | undefined };
   const { format, formatFailed } = createFormatting(editor);
 
@@ -58,6 +59,7 @@ export function App() {
   createEffect(dateInAddress, (date) => {
     if (date !== desk.view().date) {
       desk.go(date);
+      setTyping(false);
     }
   });
 
@@ -78,6 +80,7 @@ export function App() {
     // Not left to `useShortcut`: it pauses under an open popup and runs once for a held key, and the
     // browser would then open its save dialog.
     addEventListener("keydown", keepFromSaveDialog, { signal });
+    addEventListener("pointermove", () => setTyping(false), { signal });
     desk.sync();
     return () => closing.abort();
   });
@@ -99,9 +102,20 @@ export function App() {
 
   return (
     <>
-      <Header view={view()} formatFailed={formatFailed()} onPick={pick} onSearch={openSearch} />
+      <Header
+        view={view()}
+        formatFailed={formatFailed()}
+        isTyping={isTyping()}
+        onPick={pick}
+        onSearch={openSearch}
+      />
       <main class="page">
-        <Entry view={view()} onReady={ready} onChosen={() => editor.current?.focus()} />
+        <Entry
+          view={view()}
+          onReady={ready}
+          onChosen={() => editor.current?.focus()}
+          onType={() => setTyping(true)}
+        />
       </main>
       <SearchDialog
         open={searchOpen()}

@@ -8,11 +8,12 @@ import "./header.css";
 export function Header(props: {
   view: View;
   formatFailed: boolean;
+  isTyping: boolean;
   onPick: (date: string) => void;
   onSearch: () => void;
 }) {
   return (
-    <header class="header">
+    <header class={["header", { "is-typing": props.isTyping }]}>
       <div class="header-date">
         <CalendarPopup date={props.view.date} onPick={props.onPick} />
       </div>

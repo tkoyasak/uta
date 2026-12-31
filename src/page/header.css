@@ -17,6 +17,18 @@
   line-height: 1.4;
 }
 
+/* Only with a mouse, since moving it brings them back. The notice always stays. */
+@media (hover: hover) and (pointer: fine) {
+  .header-date,
+  .header-search {
+    transition: opacity 0.3s;
+
+    .header.is-typing &:not(:focus-within, :has([data-open])) {
+      opacity: 0;
+    }
+  }
+}
+
 .header-date {
   min-width: var(--touch);
 }
