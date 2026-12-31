@@ -4,6 +4,7 @@ import {
   CommandItem,
   CommandList,
   CommandShortcut,
+  CommandStatus,
 } from "@ui-sdk/solid/command";
 import {
   Dialog,
@@ -138,7 +139,6 @@ export function SearchDialog(props: {
           }}
           onAction={act}
           onLoadMore={() => wantMore?.()}
-          announcement={() => null}
         >
           <div class="search-bar">
             <CommandInput
@@ -185,9 +185,7 @@ export function SearchDialog(props: {
               )}
             </For>
           </CommandList>
-          <div class="search-status" role="status">
-            {status()}
-          </div>
+          <CommandStatus class="search-status">{status()}</CommandStatus>
         </Command>
       </DialogContent>
     </Dialog>
