@@ -6,13 +6,7 @@ import {
   CommandShortcut,
   CommandStatus,
 } from "@ui-sdk/solid/command";
-import {
-  Dialog,
-  DialogBackdrop,
-  DialogClose,
-  DialogContent,
-  DialogTitle,
-} from "@ui-sdk/solid/dialog";
+import { Dialog, DialogClose, DialogContent, DialogTitle } from "@ui-sdk/solid/dialog";
 import {
   createDeferred,
   createEffect,
@@ -120,7 +114,6 @@ export function SearchDialog(props: {
 
   return (
     <Dialog open={props.open} onOpenChange={(open) => props.onOpenChange(open)}>
-      <DialogBackdrop class="search-backdrop" />
       <DialogContent
         class="search"
         // Not the default: after a touch, the dialog would open without a keyboard.
