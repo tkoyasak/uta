@@ -2,10 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { asking } from "../../src/calls/ask";
 
 beforeEach(() => void vi.useFakeTimers());
-afterEach(() => {
-  vi.useRealTimers();
-  vi.restoreAllMocks();
-});
+afterEach(() => void vi.useRealTimers());
 
 describe("asking the server", () => {
   it("goes on until it answers, ever more slowly", async () => {
@@ -30,27 +27,6 @@ describe("asking the server", () => {
     }
     await done;
     expect(answers).toEqual([undefined, undefined, undefined, undefined, undefined, "answer"]);
-  });
-
-  it("gives up on a request without an answer, and asks again", async () => {
-    const late = new AbortController();
-    vi.spyOn(AbortSignal, "timeout").mockReturnValueOnce(late.signal);
-    const ask = vi
-      .fn<(signal: AbortSignal) => Promise<string>>()
-      .mockImplementationOnce(
-        (signal) =>
-          new Promise((_, reject) => {
-            signal.addEventListener("abort", () => reject(new Error("Aborted")));
-          }),
-      )
-      .mockResolvedValue("answer");
-    const answers = asking(ask, new AbortController().signal);
-    const first = answers.next();
-    late.abort();
-    expect(await first).toEqual({ done: false, value: undefined });
-    const second = answers.next();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(await second).toEqual({ done: false, value: "answer" });
   });
 
   it("ends when the answer is not wanted any more", async () => {

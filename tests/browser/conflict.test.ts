@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import {
+  comeBack,
   conflictNote,
   editor,
   expect,
@@ -40,7 +41,7 @@ test.describe("a conflict", () => {
     await expect(notice(page)).toHaveText("Not saved: conflict");
     await expect(otherText(page).getByText("other", { exact: true })).toBeVisible();
     expect(await text(page)).toBe("base own");
-    const saves = requestsTo(page, "saveEntry");
+    const saves = requestsTo(page, "saveText");
     await page.keyboard.type("!");
     await page.clock.runFor(60_000);
     expect(await app.body("2026-04-01")).toBe("other");
@@ -93,6 +94,27 @@ test.describe("a conflict", () => {
     await expect(keep).toBeEnabled();
   });
 
+  test("does not let a button give up a text that has only just appeared", async ({
+    app,
+    page,
+    inConflict,
+  }) => {
+    await page.clock.install();
+    await inConflict("2026-04-09");
+    const keep = page.getByRole("button", { name: "Keep my text" });
+    await page.clock.runFor(800);
+    await expect(keep).toBeEnabled();
+    await page.clock.pauseAt(Date.now() + 60_000);
+    await app.write("2026-04-09", "newer");
+    await comeBack(page);
+    await expect(keep).toBeDisabled();
+    await page.clock.runFor(799);
+    await expect(otherText(page)).toContainText("newer");
+    await expect(keep).toBeDisabled();
+    await page.clock.runFor(1);
+    await expect(keep).toBeEnabled();
+  });
+
   test("marks what differs, and scrolls to it in the other text but not in the page", async ({
     app,
     page,
@@ -140,6 +162,23 @@ test.describe("a conflict", () => {
       await expect(choice).toBeInViewport({ ratio: 1 });
     }
     await expect(conflictNote(page)).toBeFocused();
+  });
+
+  test("of the texts of two tabs is shown too, also once one of the tabs is closed", async ({
+    app,
+    context,
+    page,
+  }) => {
+    await visit(page, "/2026-04-08");
+    await leaveDraft(context, "2026-04-08", "own");
+    await page.keyboard.type("other");
+    await conflictNote(page).waitFor();
+    expect(await text(page)).toBe("other");
+    await expect(otherText(page)).toContainText("own");
+    await page.getByRole("button", { name: "Use the other text" }).click();
+    await expect.poll(() => app.body("2026-04-08")).toBe("own");
+    await expect(conflictNote(page)).toBeHidden();
+    await expect(notice(page)).toBeEmpty();
   });
 
   test("on another date is named with a link, while the other drafts are saved", async ({

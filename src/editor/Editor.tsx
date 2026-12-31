@@ -1,13 +1,13 @@
 import { historyKeymap, insertNewline, redo, standardKeymap, undo } from "@codemirror/commands";
 import { EditorState } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
-import { onSettled } from "solid-js";
-import type { Writer } from "../writing/writer";
+import type { ViewUpdate } from "@codemirror/view";
+import { createEffect, onSettled } from "solid-js";
 import {
-  fromServer,
+  fromElsewhere,
   normalizeLineBreaks,
   showFormatted,
-  showServerText,
+  showFromElsewhere,
   undoable,
 } from "./changes";
 import { watchConversions } from "./conversion";
@@ -52,14 +52,37 @@ function rejectAfter(ms: number, signal: AbortSignal) {
   });
 }
 
-export function Editor(props: { writer: Writer; onReady: (handle: EditorHandle) => () => void }) {
+export function Editor(props: {
+  text: string;
+  onType: (text: string) => void;
+  onConverting: (active: boolean) => void;
+  onReady: (handle: EditorHandle) => () => void;
+}) {
   let host!: HTMLDivElement;
+  let view: EditorView | undefined;
+
+  // Not each text: what was typed comes back here as it is.
+  createEffect(
+    () => props.text,
+    (text) => {
+      if (view !== undefined && view.state.doc.toString() !== normalizeLineBreaks(text)) {
+        for (const spec of showFromElsewhere(view.state, text)) {
+          view.dispatch(spec);
+        }
+      }
+    },
+  );
+
+  function handleUpdate({ transactions, state }: ViewUpdate) {
+    if (transactions.some((tr) => tr.docChanged && !tr.annotation(fromElsewhere))) {
+      props.onType(state.doc.toString());
+    }
+  }
 
   onSettled(() => {
-    const { writer } = props;
-    const conversions = watchConversions((active) => writer.setConverting(active));
-    const doc = normalizeLineBreaks(writer.view().writing.text);
-    const view = new EditorView({
+    const conversions = watchConversions((active) => props.onConverting(active));
+    const doc = normalizeLineBreaks(props.text);
+    view = new EditorView({
       parent: host,
       state: EditorState.create({
         doc,
@@ -71,21 +94,9 @@ export function Editor(props: { writer: Writer; onReady: (handle: EditorHandle) 
           conversions.extension,
           cursorToEndBelowText,
           EditorView.contentAttributes.of({ "aria-label": "Entry", lang: "ja" }),
-          EditorView.updateListener.of(({ transactions, state }) => {
-            if (transactions.some((tr) => tr.docChanged && !tr.annotation(fromServer))) {
-              writer.type(state.doc.toString());
-            }
-          }),
+          EditorView.updateListener.of(handleUpdate),
         ],
       }),
-    });
-    let isOpen = true;
-    const stopListening = writer.subscribe({
-      replaced(text) {
-        for (const spec of showServerText(view.state, text)) {
-          view.dispatch(spec);
-        }
-      },
     });
 
     async function format() {
@@ -93,7 +104,7 @@ export function Editor(props: { writer: Writer; onReady: (handle: EditorHandle) 
       try {
         const ready = loadFormatter().then(() => conversions.whenEnded());
         await Promise.race([ready, rejectAfter(FORMAT_DEADLINE, deadline.signal)]);
-        if (isOpen) {
+        if (view !== undefined) {
           view.dispatch(showFormatted(view.state, formatted(view.state.doc.toString())));
         }
       } finally {
@@ -101,12 +112,11 @@ export function Editor(props: { writer: Writer; onReady: (handle: EditorHandle) 
       }
     }
 
-    const unready = props.onReady({ focus: () => view.focus(), format });
+    const unready = props.onReady({ focus: () => view?.focus(), format });
     return () => {
-      isOpen = false;
       unready();
-      stopListening();
-      view.destroy();
+      view?.destroy();
+      view = undefined;
       conversions.stop();
     };
   });

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import * as v from "valibot";
-import { ANSWER_TIMEOUT } from "../../../src/calls/ask";
+import { ANSWER_TIMEOUT } from "../../../src/calls/transport";
 import { createDesk } from "../../../src/saving/desk";
 import type { View } from "../../../src/saving/desk";
 import { createDrafts } from "../../../src/saving/drafts";

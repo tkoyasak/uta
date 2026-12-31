@@ -25,6 +25,7 @@ export default defineConfig({
             },
           })),
         ],
+        define: { BUILD_ID: '"a build"' },
         test: {
           name: "worker",
           include: ["tests/worker/**/*.test.ts"],
