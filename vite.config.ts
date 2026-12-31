@@ -48,9 +48,13 @@ export default defineConfig(({ command }) => ({
     tanstackStart(start),
     solid({ ssr: true }),
   ]),
-  define: { BUILD_ID: JSON.stringify(buildId) },
+  define: {
+    BUILD_ID: JSON.stringify(buildId),
+  },
   // Not the default, which is older: nothing replaces `Temporal` in a browser without it.
-  build: { target: ["chrome144", "edge144", "firefox139", "safari27.3", "ios27.3"] },
+  build: {
+    target: ["chrome144", "edge144", "firefox139", "safari27.3", "ios27.3"],
+  },
   environments: {
     ssr: {
       // Not left to TanStack: it sets this for its own process, and the Worker that draws the shell
@@ -84,7 +88,12 @@ export default defineConfig(({ command }) => ({
       // Not for Playwright: it reads from the pattern which fixtures to start, also if there are none.
       { files: ["tests/browser/**"], rules: { "eslint/no-empty-pattern": "off" } },
     ],
-    options: { typeAware: true, typeCheck: true },
+    options: {
+      typeAware: true,
+      typeCheck: true,
+    },
   },
-  fmt: { ignorePatterns: GENERATED },
+  fmt: {
+    ignorePatterns: GENERATED,
+  },
 }));
