@@ -79,8 +79,15 @@ test.describe("the calendar", () => {
     await visit(page, "/2025-08-10");
     await dateButton(page).click();
     const months = monthSelect(page).getByRole("option");
-    await expect(months.first()).toHaveText("January 1900");
+    await expect(months.first()).toHaveText("January 2020");
     await expect(months.last()).toHaveText("May 2026");
+  });
+
+  test("starts at its first month for a date from before it", async ({ page }) => {
+    await visit(page, "/2019-05-10");
+    await dateButton(page).click();
+    await expect(shownMonth(page)).toHaveText("January 2020");
+    await expect(day(page, "2020-01-01")).toBeFocused();
   });
 
   test("closes only the list of months with Escape", async ({ page }) => {

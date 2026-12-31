@@ -15,8 +15,7 @@ import { formatIsoDate, todayInTokyo } from "../lib/date";
 import { findDates } from "./calendar.functions";
 import "./calendar.css";
 
-// Not the first entry: the list of months must never stand between the owner and a day.
-const EARLIEST = "1900-01-01";
+const EARLIEST = "2020-01-01";
 
 const monthFormat = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
 
@@ -76,7 +75,8 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
     if (open) {
       setPicked(false);
     }
-    setShownMonth(open ? props.date.slice(0, 7) : undefined);
+    const from = props.date < EARLIEST ? EARLIEST : props.date;
+    setShownMonth(open ? from.slice(0, 7) : undefined);
   }
 
   function pick(date: string) {
