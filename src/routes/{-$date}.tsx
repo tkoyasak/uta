@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/solid-router";
 import { isDate } from "../lib/date";
 import { EntryPage } from "../page/EntryPage";
-import { redirectToToday } from "../page/redirect";
+import { redirectToToday } from "./-redirect";
 
 export const Route = createFileRoute("/{-$date}")({
   loader: {
