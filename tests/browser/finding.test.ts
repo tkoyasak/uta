@@ -86,6 +86,16 @@ test.describe("the calendar", () => {
     await expect(daysWithEntry(page)).toHaveCount(0);
   });
 
+  test("closes for good when a day of another month is picked", async ({ page }) => {
+    await visit(page, "/2026-05-10");
+    await dateButton(page).click();
+    await page.getByRole("button", { name: "Previous month" }).click();
+    await day(page, "2026-04-15").click();
+    await expect(page).toHaveURL("/2026-04-15");
+    await expect(editor(page)).toBeFocused();
+    await expect(calendar(page)).toBeHidden();
+  });
+
   test("leads to a month of another year in one choice", async ({ app, page }) => {
     await app.write("2024-02-03", "text");
     await visit(page, "/2026-05-10");

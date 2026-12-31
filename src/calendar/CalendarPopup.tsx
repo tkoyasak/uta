@@ -47,23 +47,23 @@ async function* loadMarks(month: string, signal: AbortSignal): AsyncGenerator<Ma
   }
 }
 
+const monthToShow = (date: string) => (date < EARLIEST ? EARLIEST : date).slice(0, 7);
+
 export function CalendarPopup(props: { date: string; onPick: (date: string) => void }) {
-  const [shownMonth, setShownMonth] = createSignal<string>();
+  const [isOpen, setOpen] = createSignal(false);
+  const [month, setMonth] = createSignal(() => monthToShow(props.date));
   const [picked, setPicked] = createSignal(false);
   const [isBuiltAhead, setBuiltAhead] = createSignal(false);
   let trigger!: HTMLButtonElement;
 
-  const isOpen = () => shownMonth() !== undefined;
-  const month = () => shownMonth() ?? props.date.slice(0, 7);
   const marks = createDeferred<Marks>(
     () => {
-      const shown = shownMonth();
-      if (shown === undefined) {
+      if (!isOpen()) {
         return NO_MARKS;
       }
       const closed = new AbortController();
       onCleanup(() => closed.abort());
-      return loadMarks(shown, closed.signal);
+      return loadMarks(month(), closed.signal);
     },
     { loadingValue: NO_MARKS },
   );
@@ -82,14 +82,14 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
       setBuiltAhead(false);
       setPicked(false);
     }
-    const from = props.date < EARLIEST ? EARLIEST : props.date;
-    setShownMonth(open ? from.slice(0, 7) : undefined);
+    setMonth(monthToShow(props.date));
+    setOpen(open);
   }
 
   function pick(date: string) {
     // Not left to the popover: it gives focus back a moment after closing, over what `onPick` focused.
     setPicked(true);
-    setShownMonth(undefined);
+    setOpen(false);
     flush();
     trigger.focus();
     props.onPick(date);
@@ -117,7 +117,7 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
             }
           }}
           month={month()}
-          onMonthChange={(next) => setShownMonth(next)}
+          onMonthChange={(next) => setMonth(next)}
           min={EARLIEST}
           max={todayInTokyo()}
           today={todayInTokyo()}
@@ -136,7 +136,7 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
               value={month()}
               onValueChange={(next) => {
                 if (next !== null) {
-                  setShownMonth(next);
+                  setMonth(next);
                 }
               }}
             >
