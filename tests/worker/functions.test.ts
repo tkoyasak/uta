@@ -193,10 +193,4 @@ describe("the server", () => {
       expect(answer.headers.get("cache-control")).toBe("no-store");
     }
   });
-
-  // The status that tells a page from before `uta-build` to load itself again.
-  it.each(["fetchEntry", "saveEntry", "fetchDates"])("answers 404 to %s", async (name) => {
-    const answer = await fetchFrom(`/_serverFn/data/${name}`);
-    expect(answer.status).toBe(404);
-  });
 });

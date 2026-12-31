@@ -9,17 +9,9 @@ import "./start";
 // `saveText` could be refused.
 configureServerFunctionsServer({ bodySizeLimit: Infinity });
 
-// Not left to TanStack: it answers 500, as if the database had failed, and a page from before `uta-build`
-// then does not notice that it is outdated.
-const GONE = new Set(
-  ["fetchEntry", "saveEntry", "fetchDates"].map((name) => `/_serverFn/data/${name}`),
-);
-
 export default createServerEntry({
   async fetch(request) {
-    const response = GONE.has(new URL(request.url).pathname)
-      ? new Response(null, { status: 404 })
-      : await handler.fetch(request);
+    const response = await handler.fetch(request);
     response.headers.set("cache-control", "no-store");
     response.headers.set("uta-build", BUILD_ID);
     return response;
