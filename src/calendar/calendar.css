@@ -60,23 +60,66 @@
   }
 }
 
+.calendar-select,
+.calendar-select::picker(select) {
+  /* Not the popup of the system: it aligns the months to the left, whatever `text-align` says. */
+  appearance: base-select;
+}
+
 .calendar-select {
   flex: 1;
+  align-items: center;
+  justify-content: center;
   min-width: 0;
   min-height: var(--touch);
   padding: 0 4px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-  appearance: none;
   background: none;
   /* Not less: Safari would zoom in. */
   font-size: 16px;
   text-align: center;
-  text-align-last: center;
   cursor: pointer;
 
   &:hover {
     background: var(--selected);
+  }
+
+  &::picker-icon,
+  option::checkmark {
+    display: none;
+  }
+
+  &::picker(select) {
+    max-height: calc(6.5 * var(--touch));
+    margin-top: 4px;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--raised);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+  }
+
+  option {
+    justify-content: center;
+    min-height: var(--touch);
+    padding: 0;
+    border-radius: var(--radius);
+
+    &:hover,
+    &:focus-visible {
+      background: var(--selected);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    &:checked {
+      background: var(--selected);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
   }
 }
 

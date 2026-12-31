@@ -28,6 +28,8 @@ async function search(page: Page, typed: string) {
 }
 
 const calendar = (page: Page) => page.getByRole("dialog", { name: "Choose a date" });
+const monthSelect = (page: Page) => calendar(page).getByRole("combobox", { name: "Month" });
+const shownMonth = (page: Page) => monthSelect(page).getByRole("option", { selected: true });
 const searchDialog = (page: Page) => page.getByRole("dialog", { name: "Search" });
 const matches = (page: Page) => searchDialog(page).getByRole("option");
 
@@ -59,6 +61,37 @@ test.describe("the calendar", () => {
     await page.getByRole("button", { name: "Previous month" }).click();
     await expect(day(page, "2025-01-03")).toBeVisible();
     await expect(daysWithEntry(page)).toHaveCount(0);
+  });
+
+  test("leads to a month of another year in one choice", async ({ app, page }) => {
+    await app.write("2024-02-03", "text");
+    await visit(page, "/2026-05-10");
+    await dateButton(page).click();
+    await expect(shownMonth(page)).toHaveText("May 2026");
+    await monthSelect(page).selectOption("February 2024");
+    await expect(daysWithEntry(page)).toHaveText(["3"]);
+    await page.getByRole("button", { name: "Previous month" }).click();
+    await expect(shownMonth(page)).toHaveText("January 2024");
+  });
+
+  test("offers the months up to the one of today", async ({ page }) => {
+    await page.clock.setFixedTime("2026-05-31T12:00:00+09:00");
+    await visit(page, "/2025-08-10");
+    await dateButton(page).click();
+    const months = monthSelect(page).getByRole("option");
+    await expect(months.first()).toHaveText("January 1900");
+    await expect(months.last()).toHaveText("May 2026");
+  });
+
+  test("closes only the list of months with Escape", async ({ page }) => {
+    await visit(page, "/2026-05-10");
+    await dateButton(page).click();
+    await monthSelect(page).click();
+    const march = monthSelect(page).getByRole("option", { name: "March 2026" });
+    await expect(march).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(march).toBeHidden();
+    await expect(calendar(page)).toBeVisible();
   });
 
   test("marks today and no other day", async ({ page }) => {

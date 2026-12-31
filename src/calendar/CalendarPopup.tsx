@@ -3,22 +3,40 @@ import {
   CalendarDay,
   CalendarGrid,
   CalendarHeading,
-  CalendarMonthSelect,
   CalendarNext,
   CalendarPrevious,
   CalendarWeekdays,
   CalendarWeeks,
-  CalendarYearSelect,
 } from "@ui-sdk/solid/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
-import { createDeferred, createSignal, flush, onCleanup } from "solid-js";
+import { createDeferred, createSignal, flush, For, onCleanup } from "solid-js";
 import { asking } from "../calls/ask";
 import { formatIsoDate, todayInTokyo } from "../lib/date";
 import { findDates } from "./calendar.functions";
 import "./calendar.css";
 
-// Not the first entry: the year list must never stand between the owner and a day.
+// Not the first entry: the list of months must never stand between the owner and a day.
 const EARLIEST = "1900-01-01";
+
+const monthFormat = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric" });
+
+function monthsUntil(latest: string) {
+  const first = Temporal.PlainDate.from(EARLIEST);
+  const { months } = first.until(latest, { largestUnit: "months" });
+  return Array.from({ length: months + 1 }, (_, index) => {
+    const start = first.add({ months: index });
+    return { value: start.toString().slice(0, 7), label: monthFormat.format(start) };
+  });
+}
+
+function keepEscape(select: HTMLSelectElement) {
+  // Not `onKeyDown`: Solid calls it from the document, where the popover has already heard the key.
+  select.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && select.matches(":open")) {
+      event.stopPropagation();
+    }
+  });
+}
 
 interface Marks {
   dates: ReadonlySet<string>;
@@ -105,8 +123,17 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
           <div class="calendar-bar">
             <CalendarPrevious class="calendar-step" aria-label="Previous month" />
             <CalendarHeading class="visually-hidden" />
-            <CalendarMonthSelect class="calendar-select" aria-label="Month" />
-            <CalendarYearSelect class="calendar-select" aria-label="Year" />
+            <select
+              class="calendar-select"
+              aria-label="Month"
+              value={month()}
+              onChange={(event) => setShownMonth(event.currentTarget.value)}
+              ref={keepEscape}
+            >
+              <For each={monthsUntil(todayInTokyo())}>
+                {({ value, label }) => <option value={value}>{label}</option>}
+              </For>
+            </select>
             <CalendarNext class="calendar-step" aria-label="Next month" />
           </div>
           <CalendarGrid class="calendar-grid">
