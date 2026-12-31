@@ -70,3 +70,20 @@
     stroke-linecap: round;
   }
 }
+
+.header-hint {
+  margin: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--raised);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.4;
+
+  [data-slot="tooltip-shortcut"] {
+    margin-left: 4px;
+    color: var(--faint);
+  }
+}

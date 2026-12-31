@@ -14,6 +14,7 @@ import {
   leaveDraft,
   notice,
   requestsTo,
+  searchButton,
   searchField,
   test,
   text,
@@ -220,6 +221,24 @@ test.describe("the calendar", () => {
 });
 
 test.describe("the search", () => {
+  test("has a button that shows its keys to the keyboard and the pointer", async ({ page }) => {
+    await visit(page, "/2026-05-29");
+    const hint = page.getByRole("tooltip", { name: "Search" });
+    await expect(hint).toBeHidden();
+    await dateButton(page).focus();
+    await page.keyboard.press("Tab");
+    await expect(searchButton(page)).toBeFocused();
+    await expect(hint).toHaveText(/⌘K|Ctrl\+K/);
+    await expect(hint).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(hint).toBeHidden();
+    await searchButton(page).hover();
+    await expect(hint).toBeVisible();
+    await searchButton(page).click();
+    await expect(searchField(page)).toBeFocused();
+    await expect(hint).toBeHidden();
+  });
+
   test("leads to a match", async ({ app, page }) => {
     await app.write("2026-05-20", "ペンギンを見た");
     await visit(page, "/2026-05-21");
