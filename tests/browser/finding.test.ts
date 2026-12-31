@@ -129,6 +129,17 @@ test.describe("the search", () => {
     await expect.poll(() => searches).toEqual([expect.stringContaining("雨")]);
   });
 
+  test("does not take the Enter that ends a conversion in Safari for a choice", async ({
+    page,
+  }) => {
+    await visit(page, "/2026-05-28");
+    await search(page, "today");
+    // Not marked as part of the conversion: Safari ends that first, and only the key code is left.
+    await searchField(page).dispatchEvent("keydown", { key: "Enter", keyCode: 229 });
+    await expect(searchField(page)).toBeFocused();
+    await expect(page).toHaveURL("/2026-05-28");
+  });
+
   test("goes on with older matches at the end of the list", async ({ app, page }) => {
     const dates = Array.from({ length: 55 }, (_, index) =>
       Temporal.PlainDate.from("2024-01-01").add({ days: index }).toString(),
