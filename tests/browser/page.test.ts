@@ -1,3 +1,4 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import type { BrowserContext, Page } from "@playwright/test";
 import {
   ALL,
@@ -22,6 +23,31 @@ import {
   waiting,
 } from "./app";
 
+const SCRIPTS = "**/assets/*.js";
+
+const delay = (page: Page, address: string, ms: number) =>
+  page.route(address, async (route) => {
+    await sleep(ms);
+    await route.continue();
+  });
+
+// What can be read where the entry belongs, each time that it changes.
+async function watchEntry(page: Page) {
+  await page.addInitScript(() => {
+    const seen: Array<string> = [];
+    Object.assign(window, { seen });
+    const look = () => {
+      const now = document.querySelector("main")?.innerText.trim() ?? "";
+      if (now !== seen.at(-1)) {
+        seen.push(now);
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  return () => page.evaluate<Array<string>>("seen");
+}
+
 test.describe("the first page", () => {
   test("holds no date of its build, and no preload that WebKit could keep as failed", async ({
     request,
@@ -37,6 +63,34 @@ test.describe("the first page", () => {
     await page.clock.pauseAt(Date.now() + 60_000);
     await page.goto("/2026-07-05");
     await expect(dateButton(page)).toBeVisible();
+  });
+
+  test("does not say that it is loading if the app takes only a second to start", async ({
+    app,
+    page,
+  }) => {
+    await app.write("2026-07-08", "written before");
+    const seen = await watchEntry(page);
+    await delay(page, SCRIPTS, 1000);
+    await visit(page, "/2026-07-08");
+    expect(await seen()).toEqual(["", "written before"]);
+  });
+
+  test("goes on saying that it is loading when the app starts", async ({ app, page }) => {
+    await app.write("2026-07-09", "written before");
+    const seen = await watchEntry(page);
+    const { promise: mayStart, resolve: start } = Promise.withResolvers<void>();
+    await page.route(SCRIPTS, async (route) => {
+      await mayStart;
+      await route.continue();
+    });
+    await delay(page, LOADS, 300);
+    await page.goto("/2026-07-09", { waitUntil: "commit" });
+    // Not `toBeVisible`: it can look before the style sheet is there to hide the word.
+    await expect.poll(seen).toContain("Loading…");
+    start();
+    await editor(page).waitFor();
+    expect(await seen()).toEqual(["", "Loading…", "written before"]);
   });
 
   test("says that it is loading, and that it failed, until the entry is there", async ({

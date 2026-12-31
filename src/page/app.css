@@ -97,21 +97,28 @@ mark {
   flex-direction: column;
 }
 
+/* Not on the word itself: the app draws it again when it starts, and the delay would start over. */
+body:has(.page-waiting) {
+  /* Not left to a fallback in `var()`: WebKit skips the keyframe of a property without a value. */
+  --waiting-visibility: visible;
+  /* Not sooner: the first entry after a deploy can take 1.5 s, and the word would only flash. */
+  animation: appear 0s 2s backwards;
+}
+
 .page-waiting {
+  visibility: var(--waiting-visibility);
   margin: 0;
   padding: 12px 16px;
   color: var(--faint);
-  /* Not at once: most dates come sooner, and the word would only flash. */
-  animation: appear 0s 0.5s backwards;
 
   &.page-failing {
+    visibility: visible;
     color: var(--warning);
-    animation: none;
   }
 }
 
 @keyframes appear {
   from {
-    visibility: hidden;
+    --waiting-visibility: hidden;
   }
 }
