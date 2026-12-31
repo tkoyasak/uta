@@ -2,7 +2,7 @@ catalog:
   mode: strict
   unused: prune
   entries:
-    "@cloudflare/oxlint-config": 0.3.0
+    "@cloudflare/oxlint-config": 0.4.0
     "@cloudflare/test-server": 0.3.2
     "@cloudflare/vite-plugin": 2.2.3
     "@cloudflare/vitest-plugin": 1.13.2
