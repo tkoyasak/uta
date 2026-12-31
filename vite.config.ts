@@ -31,7 +31,7 @@ const folderRules = Object.entries(MAY_IMPORT).map(([folder, others]): OxlintOve
       {
         patterns: [
           {
-            group: ["../**", ...others.map((other) => `!../${other}/*`)],
+            group: ["../**", "!../lib/*", ...others.map((other) => `!../${other}/*`)],
             message: "MAY_IMPORT in vite.config.ts does not let this folder import from there.",
           },
         ],

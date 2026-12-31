@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { formatIsoDate, todayInTokyo } from "../../src/diary/date";
+import { formatIsoDate, todayInTokyo } from "../../src/lib/date";
 import {
   ALL,
   LOADS,
