@@ -22,8 +22,8 @@ import {
   onCleanup,
   Show,
 } from "solid-js";
-import { formatIsoDate } from "../diary/date";
 import { findEntries } from "../diary/diary.functions";
+import { formatIsoDate } from "../lib/date";
 import { emphasize } from "./emphasis";
 import { NO_SEARCH, search } from "./search";
 import type { Results } from "./search";

@@ -13,8 +13,8 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import { createDeferred, createSignal, flush, onCleanup } from "solid-js";
 import { asking } from "../calls/ask";
-import { formatIsoDate } from "../diary/date";
 import { fetchDates } from "../diary/diary.functions";
+import { formatIsoDate } from "../lib/date";
 import "./calendar.css";
 
 // Not the first entry: the year list must never stand between the owner and a day.

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { formatIsoDate, formatShortDate, isDate, todayInTokyo } from "../../src/diary/date";
+import { formatIsoDate, formatShortDate, isDate, todayInTokyo } from "../../src/lib/date";
 
 describe("a date", () => {
   afterEach(() => void vi.useRealTimers());

@@ -8,8 +8,8 @@ import {
   onSettled,
 } from "solid-js";
 import type { Accessor } from "solid-js";
-import { isDate, todayInTokyo } from "../diary/date";
 import type { EditorHandle } from "../editor/Editor";
+import { isDate, todayInTokyo } from "../lib/date";
 import { createLeftoverSender } from "../writing/leftovers";
 import { createWriter } from "../writing/writer";
 import type { View, Writer } from "../writing/writer";

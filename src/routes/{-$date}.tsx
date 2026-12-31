@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/solid-router";
-import { isDate } from "../diary/date";
+import { isDate } from "../lib/date";
 import { EntryPage } from "../page/EntryPage";
 import { redirectToToday } from "../page/redirect";
 

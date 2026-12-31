@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/solid-router";
 import { Match, Show, Switch, useContext } from "solid-js";
 import { showConflict } from "../conflict/Conflict";
-import { formatShortDate } from "../diary/date";
+import { formatShortDate } from "../lib/date";
 import { SessionContext } from "./session";
 
 export function Notice() {
