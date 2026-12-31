@@ -79,6 +79,8 @@
   padding: 4px;
   overflow: auto;
   scroll-padding-block: calc(1.5 * var(--touch));
+  /* Not left out: a browser draws a thick one around a `popover`. */
+  border: 0;
   border-radius: calc(var(--radius) + 4px);
   background: var(--raised);
   box-shadow: var(--shadow);
