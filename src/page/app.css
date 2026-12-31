@@ -10,7 +10,8 @@
   --line: light-dark(#e6e3df, #383735);
   --selected: light-dark(#efedea, #31302e);
   --warning: light-dark(#9a4a12, #f0ab74);
-  --dot: light-dark(#dedbd6, #33322f);
+  /* The ink, but see-through: a dot does not show on a letter. */
+  --dot: light-dark(rgb(29 28 27 / 0.13), rgb(235 233 230 / 0.13));
 
   --radius: 10px;
   --shadow:
@@ -22,14 +23,11 @@
   --column: 44rem;
   /* Not a ratio: the lines would drift away from the dots. */
   --row: 1.875rem;
-  --text-top: 12px;
-  --header-height: calc(53px + env(safe-area-inset-top));
+  --header-height: calc(52px + env(safe-area-inset-top));
+  /* The first line is two rows below the date, whose middle is 26px above the end of the header. */
+  --text-top: calc(1.5 * var(--row) - 26px);
 
-  /* Half a row up and left of the text: a dot is in the middle of its tile, and has to be between two lines. */
-  background: radial-gradient(circle, var(--dot) 1px, transparent 1.4px)
-    max(16px - var(--row) / 2, 50% - var(--column) / 2 + 16px)
-    calc(var(--header-height) + var(--text-top) - var(--row) / 2) / var(--row) var(--row)
-    var(--paper);
+  background: var(--paper);
   color: var(--ink);
   font-family: system-ui, "Hiragino Sans", sans-serif;
   line-height: 1.8;
@@ -38,13 +36,11 @@
   scroll-padding-top: var(--header-height);
 
   @media (min-width: 600px) {
-    --text-top: var(--row);
+    --text-top: calc(2.5 * var(--row) - 26px);
   }
 
-  /* The choice above the texts moves them off the dots. */
   &:has(.conflict-other) {
     --text-top: 12px;
-    background-image: none;
   }
 }
 
@@ -57,8 +53,27 @@
 body {
   display: flex;
   flex-direction: column;
+  position: relative;
   min-height: 100dvh;
   margin: 0;
+
+  /* Not a background: the header has to hide the text under it, but not the dots, which scroll with the text. */
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    /* Half a row up and left of the text: a dot is in the middle of its tile, and has to be between two lines. */
+    background: radial-gradient(circle, var(--dot) 1px, transparent 1.4px)
+      max(16px - var(--row) / 2, 50% - var(--column) / 2 + 16px)
+      calc(var(--header-height) + var(--text-top) - var(--row) / 2) / var(--row) var(--row);
+    pointer-events: none;
+  }
+
+  /* The choice above the texts moves them off the dots. */
+  &:has(.conflict-other)::after {
+    display: none;
+  }
 }
 
 button,
