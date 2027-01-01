@@ -406,37 +406,6 @@ const watchSaveKeys = (page: Page) =>
   });
 const saveKeys = (page: Page) => page.evaluate(() => document.body.dataset["saveKeys"]);
 
-test.describe("the header", () => {
-  test("goes away while the user types, until the mouse moves", async ({ page }) => {
-    await visit(page, "/2026-03-01");
-    const date = page.locator(".header-date");
-    await page.keyboard.type("a");
-    await expect(date).toHaveCSS("opacity", "0");
-    await page.mouse.move(300, 300);
-    await expect(date).toHaveCSS("opacity", "1");
-  });
-
-  test("comes back when the keyboard reaches it", async ({ page }) => {
-    await visit(page, "/2026-03-01");
-    const search = page.locator(".header-search");
-    await page.keyboard.type("a");
-    await expect(search).toHaveCSS("opacity", "0");
-    await page.keyboard.press("Shift+Tab");
-    await expect(search).toHaveCSS("opacity", "1");
-  });
-
-  test("goes on telling that text is not saved", async ({ page }) => {
-    await page.clock.install();
-    await visit(page, "/2026-03-01");
-    await cutOff(page);
-    await page.keyboard.type("a");
-    await page.clock.runFor(35_000);
-    await expect(notice(page)).toHaveText("Not saved. Retrying…");
-    await expect(page.locator(".header-date")).toHaveCSS("opacity", "0");
-    await expect(notice(page)).toHaveCSS("opacity", "1");
-  });
-});
-
 test.describe("the editor", () => {
   test("keeps the cursor out from under the header", async ({ app, page }) => {
     await app.write("2026-03-01", Array.from({ length: 80 }, (_, line) => `${line}`).join("\n"));

@@ -9,7 +9,6 @@ export function Entry(props: {
   view: View;
   onReady: (handle: EditorHandle) => () => void;
   onChosen: () => void;
-  onType: () => void;
 }) {
   // Not one editor for all dates: undo would lead from one into another.
   const opened = createMemo(() =>
@@ -49,10 +48,7 @@ export function Entry(props: {
             </Show>
             <Editor
               text={own().body}
-              onType={(body) => {
-                writing.type(body, own());
-                props.onType();
-              }}
+              onType={(body) => writing.type(body, own())}
               onConverting={(active) => writing.setConverting(active)}
               onReady={props.onReady}
             />
