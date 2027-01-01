@@ -165,7 +165,7 @@ test.describe("the device", () => {
   });
 });
 
-test("the entry has the app's own font, in light and in bold", async ({ app, page }) => {
+test("only the entry has the app's own font, in light and in bold", async ({ app, page }) => {
   await app.write("2026-07-06", "日記 **太字**");
   await visit(page, "/2026-07-06");
   const loaded = () =>
@@ -175,6 +175,7 @@ test("the entry has the app's own font, in light and in bold", async ({ app, pag
         .map(({ weight }) => weight),
     );
   await expect.poll(loaded).toEqual(expect.arrayContaining(["300", "600"]));
+  await expect(dateButton(page)).not.toHaveCSS("font-family", /Gen Interface JP/);
 });
 
 test("the page can call no other server", async ({ page }) => {

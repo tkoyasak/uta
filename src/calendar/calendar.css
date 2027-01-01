@@ -28,7 +28,7 @@
 .calendar-characters {
   display: inline-grid;
   grid-auto-flow: column;
-  /* As wide as the widest digit. Not `1ch`: WebKit does not take it from this font. */
+  /* As wide as the widest digit. Not `1ch`: in WebKit, a 4 of the system font is wider than that. */
   grid-auto-columns: 0.63em;
   justify-items: center;
 }

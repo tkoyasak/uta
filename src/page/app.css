@@ -32,8 +32,7 @@
 
   background: var(--paper);
   color: var(--ink);
-  font-family: "Gen Interface JP", system-ui, "Hiragino Sans", sans-serif;
-  font-weight: 300;
+  font-family: system-ui, "Hiragino Sans", sans-serif;
   line-height: 1.8;
   /* No `overscroll-behavior`: it holds the header while the page is pulled, but scrolling felt stiff
      on the iPhone, and pulling down no longer reloaded. */
@@ -128,6 +127,13 @@ mark {
   display: flex;
   flex: 1;
   flex-direction: column;
+}
+
+/* The two texts of a conflict are compared, and have to look the same. */
+.editor,
+.conflict-text {
+  font-family: "Gen Interface JP", system-ui, "Hiragino Sans", sans-serif;
+  font-weight: 300;
 }
 
 /* Not on the word itself: the app draws it again when it starts, and the delay would start over. */
