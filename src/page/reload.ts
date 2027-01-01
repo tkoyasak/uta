@@ -15,7 +15,11 @@ function reloadedLately() {
 }
 
 // Not on a timer: each call that fails is tried again, so that the next chance comes by itself.
-export function reloadWhenOutdated(mayEnd: () => boolean, signal: AbortSignal) {
+export function reloadWhenOutdated(
+  mayEnd: () => boolean,
+  openDate: () => string,
+  signal: AbortSignal,
+) {
   let typedAt = 0;
   let isConverting = false;
   const noteTyping = (event: Event) => {
@@ -34,7 +38,8 @@ export function reloadWhenOutdated(mayEnd: () => boolean, signal: AbortSignal) {
     const isQuiet = !isConverting && Date.now() - typedAt >= QUIET;
     if (isQuiet && mayEnd() && !reloadedLately()) {
       sessionStorage.setItem(MARKER, `${Date.now()}`);
-      location.reload();
+      // Not `location.reload()`: after midnight, `/` would open the new day.
+      location.replace(`/${openDate()}`);
     }
   });
 }

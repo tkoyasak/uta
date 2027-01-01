@@ -1,5 +1,6 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { BrowserContext, Page } from "@playwright/test";
+import { formatIsoDate } from "../../src/lib/date";
 import {
   ALL,
   LOADS,
@@ -241,6 +242,21 @@ test.describe("a page that a deploy, or the end of a login, has outdated", () =>
     await context.route(ALL, (route) => route.fulfill(login));
     await comeBack(page);
     await expect.poll(() => visits).toHaveLength(1);
+  });
+
+  test("stays on its day, also after midnight", async ({ context, page }) => {
+    await page.clock.setSystemTime("2026-07-17T23:59:00+09:00");
+    await visit(page);
+    await page.keyboard.type("late");
+    await page.clock.setSystemTime("2026-07-18T00:01:00+09:00");
+    const visits = visitsOf(page);
+    await deploy(context);
+    await comeBack(page);
+    await expect.poll(() => visits).toHaveLength(1);
+    await context.unroute(ALL);
+    await expect(dateButton(page)).toHaveText(formatIsoDate("2026-07-17"));
+    await expect(editor(page)).toHaveText("late");
+    await expect(page).toHaveURL("/2026-07-17");
   });
 
   test("waits for a pause in the typing", async ({ context, page }) => {

@@ -74,7 +74,11 @@ export function App() {
     const closing = new AbortController();
     const { signal } = closing;
     watchPresence({ left: () => desk.leave(), returned: () => desk.sync() }, signal);
-    reloadWhenOutdated(() => desk.mayEnd(), signal);
+    reloadWhenOutdated(
+      () => desk.mayEnd(),
+      () => desk.view().date,
+      signal,
+    );
     // Not left to `useShortcut`: it pauses under an open popup and runs once for a held key, and the
     // browser would then open its save dialog.
     addEventListener("keydown", keepFromSaveDialog, { signal });
