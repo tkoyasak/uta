@@ -163,8 +163,8 @@ body:has(.page-waiting) {
 @media (prefers-reduced-motion: no-preference) {
   .calendar,
   .calendar-months,
-  .search,
-  .search-backdrop {
+  .dialog,
+  .dialog-backdrop {
     animation: fade-in 160ms ease-out;
   }
 }

@@ -1,35 +1,3 @@
-.search-backdrop {
-  position: fixed;
-  inset: 0;
-  background: light-dark(rgb(0 0 0 / 0.2), rgb(0 0 0 / 0.5));
-}
-
-.search {
-  --gap: max(8px, env(safe-area-inset-top));
-
-  position: fixed;
-  /* The keyboard of iOS moves the visible part of the page, and fixed elements stay behind. */
-  inset: calc(var(--visual-viewport-top, 0px) + var(--gap)) 8px auto;
-  display: flex;
-  flex-direction: column;
-  width: auto;
-  max-width: 560px;
-  max-height: calc(var(--visual-viewport-height, 100dvh) - var(--gap) - 8px);
-  margin: 0 auto;
-  padding: 0;
-  overflow: hidden;
-  border-radius: calc(var(--radius) + 4px);
-  background: var(--raised);
-  box-shadow: var(--shadow);
-  color: var(--ink);
-  line-height: 1.5;
-
-  @media (min-width: 600px) {
-    top: 12vh;
-    max-height: 70vh;
-  }
-}
-
 .search-command {
   display: flex;
   flex-direction: column;

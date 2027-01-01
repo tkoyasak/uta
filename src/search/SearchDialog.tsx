@@ -24,6 +24,7 @@ import {
   Show,
 } from "solid-js";
 import { formatIsoDate, todayInTokyo } from "../lib/date";
+import "../lib/dialog.css";
 import { emphasize } from "./emphasis";
 import { NO_SEARCH, search } from "./search";
 import type { Results } from "./search";
@@ -120,9 +121,9 @@ export function SearchDialog(props: {
 
   return (
     <Dialog open={props.open} onOpenChange={(open) => props.onOpenChange(open)}>
-      <DialogBackdrop class="search-backdrop" />
+      <DialogBackdrop class="dialog-backdrop" />
       <DialogContent
-        class="search"
+        class="dialog"
         // Not the default: after a touch, the dialog would open without a keyboard.
         initialFocus=".search-input"
         finalFocus={props.finalFocus ?? (chosen() ? "none" : "trigger")}
