@@ -4,15 +4,17 @@ import { EditorView } from "@codemirror/view";
 import { tags } from "@lezer/highlight";
 
 const highlights = HighlightStyle.define([
-  { tag: tags.strong, fontWeight: "600" },
+  { tag: tags.strong, fontWeight: "400" },
   { tag: tags.emphasis, fontStyle: "italic" },
   { tag: tags.strikethrough, textDecoration: "line-through" },
-  { tag: tags.link, textDecoration: "underline" },
+  { tag: tags.link, textDecoration: "underline", textUnderlineOffset: "0.3em" },
   {
     tag: tags.monospace,
     fontFamily: 'ui-monospace, Menlo, "Gen Interface JP", "Hiragino Sans", monospace',
     // Not inherited: in WebKit, a line with code would be higher than a row, and drift off the dots.
     lineHeight: "1",
+    textAutospace: "no-autospace",
+    textSpacingTrim: "space-all",
   },
   {
     tag: [
@@ -26,7 +28,7 @@ const highlights = HighlightStyle.define([
     color: "var(--faint)",
   },
   // Not further up: the marks of a heading are faint too, and the later color wins.
-  { tag: tags.heading, color: "var(--ink)", fontWeight: "600" },
+  { tag: tags.heading, color: "var(--ink)", fontWeight: "400" },
 ]);
 
 const theme = EditorView.theme({

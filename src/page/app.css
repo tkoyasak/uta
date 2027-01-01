@@ -1,7 +1,7 @@
 @import "@ui-sdk/core/layer.css";
 /* Not `variable.css`: the page would load about four times as much for the same text. */
 @import "gen-interface-jp/300.css";
-@import "gen-interface-jp/600.css";
+@import "gen-interface-jp/400.css";
 
 :root {
   color-scheme: light dark;
@@ -134,6 +134,10 @@ mark {
 .conflict-text {
   font-family: "Gen Interface JP", system-ui, "Hiragino Sans", sans-serif;
   font-weight: 300;
+  /* No `text-wrap: pretty`: in WebKit, each line of Japanese ends too early, and the lines above the
+     cursor move while the user types. */
+  text-autospace: normal;
+  hanging-punctuation: allow-end;
 }
 
 /* Not on the word itself: the app draws it again when it starts, and the delay would start over. */

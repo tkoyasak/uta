@@ -166,7 +166,7 @@ test.describe("the device", () => {
   });
 });
 
-test("only the entry has the app's own font, in light and in bold", async ({ app, page }) => {
+test("only the entry has the app's own font, in light and in regular", async ({ app, page }) => {
   await app.write("2026-07-06", "日記 **太字**");
   await visit(page, "/2026-07-06");
   const loaded = () =>
@@ -175,8 +175,29 @@ test("only the entry has the app's own font, in light and in bold", async ({ app
         .filter(({ family, status }) => family.includes("Gen Interface JP") && status === "loaded")
         .map(({ weight }) => weight),
     );
-  await expect.poll(loaded).toEqual(expect.arrayContaining(["300", "600"]));
+  await expect.poll(loaded).toEqual(expect.arrayContaining(["300", "400"]));
   await expect(dateButton(page)).not.toHaveCSS("font-family", /Gen Interface JP/);
+});
+
+const gapIn = ([japanese = 0, latin = 0, mixed = 0]: Array<number>) =>
+  mixed - (japanese + latin) / 2;
+
+test("Japanese and Latin letters are set apart in the entry, but not in code", async ({
+  app,
+  page,
+}) => {
+  await app.write("2026-07-07", "日日\naa\n日a\n`日日`\n`aa`\n`日a`");
+  await visit(page, "/2026-07-07");
+  await page.evaluate(() => document.fonts.ready);
+  const widths = await page.locator(".cm-line").evaluateAll((lines) =>
+    lines.map((line) => {
+      const range = document.createRange();
+      range.selectNodeContents(line);
+      return range.getBoundingClientRect().width;
+    }),
+  );
+  expect(gapIn(widths.slice(0, 3))).toBeGreaterThan(1);
+  expect(gapIn(widths.slice(3))).toBeCloseTo(0, 0);
 });
 
 test("the page can call no other server", async ({ page }) => {
