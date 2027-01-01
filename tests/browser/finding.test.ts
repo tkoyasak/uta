@@ -77,6 +77,15 @@ test.describe("the calendar", () => {
     await expect(day(page, "2026-05-10")).toBeFocused();
   });
 
+  test("has a button that is as wide on every date", async ({ page }) => {
+    const widths = new Set<number | undefined>();
+    for (const date of ["06", "07", "08", "09", "10", "11", "12"]) {
+      await visit(page, `/2026-05-${date}`);
+      widths.add((await dateButton(page).boundingBox())?.width);
+    }
+    expect(widths.size).toBe(1);
+  });
+
   test("marks the days with an entry", async ({ app, page }) => {
     await app.write("2025-02-03", "text");
     await visit(page, "/2025-02-10");

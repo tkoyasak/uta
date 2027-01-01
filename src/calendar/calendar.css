@@ -24,13 +24,12 @@
   }
 }
 
-/* Not `tabular-nums`: it leaves the letters of the weekday as wide as they are. */
-.calendar-characters {
-  display: inline-grid;
-  grid-auto-flow: column;
-  /* As wide as the widest digit. Not `1ch`: in WebKit, a 4 of the system font is wider than that. */
-  grid-auto-columns: 0.63em;
-  justify-items: center;
+.calendar-date {
+  /* As wide as a date on a Wednesday, the widest. Not one width for each character: the narrow
+     letters of the weekday looked spaced out. */
+  min-width: 8.1em;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
 }
 
 .calendar {
