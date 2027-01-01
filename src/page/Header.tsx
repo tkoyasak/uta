@@ -14,7 +14,7 @@ export function Header(props: {
   return (
     <header class="header">
       <div class="header-date">
-        <CalendarPopup date={props.view.date} onPick={props.onPick} />
+        <CalendarPopup date={props.view.date} onPick={props.onPick} onSearch={props.onSearch} />
       </div>
       <Notice view={props.view} formatFailed={props.formatFailed} />
       <Tooltip shortcut="mod+k">

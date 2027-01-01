@@ -8,8 +8,7 @@
   font-size: 1.0625rem;
   white-space: nowrap;
 
-  &:hover,
-  &[data-open] {
+  &:hover {
     background: var(--selected);
   }
 
@@ -33,22 +32,17 @@
 }
 
 .calendar {
-  width: min(326px, 100vw - 16px);
-  max-height: var(--available-height);
-  margin: 0;
-  padding: 8px;
-  overflow: auto;
-  border-radius: calc(var(--radius) + 6px);
-  background: var(--raised);
-  box-shadow: var(--shadow);
-  color: var(--ink);
-  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
 }
 
 .calendar-bar {
   display: flex;
   align-items: center;
   gap: 4px;
+  padding: 4px;
+  border-bottom: 1px solid var(--line);
 }
 
 .calendar-step {
@@ -117,27 +111,34 @@
 }
 
 .calendar-grid {
-  width: 100%;
-  border-collapse: collapse;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--touch), 1fr));
+  grid-auto-rows: var(--touch);
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   font-variant-numeric: tabular-nums;
-  table-layout: fixed;
 
-  th {
-    padding: 4px 0;
-    color: var(--faint);
-    font-size: 12px;
-    font-weight: inherit;
+  tbody,
+  tr {
+    display: contents;
   }
 
   td {
-    height: var(--touch);
+    display: grid;
+    place-items: center;
     padding: 0;
-    text-align: center;
+  }
+
+  td:empty {
+    display: none;
   }
 }
 
 .calendar-day {
   position: relative;
+  isolation: isolate;
   border-radius: var(--radius);
   color: var(--faint);
   cursor: pointer;
@@ -151,6 +152,28 @@
 
   &:hover:not([data-disabled]) {
     background: var(--selected);
+  }
+
+  /* Not by a class for the day of the week: a row of the table is still a week, from Sunday to
+     Saturday, although the days wrap elsewhere. */
+  &:first-child::before,
+  &:last-child::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: calc(50% - 0.65em);
+    left: calc(50% - 0.85em);
+    width: 1.7em;
+    height: 1.3em;
+    border-radius: 3px;
+  }
+
+  &:first-child::before {
+    background: var(--sunday);
+  }
+
+  &:last-child::before {
+    background: var(--saturday);
   }
 
   &.has-entry {
@@ -177,6 +200,7 @@
 
 /* Not hidden while empty: screen readers hear what appears in an element that is there. */
 .calendar-status {
+  flex: none;
   padding: 0 8px;
   color: var(--faint);
   font-size: 13px;

@@ -34,6 +34,29 @@ const months = (page: Page) => page.getByRole("listbox", { name: "Month" }).getB
 const searchDialog = (page: Page) => page.getByRole("dialog", { name: "Search" });
 const matches = (page: Page) => searchDialog(page).getByRole("option");
 
+const PHONE = { width: 393, height: 750 };
+
+const boxesOfDays = (page: Page) =>
+  calendar(page)
+    .getByRole("gridcell")
+    .evaluateAll((cells) =>
+      cells.map((cell) => {
+        const { x, y, width, height, right } = cell.getBoundingClientRect();
+        return { x, y, width, height, right };
+      }),
+    );
+
+const boxOfFocus = (page: Page) =>
+  page.evaluate(() => {
+    const { x, y, width, height, right } = document.activeElement!.getBoundingClientRect();
+    return { x, y, width, height, right };
+  });
+
+async function daysInARow(page: Page) {
+  const boxes = await boxesOfDays(page);
+  return boxes.filter(({ y }) => y === boxes[0]!.y).length;
+}
+
 test.describe("the calendar", () => {
   test("leads to another date by keyboard, where the user can type at once", async ({
     app,
@@ -43,15 +66,15 @@ test.describe("the calendar", () => {
     await dateButton(page).focus();
     await page.keyboard.press("Enter");
     await expect(day(page, "2026-05-10")).toBeFocused();
-    await page.keyboard.press("ArrowUp");
     await page.keyboard.press("ArrowLeft");
-    await expect(day(page, "2026-05-02")).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(day(page, "2026-05-08")).toBeFocused();
     await page.keyboard.press("Enter");
-    await expect(page).toHaveURL("/2026-05-02");
+    await expect(page).toHaveURL("/2026-05-08");
     await expect(editor(page)).toBeFocused();
     await page.keyboard.type("found");
-    await expect.poll(() => app.body("2026-05-02")).toBe("found");
-    await expect(page).toHaveTitle("2026-05-02 – Uta");
+    await expect.poll(() => app.body("2026-05-08")).toBe("found");
+    await expect(page).toHaveTitle("2026-05-08 – Uta");
   });
 
   test("starts at the open date, whatever date the page had first", async ({ page }) => {
@@ -69,8 +92,8 @@ test.describe("the calendar", () => {
     await visit(page, "/2026-05-10");
     await dateButton(page).click();
     await expect(day(page, "2026-05-10")).toBeFocused();
-    await page.keyboard.press("ArrowUp");
-    await expect(day(page, "2026-05-03")).toBeFocused();
+    await page.keyboard.press("ArrowLeft");
+    await expect(day(page, "2026-05-09")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(calendar(page)).toBeHidden();
     await dateButton(page).click();
@@ -84,6 +107,113 @@ test.describe("the calendar", () => {
       widths.add((await dateButton(page).boundingBox())?.width);
     }
     expect(widths.size).toBe(1);
+  });
+
+  test("opens where the search does, and as wide", async ({ page }) => {
+    await visit(page, "/2026-05-10");
+    for (const size of [PHONE, { width: 1200, height: 800 }]) {
+      await page.setViewportSize(size);
+      await page.keyboard.press("ControlOrMeta+k");
+      const search = (await searchDialog(page).boundingBox())!;
+      await page.keyboard.press("Escape");
+      await expect(searchDialog(page)).toBeHidden();
+      await dateButton(page).click();
+      const { x, y, width } = (await calendar(page).boundingBox())!;
+      expect({ x, y, width }).toEqual({ x: search.x, y: search.y, width: search.width });
+      await page.keyboard.press("Escape");
+      await expect(calendar(page)).toBeHidden();
+    }
+  });
+
+  test("lets the days follow each other without gaps, in as many rows as they need", async ({
+    page,
+  }) => {
+    await page.setViewportSize(PHONE);
+    await visit(page, "/2026-05-10");
+    await dateButton(page).click();
+    await expect(calendar(page).getByRole("gridcell")).toHaveCount(31);
+    const boxes = await boxesOfDays(page);
+    const first = boxes[0]!;
+    const inARow = await daysInARow(page);
+    expect(inARow).toBeGreaterThan(1);
+    for (const [index, box] of boxes.entries()) {
+      expect(box.x).toBeCloseTo(first.x + (index % inARow) * first.width, 0);
+      expect(box.y).toBeCloseTo(first.y + Math.floor(index / inARow) * first.height, 0);
+    }
+  });
+
+  test("goes by Down and Up to the day right below and above", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await visit(page, "/2026-04-10");
+    await dateButton(page).click();
+    await expect(day(page, "2026-04-10")).toBeFocused();
+    const from = await boxOfFocus(page);
+    await page.keyboard.press("ArrowDown");
+    const below = await boxOfFocus(page);
+    expect(below.x).toBeCloseTo(from.x, 0);
+    expect(below.y).toBeCloseTo(from.y + from.height, 0);
+    await page.keyboard.press("ArrowUp");
+    await expect(day(page, "2026-04-10")).toBeFocused();
+  });
+
+  test("goes by Down and Up on into the next and the previous month", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await visit(page, "/2026-04-28");
+    await dateButton(page).click();
+    await expect(day(page, "2026-04-28")).toBeFocused();
+    const days = await daysInARow(page);
+    const below = Temporal.PlainDate.from("2026-04-28").add({ days }).toString();
+    await page.keyboard.press("ArrowDown");
+    await expect(monthSelect(page)).toHaveText("May 2026");
+    await expect(day(page, below)).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(day(page, "2026-04-28")).toBeFocused();
+  });
+
+  test("goes by Home and End to the first and last day of the row", async ({ page }) => {
+    await page.setViewportSize(PHONE);
+    await visit(page, "/2026-05-12");
+    await dateButton(page).click();
+    await expect(day(page, "2026-05-12")).toBeFocused();
+    const from = await boxOfFocus(page);
+    const boxes = await boxesOfDays(page);
+    await page.keyboard.press("Home");
+    const first = await boxOfFocus(page);
+    expect([first.x, first.y]).toEqual([boxes[0]!.x, from.y]);
+    await page.keyboard.press("End");
+    const last = await boxOfFocus(page);
+    expect([last.right, last.y]).toEqual([Math.max(...boxes.map(({ right }) => right)), from.y]);
+  });
+
+  test("stops the keys at today and at its first day", async ({ page }) => {
+    await page.clock.setFixedTime("2026-05-12T12:00:00+09:00");
+    await visit(page, "/2026-05-10");
+    await dateButton(page).click();
+    await expect(day(page, "2026-05-10")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(day(page, "2026-05-12")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await visit(page, "/2020-01-03");
+    await dateButton(page).click();
+    await expect(day(page, "2020-01-03")).toBeFocused();
+    await page.keyboard.press("ArrowUp");
+    await expect(day(page, "2020-01-01")).toBeFocused();
+  });
+
+  test("gives way to the search by its keys, which work as before afterwards", async ({ page }) => {
+    await visit(page, "/2026-05-10");
+    await dateButton(page).click();
+    await expect(day(page, "2026-05-10")).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(searchField(page)).toBeFocused();
+    await expect(calendar(page)).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(dateButton(page)).toBeFocused();
+    await editor(page).focus();
+    await page.keyboard.press("ControlOrMeta+k");
+    await expect(searchField(page)).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(editor(page)).toBeFocused();
   });
 
   test("marks the days with an entry", async ({ app, page }) => {

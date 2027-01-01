@@ -5,14 +5,22 @@ import {
   CalendarHeading,
   CalendarNext,
   CalendarPrevious,
-  CalendarWeekdays,
   CalendarWeeks,
+  createCalendarController,
 } from "@ui-sdk/solid/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+} from "@ui-sdk/solid/dialog";
 import { Select, SelectContent, SelectTrigger, SelectValue } from "@ui-sdk/solid/select";
+import { useShortcut } from "@ui-sdk/solid/shortcuts";
 import { createDeferred, createSignal, flush, onCleanup, onSettled } from "solid-js";
 import { asking } from "../calls/ask";
 import { formatIsoDate, todayInTokyo } from "../lib/date";
+import "../lib/dialog.css";
 import { findDates } from "./calendar.functions";
 import "./calendar.css";
 
@@ -61,12 +69,19 @@ async function* loadMarks(
 
 const monthToShow = (date: string) => (date < EARLIEST ? EARLIEST : date).slice(0, 7);
 
-export function CalendarPopup(props: { date: string; onPick: (date: string) => void }) {
+export function CalendarPopup(props: {
+  date: string;
+  onPick: (date: string) => void;
+  onSearch: () => void;
+}) {
   const [isOpen, setOpen] = createSignal(false);
   const [month, setMonth] = createSignal(() => monthToShow(props.date));
   const [picked, setPicked] = createSignal(false);
   const [isBuiltAhead, setBuiltAhead] = createSignal(false);
   let trigger!: HTMLButtonElement;
+  let content!: HTMLDivElement;
+  let grid!: HTMLTableElement;
+  const calendar = createCalendarController();
 
   // Not only while it is open: the days would change their color when the answer arrives.
   const marks = createDeferred<Marks>(
@@ -96,30 +111,68 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
     setOpen(open);
   }
 
-  function pick(date: string) {
-    // Not left to the popover: it gives focus back a moment after closing, over what `onPick` focused.
+  function closeForNext() {
+    // Not left to the dialog: it gives focus back a moment after closing, over what comes next.
     setPicked(true);
     setOpen(false);
     flush();
     trigger.focus();
+  }
+
+  function pick(date: string) {
+    closeForNext();
     props.onPick(date);
   }
 
+  // Not left to the page: its shortcuts pause while a modal dialog is open.
+  useShortcut(
+    "mod+k",
+    () => {
+      closeForNext();
+      props.onSearch();
+    },
+    { layer: () => content },
+  );
+
+  // Not left to the calendar: it moves by weeks, and the days here wrap after another number.
+  function moveByRow(event: KeyboardEvent, date: string) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+    const columns = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+    const from = Temporal.PlainDate.from(date);
+    const column = (from.day - 1) % columns;
+    const days = {
+      ArrowUp: -columns,
+      ArrowDown: columns,
+      Home: -column,
+      End: Math.min(columns - 1 - column, from.daysInMonth - from.day),
+    }[event.key];
+    if (days !== undefined) {
+      event.preventDefault();
+      const to = from.add({ days }).toString();
+      const latest = todayInTokyo();
+      calendar.focus(to < EARLIEST ? EARLIEST : to > latest ? latest : to);
+    }
+  }
+
   return (
-    <Popover open={isOpen()} onOpenChange={change}>
-      <PopoverTrigger class="calendar-trigger" ref={trigger}>
+    <Dialog open={isOpen()} onOpenChange={change}>
+      <DialogTrigger class="calendar-trigger" ref={trigger}>
         <span class="calendar-date">{formatIsoDate(props.date)}</span>
-      </PopoverTrigger>
-      <PopoverContent
-        class="calendar"
-        aria-label="Choose a date"
+      </DialogTrigger>
+      <DialogBackdrop class="dialog-backdrop" />
+      <DialogContent
+        class="dialog"
+        ref={content}
         keepMounted={isBuiltAhead()}
-        collisionPadding={8}
-        sideOffset={6}
         finalFocus={picked() ? "none" : "trigger"}
         initialFocus='[data-slot="calendar-day"][tabindex="0"]'
       >
+        <DialogTitle class="visually-hidden">Choose a date</DialogTitle>
         <Calendar
+          class="calendar"
+          controller={calendar}
           value={props.date}
           onValueChange={(value) => {
             if (typeof value === "string") {
@@ -134,8 +187,6 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
           weekStartsOn={0}
           locale="en-US"
           monthFormat="short"
-          weekdayFormat="short"
-          fixedWeeks
           showOutsideDays={false}
         >
           <div class="calendar-bar">
@@ -164,8 +215,7 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
             </Select>
             <CalendarNext class="calendar-step" aria-label="Next month" />
           </div>
-          <CalendarGrid class="calendar-grid">
-            <CalendarWeekdays />
+          <CalendarGrid class="calendar-grid" ref={grid}>
             <CalendarWeeks>
               {(cell) => {
                 // Not left to the calendar: choosing the open date changes no value, and it would
@@ -185,6 +235,8 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
                     onKeyDown={(event: KeyboardEvent) => {
                       if (event.key === "Enter" || event.key === " ") {
                         pickOpenDate(event);
+                      } else {
+                        moveByRow(event, cell.date);
                       }
                     }}
                   />
@@ -196,7 +248,7 @@ export function CalendarPopup(props: { date: string; onPick: (date: string) => v
         <div class="calendar-status" role="status">
           {marks().failed ? "Couldn’t load the marks. Trying again…" : ""}
         </div>
-      </PopoverContent>
-    </Popover>
+      </DialogContent>
+    </Dialog>
   );
 }

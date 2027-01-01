@@ -13,6 +13,9 @@
   --line: light-dark(#e6e3df, #383735);
   --selected: light-dark(#efedea, #31302e);
   --warning: light-dark(#9a4a12, #f0ab74);
+  /* Not stronger: a day without an entry would be hard to read on them. */
+  --saturday: light-dark(#d2e6ff, #213a5e);
+  --sunday: light-dark(#ffdcd9, #582a2a);
   /* The ink, but see-through: a dot does not show on a letter. */
   --dot: light-dark(rgb(29 28 27 / 0.13), rgb(235 233 230 / 0.13));
 
@@ -161,7 +164,6 @@ body:has(.page-waiting) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .calendar,
   .calendar-months,
   .dialog,
   .dialog-backdrop {
