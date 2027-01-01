@@ -1,7 +1,7 @@
 @import "@ui-sdk/core/layer.css";
 /* Not `variable.css`: the page would load about four times as much for the same text. */
 @import "gen-interface-jp/300.css";
-@import "gen-interface-jp/400.css";
+@import "gen-interface-jp/500.css";
 
 :root {
   color-scheme: light dark;
